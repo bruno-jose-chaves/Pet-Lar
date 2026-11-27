@@ -109,6 +109,13 @@ export async function tutorDetalhe(id) {
   ]);
   return { tutor, pets, props };
 }
+// mesmos 9 últimos dígitos = mesmo WhatsApp ("+55 47 99205-2303" = "47992052303")
+export const chaveWhats = w => { let d = String(w || "").replace(/\D/g, ""); if (d.startsWith("55") && d.length >= 12) d = d.slice(2); return d.length >= 10 ? d.slice(-9) : ""; };
+export async function tutorPorWhats(w) {
+  const k = chaveWhats(w); if (!k) return null;
+  const l = chk(await sb.from("tutores").select("id,nome,whatsapp,cidade").ilike("whatsapp", `%${k.slice(-4)}%`).order("created_at").limit(50));
+  return l.find(t => chaveWhats(t.whatsapp) === k) || null;
+}
 export async function saveTutor(t) {
   const { id, ...v } = t;
   if (id) return chk(await sb.from("tutores").update(v).eq("id", id).select().single());

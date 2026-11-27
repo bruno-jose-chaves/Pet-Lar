@@ -198,20 +198,20 @@ export async function mount(root, ctx) {
     return [seg,ter].some(x=>x.getMonth()===d.getMonth()&&x.getDate()===day); }
   const petKey = p => p.especie==="gato" ? "gato" : p.porte;
   const PORTE_TXT={P:"pequeno",M:"médio",G:"grande",GG:"gigante"};
-  function unnamedIdx(p){ const un=S.pets.filter(x=>!x.nome.trim()&&x.especie===p.especie); return un.length>1? " "+(un.indexOf(p)+1):""; }
+  function unnamedIdx(p){ const un=S.pets.filter(x=>!(x.nome||"").trim()&&x.especie===p.especie); return un.length>1? " "+(un.indexOf(p)+1):""; }
   // título do card do pet (PDF)
-  function petTitle(p){ if(p.nome.trim()) return p.nome.trim();
+  function petTitle(p){ if((p.nome||"").trim()) return (p.nome||"").trim();
     return (p.especie==="gato"?"Seu gatinho":"Seu cãozinho")+unnamedIdx(p); }
   // referência curta nas linhas de preço
-  function petName(p){ if(p.nome.trim()) return p.nome.trim();
-    const same=S.pets.filter(x=>!x.nome.trim()&&x.especie===p.especie&&(p.especie==="gato"||x.porte===p.porte));
+  function petName(p){ if((p.nome||"").trim()) return (p.nome||"").trim();
+    const same=S.pets.filter(x=>!(x.nome||"").trim()&&x.especie===p.especie&&(p.especie==="gato"||x.porte===p.porte));
     const base = p.especie==="gato" ? "gato" : "cão porte "+p.porte; return base+(same.length>1?" "+(same.indexOf(p)+1):""); }
   function namesList(arr){
-    if(arr.every(p=>p.nome.trim())){ const n=arr.map(p=>p.nome.trim()); return n.length===1? n[0] : n.slice(0,-1).join(", ")+" e "+n[n.length-1]; }
+    if(arr.every(p=>(p.nome||"").trim())){ const n=arr.map(p=>(p.nome||"").trim()); return n.length===1? n[0] : n.slice(0,-1).join(", ")+" e "+n[n.length-1]; }
     if(arr.length===1) return arr[0].especie==="gato"?"seu gatinho":"seu cãozinho";
     const g=arr.filter(p=>p.especie==="gato").length, c=arr.length-g;
     if(!g) return `seus ${c} cãezinhos`; if(!c) return `seus ${g} gatinhos`; return `seus ${arr.length} pets`; }
-  function fileNames(arr){ return arr.every(p=>p.nome.trim()) ? namesList(arr) : (arr.length>1? arr.length+" pets" : (arr[0].especie==="gato"?"gato":"cão")); }
+  function fileNames(arr){ return arr.every(p=>(p.nome||"").trim()) ? namesList(arr) : (arr.length>1? arr.length+" pets" : (arr[0].especie==="gato"?"gato":"cão")); }
 
   /* ================= PRICING ================= */
   function walkers(){ return S.pets.filter(p=>p.especie!=="gato" && p.passeia); }
@@ -313,7 +313,7 @@ export async function mount(root, ctx) {
       R.title=planName;
       let second=0;
       S.pets.forEach((p,i)=>{ const v=T.banho[petKey(p)]*P.n*m;
-        R.lines.push({l:`${P.n>1?P.n+" banhos":"Banho"} · ${petName(p)}${p.nome.trim()?` (${p.especie==="gato"?"gato":"porte "+p.porte})`:""}`, v});
+        R.lines.push({l:`${P.n>1?P.n+" banhos":"Banho"} · ${petName(p)}${(p.nome||"").trim()?` (${p.especie==="gato"?"gato":"porte "+p.porte})`:""}`, v});
         if(i>0) second+=v; });
       R.discountable=R.lines.reduce((a,x)=>a+x.v,0); R.discAuto=P.d; R.count=P.n*S.pets.length; R.unitLabel="banho";
       R.second2=second;
@@ -659,7 +659,7 @@ export async function mount(root, ctx) {
     return [
       ["Cliente", !!S.tutor.trim(), S.tutor.trim() || "Escreva o nome no passo 1"],
       ["WhatsApp", String(S.tutorWhats || "").replace(/\D/g, "").length >= 10, S.tutorWhats || "Para mandar direto na conversa (opcional)", true],
-      ["Pets", S.pets.some(p => p.nome.trim()), S.pets.map(p => p.nome.trim()).filter(Boolean).join(", ") || "Adicione no passo 2"],
+      ["Pets", S.pets.some(p => (p.nome||"").trim()), S.pets.map(p => (p.nome||"").trim()).filter(Boolean).join(", ") || "Adicione no passo 2"],
       ["Serviço e datas", R.ok, R.ok ? R.title : R.msg],
     ];
   }
@@ -739,7 +739,7 @@ export async function mount(root, ctx) {
     if (S.pets.length >= 4) { toast("Até 4 pets por proposta."); return; }
     const p = tutorPetsCache.find(x => x.id === b.dataset.addpet); b.disabled = true;
     const n = await petFromDb(p);
-    const vazio = S.pets.length === 1 && !S.pets[0].pet_id && !S.pets[0].nome.trim() && !S.pets[0].raca.trim() && !S.pets[0].foto;
+    const vazio = S.pets.length === 1 && !S.pets[0].pet_id && !(S.pets[0].nome||"").trim() && !(S.pets[0].raca||"").trim() && !S.pets[0].foto;
     if (vazio) S.pets = [n]; else S.pets.push(n);
     update(true); renderTutorPets();
   });
@@ -749,7 +749,7 @@ export async function mount(root, ctx) {
     if (c.includes("itaja")) S.cidade = "Itajaí"; else if (c === "camboriú" || c === "camboriu") S.cidade = "Camboriú"; else if (c && !c.includes("balne")) { S.cidade = "outra"; S.cidadeNome = t.cidade; }
     bindValues(); acList.classList.add("hide"); renderLinked();
     tutorPetsCache = await db.petsDoTutor(t.id).catch(() => []);
-    const vazio = S.pets.length === 1 && !S.pets[0].pet_id && !S.pets[0].nome.trim() && !S.pets[0].raca.trim() && !S.pets[0].foto;
+    const vazio = S.pets.length === 1 && !S.pets[0].pet_id && !(S.pets[0].nome||"").trim() && !(S.pets[0].raca||"").trim() && !S.pets[0].foto;
     const ativos = tutorPetsCache.filter(p => p.ativo);
     if (vazio && ativos.length) S.pets = await Promise.all(ativos.slice(0, 4).map(petFromDb));
     update(true); renderTutorPets();
@@ -800,10 +800,10 @@ export async function mount(root, ctx) {
     c.opcoes = S.alt ? [1, 2].map(n => withOpt(n, () => { const r = calc(); const pe = periodoDe(); const vf = Number(S.valorFechado) || 0;
       const ps = petsDaOpcao(); const todos = ps.length === S.pets.length;
       return { n, servico: S.servico, titulo: r.title, valor_total: r.ok ? r.final : vf, valor_cheio: r.ok ? r.full : vf, data_inicio: pe.data_inicio, data_fim: pe.data_fim,
-        pets: todos ? null : ps.map(p => p.nome.trim()).filter(Boolean), pet_ids: todos ? null : ps.map(p => p.pet_id).filter(Boolean) }; })) : null;
+        pets: todos ? null : ps.map(p => (p.nome||"").trim()).filter(Boolean), pet_ids: todos ? null : ps.map(p => p.pet_id).filter(Boolean) }; })) : null;
     return c;
   }
-  function podeSalvar() { return !!(S.tutor.trim() || S.pets.some(p => p.nome.trim())); }
+  function podeSalvar() { return !!(S.tutor.trim() || S.pets.some(p => (p.nome||"").trim())); }
   let dirty = false, saving = null, autoT = null, saveAgain = false;
   markDirty = () => {
     dirty = true; window.__dirty = true;
@@ -829,8 +829,10 @@ export async function mount(root, ctx) {
     }
     const pr = principal(); const R = withOpt(pr, calc);
     if (!S.tutor_id && nomeTutorPronto(auto)) {
-      const t = await db.saveTutor({ nome: S.tutor.trim(), whatsapp: S.tutorWhats || null, cidade: cidadeNome() || null });
-      S.tutor_id = t.id; S._tutorNovo = t.id; S._tutorWhatsDirty = false; S._tutorNomeDirty = false; if (alive) renderLinked();
+      // não cria tutor repetido: se já existe alguém com esse WhatsApp, usa o cadastro dele
+      const ja = S.tutorWhats ? await db.tutorPorWhats(S.tutorWhats).catch(() => null) : null;
+      const t = ja || await db.saveTutor({ nome: S.tutor.trim(), whatsapp: S.tutorWhats || null, cidade: cidadeNome() || null });
+      S.tutor_id = t.id; S._tutorNovo = ja ? null : t.id; S._tutorWhatsDirty = false; S._tutorNomeDirty = false; if (alive) renderLinked();
     } else if (S.tutor_id) {
       const up = {};
       if (S._tutorWhatsDirty) up.whatsapp = S.tutorWhats || null;
@@ -838,9 +840,9 @@ export async function mount(root, ctx) {
       if (Object.keys(up).length) { await db.saveTutor({ id: S.tutor_id, ...up }); S._tutorWhatsDirty = false; if (up.nome) S._tutorNomeDirty = false; }
     }
     await Promise.all(S.pets.map(async p => {
-      const vazio = !p.pet_id && !p.nome.trim() && !p.raca.trim() && !p.foto;
+      const vazio = !p.pet_id && !(p.nome||"").trim() && !(p.raca||"").trim() && !p.foto;
       if (vazio) return;
-      const row = { tutor_id: S.tutor_id || null, nome: p.nome.trim() || null, especie: p.especie, raca: p.raca || null, idade: p.idade || null, porte: p.porte, passeia: !!p.passeia,
+      const row = { tutor_id: S.tutor_id || null, nome: (p.nome||"").trim() || null, especie: p.especie, raca: p.raca || null, idade: p.idade || null, porte: p.porte, passeia: !!p.passeia,
         alimentacao: p.alimentacao || null, medicacao: p.medicacao || null, comportamento: p.comportamento || null, limitacoes: p.limitacoes || null, veterinario: p.veterinario || null, reativo: !!p.reativo };
       if (p.pet_id) row.id = p.pet_id;
       const sv = await db.savePet(row); p.pet_id = sv.id;
@@ -875,7 +877,7 @@ export async function mount(root, ctx) {
     return saving;
   }
   function resumoDe(R) {
-    const pr = principal(); const per = withOpt(pr, periodoDe); const pets = S.pets.map(p => p.nome.trim()).filter(Boolean).join(", ");
+    const pr = principal(); const per = withOpt(pr, periodoDe); const pets = S.pets.map(p => (p.nome||"").trim()).filter(Boolean).join(", ");
     const outra = S.alt ? withOpt(3 - pr, () => { const r = calc(); return `ou opção ${3 - pr}: ${r.title}${r.ok ? " " + brl(r.final) : ""}`; }) : "";
     return [R.title, per.data_inicio ? U.periodo(per.data_inicio, per.data_fim) : "", pets, outra].filter(Boolean).join(" · ");
   }

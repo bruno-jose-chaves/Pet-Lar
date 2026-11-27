@@ -233,3 +233,7 @@ Origem: **Bruno** (pedido) ou **Claude** (observado durante o desenvolvimento, p
 - **L-45**: removido código sem uso (`squareImage`, `U.squareBlob`); filtro "criada entre" usa o dia de Balneário (antes podia errar 3 h à noite); `config.toml` sem o endereço antigo e com nota de por que o cadastro fica ligado (o botão "Primeiro acesso" depende dele); contador de acessos do tutor passa a contar no máximo 1 visita por hora (**pendente publicar a função `portal`**: ver abaixo).
 - **L-46**: nada a mudar — a policy `admins_sel` já usa `(select …)` e o índice `pets_nome_trgm` serve à busca por nome quando houver mais pets.
 - **Pendente**: depois da troca de organização, o conector do Supabase do Claude não enxerga mais o projeto `pet-lar`. Para publicar a nova `portal` é preciso reconectar o conector dando acesso à organização "Pet Lar".
+
+## v2.11.1 (27/11/2026) · correções achadas no teste com dados reais
+- **Tutor duplicado ao salvar proposta**: em 26/11 a "Bruna" foi cadastrada 12 vezes (20h05–20h44). Cada tentativa criava o tutor e depois travava num pet sem nome (`p.nome.trim`). Agora: (1) antes de criar um tutor, o painel procura alguém com o mesmo WhatsApp (`db.tutorPorWhats`, compara os 9 últimos dígitos) e usa esse cadastro; (2) pet sem nome/raça vindo do banco não trava mais a proposta.
+- **Erro ao sair de Propostas durante o carregamento** (`#funil`/`#lista` nulos): a tela confere se ainda está aberta antes de desenhar.

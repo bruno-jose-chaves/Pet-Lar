@@ -65,16 +65,16 @@ export async function mount(root) {
     const myQ = q, mySt = st;
     try {
       const r = await db.listPropostas({ status: st || null, q: q || null, page, f: fAtual() });
-      if (myQ !== q || mySt !== st) return; // resposta antiga
+      if (myQ !== q || mySt !== st || !root.isConnected) return; // resposta antiga ou já saiu da tela
       items = items.concat(r.data); total = r.count;
       pintar();
       U.$("#more", root).innerHTML = items.length < total ? `<button class="btn soft" id="bMore">Carregar mais (${total - items.length})</button>` : "";
       const b = U.$("#bMore", root); if (b) b.addEventListener("click", () => { page++; b.disabled = true; load(false); });
-    } catch (e) { U.$("#lista", root).innerHTML = `<div class="empty">Não consegui carregar. <button class="btn soft" id="retry">Tentar de novo</button></div>`; U.$("#retry", root).onclick = () => load(); }
+    } catch (e) { if (!root.isConnected) return; U.$("#lista", root).innerHTML = `<div class="empty">Não consegui carregar. <button class="btn soft" id="retry">Tentar de novo</button></div>`; U.$("#retry", root).onclick = () => load(); }
   }
   async function funil() {
     const f = fAtual(); const cont = await Promise.all(["enviada", "aceita", "recusada", "rascunho"].map(s => db.contarStatus(s, f))).catch(() => null);
-    if (!cont) return; const [e, a, r, ra] = cont; const resp = a + r;
+    if (!cont || !root.isConnected) return; const [e, a, r, ra] = cont; const resp = a + r;
     const rb = U.$("#rascB", root);
     if (rb) rb.innerHTML = ra && st !== "rascunho" ? `<button class="rasc-banner" id="bRasc">${ic("nota")}<span><b>${ra} rascunho${ra > 1 ? "s" : ""}</b> ainda não ${ra > 1 ? "foram enviados" : "foi enviado"} ao cliente</span><span class="btn soft small" style="flex:none">Ver</span></button>` : "";
     U.$("#bRasc", root)?.addEventListener("click", () => { st = "rascunho"; sessionStorage.setItem("petlar_filtro_prop", st); syncChips(); load(); funil(); });

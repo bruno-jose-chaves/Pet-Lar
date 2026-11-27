@@ -95,6 +95,7 @@ with sync_playwright() as p:
     check("Proposta: salvou sozinha e ganhou número", pg.inner_text("#pNum").startswith("PL-"), pg.inner_text("#pNum"))
     check("Proposta: endereço mudou para a proposta salva", "/proposta/" in pg.evaluate("location.hash") and "nova" not in pg.evaluate("location.hash"))
     check("Banco: tutor criado com WhatsApp", DB("T.tutores.length===1 && T.tutores[0].whatsapp==='(47) 98888-7777'"))
+    check("Tutor: acha o cadastro pelo WhatsApp em outro formato (não duplica)", pg.evaluate("import('/js/db.js').then(d => d.tutorPorWhats('+55 47 98888\u20117777')).then(t => !!t && t.whatsapp === '(47) 98888-7777')"))
     check("Banco: pet criado e vinculado ao tutor, com foto", DB("T.pets.length===1 && T.pets[0].tutor_id===T.tutores[0].id && !!T.pets[0].foto_path && !!window.__FAKE_STORE[T.pets[0].foto_path]"))
     check("Banco: proposta com valor, período e pet", DB("T.propostas.length===1 && T.propostas[0].valor_total===300 && T.propostas[0].data_fim && T.proposta_pets.length===1"))
     check("Banco: foto não vai dentro do payload (fica no armazenamento)", DB("!JSON.stringify(T.propostas[0].payload).includes('data:image')"))
