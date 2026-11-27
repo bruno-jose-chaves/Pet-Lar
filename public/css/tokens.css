@@ -21,3 +21,8 @@
   /* --- alturas de botão --- */
   --h-p:32px; --h-m:44px; --h-g:52px;
 }
+
+/* L-40 · quem pediu "reduzir movimento" no aparelho vê tudo sem animação */
+@media (prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

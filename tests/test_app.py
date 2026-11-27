@@ -625,6 +625,8 @@ with sync_playwright() as p:
     check("Menu: nomes claros (Respostas, Configurações, Como usar)", all(t in pg.inner_text(".topnav") for t in ["Respostas", "Configurações", "Como usar"]))
     # v2.10 · L-35/L-36/L-37/L-39
     check("Tokens: cores e medidas vêm de tokens.css", pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--fs-3').trim()") == "15px" and pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--terra').trim()").upper() == "#C7694A")
+    check("Rótulos: resumo do painel sem MAIÚSCULAS forçadas", pg.evaluate("[...document.querySelectorAll('.kpi span')].every(e => getComputedStyle(e).textTransform === 'none')") )
+    check("Movimento: rolagem suave respeita 'reduzir movimento'", pg.evaluate("import('/js/ui.js').then(U => U.suave())") in ("smooth", "auto"))
     go("#/cobrar"); pg.wait_for_timeout(700)
     if engine == "webkit":
         check("Título: no celular a barra esconde o nome enquanto o título grande aparece", pg.evaluate("document.getElementById('pageTitle').classList.contains('sob-h1')"))

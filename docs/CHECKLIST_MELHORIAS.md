@@ -9,7 +9,7 @@ Junta **três fontes** em uma lista só, sem duplicatas e já separada por impor
 | `AUDITORIA-FRONT_Pet-Lar_2026-11-13.md` | texto, visual, consistência, acessibilidade (códigos T-, F-, U-) |
 | **Pedidos de hoje** | 4 itens novos, marcados com ⭐ |
 
-**Atualizado em 16/11/2026 (v2.7):** ✅ feito · ◐ parcial ou depende de você · ☐ a fazer. Pendentes: L-07 (backup, decisão sua) e L-29 (dados, trabalho de vocês). Atualizado em 19/11 (v2.10): L-35 a L-39 concluídos (foco nas janelas, tokens.css, escala de letras, cantos e alturas de botão, pesos de fonte, título repetido). Atualizado em 17/11 (v2.8): L-33 (CSP e HSTS) e L-34 (aceite atômico) concluídos; L-07: função de backup pronta, falta a senha (BACKUP_TOKEN) e agendar. Antes: L-11, L-19, L-21, L-25 e L-26 concluídos.
+**Atualizado em 16/11/2026 (v2.7):** ✅ feito · ◐ parcial ou depende de você · ☐ a fazer. Pendentes: L-07 (backup, decisão sua) e L-29 (dados, trabalho de vocês). Atualizado em 27/11 (v2.11): L-40, L-41, L-42, L-45 e L-46 concluídos; sobram L-43 e L-44 (grandes). Atualizado em 19/11 (v2.10): L-35 a L-39 concluídos (foco nas janelas, tokens.css, escala de letras, cantos e alturas de botão, pesos de fonte, título repetido). Atualizado em 17/11 (v2.8): L-33 (CSP e HSTS) e L-34 (aceite atômico) concluídos; L-07: função de backup pronta, falta a senha (BACKUP_TOKEN) e agendar. Antes: L-11, L-19, L-21, L-25 e L-26 concluídos.
 
 **(Texto original) Nada foi executado.** Esta é só a organização. Os códigos novos são **L-01 em diante**; a coluna *Veio de* diz onde cada item aparecia antes, para você achar o detalhe nos arquivos originais.
 
@@ -96,13 +96,13 @@ Hoje o sistema tem 2 pessoas usando, 21 propostas e 27 pets. Por isso risco "par
 | ✅ | L-37 | Um arquivo de cores (`tokens.css`) para painel e área do tutor | Reduz as 66 cores soltas; só vale quando mexer em tema | G | F-24 · T-15 |
 | ✅ | L-38 | Pesos de fonte que não existem (500/600/800) | O navegador já escolhe o vizinho; não se vê diferença | P | T-05 · F-10 |
 | ✅ | L-39 | Título repetido no celular ("Propostas" duas vezes) | Estético | P | T-07 · F-19 |
-| ☐ | L-40 | Rótulos longos em minúsculas; respeitar "movimento reduzido" | Conforto | P | F-20 · F-26 · T-08 |
-| ☐ | L-41 | Apagar `logo-petlar.png` (498 KB sem uso) e enxugar o `.webp` (190 KB) | Faxina | P | P-01 · P-02 · B-09 |
-| ☐ | L-42 | Cache com versão no nome dos arquivos | Hoje revalida em toda abertura; só pesa em rede ruim | M | P-03 · B-22 |
+| ✅ | L-40 | Rótulos longos em minúsculas; respeitar "movimento reduzido" | Conforto | P | F-20 · F-26 · T-08 |
+| ✅ | L-41 | Apagar `logo-petlar.png` (498 KB sem uso) e enxugar o `.webp` (190 KB) | Faxina | P | P-01 · P-02 · B-09 |
+| ✅ | L-42 | Cache com versão no nome dos arquivos | Hoje revalida em toda abertura; só pesa em rede ruim | M | P-03 · B-22 |
 | ☐ | L-43 | Dividir `proposta.js` (1.060 linhas) em módulos | Só pesa quando for crescer a proposta | G | P-05 · B-24 |
 | ☐ | L-44 | Parcelas editáveis (quantidade, valor, data) | Entra junto com pacotes recorrentes (💡) | G | D-01 · B-21 |
-| ☐ | L-45 | Limpeza: código sem uso (`squareImage`, `squareBlob`), `config.toml` e redirecionamento antigo, filtro por período com 3 h de folga, contador de acessos | Poeira | P | D-03 · D-04 · S-08 · Q-08 · B-23 |
-| ☐ | L-46 | Índice sem uso e policy `admins_sel` | Irrelevante com 27 pets | P | P-04 |
+| ✅ | L-45 | Limpeza: código sem uso (`squareImage`, `squareBlob`), `config.toml` e redirecionamento antigo, filtro por período com 3 h de folga, contador de acessos | Poeira | P | D-03 · D-04 · S-08 · Q-08 · B-23 |
+| ✅ | L-46 | Índice sem uso e policy `admins_sel` | Irrelevante com 27 pets | P | P-04 |
 
 ---
 

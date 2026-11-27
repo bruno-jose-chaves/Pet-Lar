@@ -29,9 +29,9 @@ async function chk<T>(p: PromiseLike<{ data: T; error: unknown }>): Promise<T> {
 
 async function acessoDoToken(token: unknown) {
   if (typeof token !== "string" || token.length < 20 || token.length > 80 || !/^[A-Za-z0-9_-]+$/.test(token)) throw new Erro("Link inválido", 401);
-  const a = await chk(sb.from("tutor_acessos").select("id,tutor_id,expira_em,revogado_em,aceite_em,acessos").eq("token", token).maybeSingle());
+  const a = await chk(sb.from("tutor_acessos").select("id,tutor_id,expira_em,revogado_em,aceite_em,acessos,ultimo_acesso").eq("token", token).maybeSingle());
   if (!a || a.revogado_em || (a.expira_em && new Date(a.expira_em) < new Date())) throw new Erro("Este link não vale mais. Peça um novo para a Lari.", 401);
-  return a as { id: string; tutor_id: string; aceite_em: string | null; acessos: number };
+  return a as { id: string; tutor_id: string; aceite_em: string | null; acessos: number; ultimo_acesso?: string | null };
 }
 
 async function urls(paths: (string | null | undefined)[]) {
@@ -92,7 +92,9 @@ Deno.serve(async req => {
     const acao = String(body.acao || "dados");
 
     if (acao === "dados") {
-      await sb.from("tutor_acessos").update({ ultimo_acesso: new Date().toISOString(), acessos: (a.acessos || 0) + 1 }).eq("id", a.id);
+      // D-04: conta no máximo 1 visita por hora (recarregar a página não infla o número)
+      const novaVisita = !a.ultimo_acesso || Date.now() - new Date(a.ultimo_acesso).getTime() > 3600e3;
+      await sb.from("tutor_acessos").update(novaVisita ? { ultimo_acesso: new Date().toISOString(), acessos: (a.acessos || 0) + 1 } : { ultimo_acesso: new Date().toISOString() }).eq("id", a.id);
       return json(await dados(a));
     }
     if (acao === "aceite") {

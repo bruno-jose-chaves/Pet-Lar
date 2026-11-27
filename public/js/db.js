@@ -57,8 +57,9 @@ export async function followUps(dias) {
 export const PROP_LISTA = "id,numero,status,servico,tutor_id,tutor_nome,criado_por,data_inicio,data_fim,valor_total,valor_cheio,resumo,created_at,enviada_em,cobrancas,cobrada_em,lembrar_em,reconfirmada_em,opcoes:payload->opcoes,escolhida:payload->escolhida,tutores(whatsapp),proposta_pets(pets(nome))";
 // filtros da tela Propostas (f = { criado:{ini,fim}, servicoData:{ini,fim}, servicos:[], cidades:[], valor:{min,max} })
 function filtrarPropostas(r, f = {}) {
-  if (f.criado?.ini) r = r.gte("created_at", f.criado.ini);
-  if (f.criado?.fim) r = r.lte("created_at", f.criado.fim + "T23:59:59.999");
+  // Q-08: o dia é o de Balneário (hora local), não o de Greenwich
+  if (f.criado?.ini) r = r.gte("created_at", new Date(f.criado.ini + "T00:00:00").toISOString());
+  if (f.criado?.fim) r = r.lte("created_at", new Date(f.criado.fim + "T23:59:59.999").toISOString());
   if (f.servicoData?.fim) r = r.lte("data_inicio", f.servicoData.fim);
   if (f.servicoData?.ini) r = r.gte("data_fim", f.servicoData.ini);
   if (f.servicos?.length) r = r.in("servico", f.servicos);

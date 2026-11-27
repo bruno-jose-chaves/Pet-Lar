@@ -5,7 +5,6 @@ import { gestao } from "../perfil.js";
 import { ic } from "../icones.js";
 import { enquadrar } from "../recorte.js";
 
-const squareBlob = U.squareBlob;
 
 export async function mount(root, { params }) {
   const id = params[0] === "novo" ? null : params[0];

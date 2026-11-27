@@ -37,7 +37,7 @@ button,input,select,textarea{font:inherit;color:inherit}
 .card h3 .n{width:24px;height:24px;border-radius:50%;background:var(--char);color:var(--cream);font:700 12px "Lato";display:grid;place-items:center}
 .row{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 .row.three{grid-template-columns:1fr 1fr 1fr}
-label.f{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:700;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:10px}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:10px}
 label.f .hint{font-weight:400;text-transform:none;letter-spacing:0;font-size:12px}
 input[type=text],input[type=date],input[type=number],input[type=tel],select,textarea{
   width:100%;min-height:46px;-webkit-appearance:none;appearance:none;display:block;background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 12px;font-size:16px;font-weight:400;color:var(--ink);text-transform:none;letter-spacing:0;outline:none}
@@ -81,7 +81,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 /* preview column */
 .pv{position:sticky;top:72px;align-self:start}
 .pv-bar{display:flex;align-items:center;justify-content:space-between;margin-bottom:10px;gap:10px}
-.pv-bar span{font-size:13px;font-weight:700;color:var(--brown);text-transform:uppercase;letter-spacing:.06em}
+.pv-bar span{font-size:13px;font-weight:700;color:var(--brown)}
 .stage{width:100%;overflow:hidden;border-radius:6px;box-shadow:0 18px 40px rgba(46,42,39,.18)}
 .scaler{transform-origin:top left}
 .toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--char);color:var(--cream);padding:12px 18px;border-radius:12px;font-size:14px;z-index:50;box-shadow:0 10px 30px rgba(0,0,0,.25)}

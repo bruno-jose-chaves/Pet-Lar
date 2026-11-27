@@ -8,6 +8,8 @@
     "directory": "./public",
     "not_found_handling": "single-page-application"
   },
+  // L-42: antes de publicar, põe a versão no endereço dos JS/CSS (scripts/versionar.mjs)
+  "build": { "command": "node scripts/versionar.mjs public" },
   "workers_dev": true,
   "preview_urls": true
 }

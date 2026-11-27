@@ -510,9 +510,6 @@ export async function mount(root, ctx) {
   $("#petFile").addEventListener("change",async e=>{ const f=e.target.files[0]; if(!f||!photoTarget) return;
     const p=S.pets.find(x=>x.id===photoTarget); const b = await enquadrar(f).catch(err=>{ toast(err.message); return null; }); if(!b) return;
     p.foto = await U.blobToDataURL(b); p._fotoNova=true; p._fotoRemover=false; update(true); });
-  function squareImage(file,size){ return new Promise((res,rej)=>{ const r=new FileReader(); r.onload=()=>{ const img=new Image(); img.onload=()=>{
-    const s=Math.min(img.width,img.height); const c=document.createElement("canvas"); c.width=c.height=size; const x=c.getContext("2d");
-    x.imageSmoothingQuality="high"; x.drawImage(img,(img.width-s)/2,(img.height-s)/2,s,s,0,0,size,size); res(c.toDataURL("image/jpeg",.9)); }; img.onerror=rej; img.src=r.result; }; r.readAsDataURL(file); }); }
   function fitImage(file,max){ return new Promise((res)=>{ const r=new FileReader(); r.onload=()=>{ const img=new Image(); img.onload=()=>{
     const k=Math.min(1,max/Math.max(img.width,img.height)); const c=document.createElement("canvas"); c.width=img.width*k; c.height=img.height*k;
     c.getContext("2d").drawImage(img,0,0,c.width,c.height); res(c.toDataURL("image/png")); }; img.src=r.result; }; r.readAsDataURL(file); }); }
@@ -682,7 +679,7 @@ export async function mount(root, ctx) {
   function bindValues(){ $$("[data-k]").forEach(el=>{ const k=el.dataset.k; if(el.type==="checkbox") el.checked=!!S[k]; else el.value=S[k]??""; }); }
 
   $("#btnVer").addEventListener("click",()=>{ const pv=$(".pv"); const atPv = pv.getBoundingClientRect().top < window.innerHeight*0.5;
-    if(atPv){ window.scrollTo({top:0,behavior:"smooth"}); } else pv.scrollIntoView({behavior:"smooth"}); });
+    if(atPv){ window.scrollTo({top:0,behavior:U.suave()}); } else pv.scrollIntoView({behavior:U.suave()}); });
   on(window,"scroll",()=>{ const b=$("#btnVer"); if(!b) return; b.textContent = $(".pv").getBoundingClientRect().top < window.innerHeight*0.5 ? "Editar" : "Ver prévia"; },{passive:true});
 
   /* ================= INIT ================= */

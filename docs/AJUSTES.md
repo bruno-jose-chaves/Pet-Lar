@@ -225,3 +225,11 @@ Origem: **Bruno** (pedido) ou **Claude** (observado durante o desenvolvimento, p
 - **L-35 · Foco nas janelas**: `U.prenderFoco()` — ao abrir uma janela o foco entra nela, Tab/Shift+Tab não saem, Esc fecha e o foco volta para onde estava; título ligado por `aria-labelledby`. Vale para todas as janelas do painel e do portal e para o visor de fotos.
 - **L-39 · Título repetido**: no celular, o nome da tela na barra de cima fica oculto enquanto o título grande da página está visível e reaparece ao rolar.
 - Testes: 224/224 (webkit), 222/222 (chromium), 104/104, 21/21; varredura visual sem problemas.
+
+## v2.11 (27/11/2026)
+- **L-40**: rótulos (campos, resumo do painel, ficha, tabelas do manual) sem MAIÚSCULAS e sem espaçamento largo; o PDF da proposta não mudou. "Reduzir movimento" do aparelho desliga animações e rolagem suave (`tokens.css` + `U.suave()`).
+- **L-41**: apagado `logo-petlar.png` (498 KB, sem uso); `logo-petlar.webp` de 190 KB → 91 KB (700 px, nítido no PDF).
+- **L-42**: `scripts/versionar.mjs` roda no deploy (`wrangler.jsonc` → `build.command`): põe `?v=<impressão>` em todos os imports e no `index.html`, e só então troca o cache de `/js/*` e `/css/*` para 1 ano (`immutable`). Se o script não rodar, fica `no-cache` como antes. Testado com `wrangler deploy --dry-run` e com os testes rodando na versão montada.
+- **L-45**: removido código sem uso (`squareImage`, `U.squareBlob`); filtro "criada entre" usa o dia de Balneário (antes podia errar 3 h à noite); `config.toml` sem o endereço antigo e com nota de por que o cadastro fica ligado (o botão "Primeiro acesso" depende dele); contador de acessos do tutor passa a contar no máximo 1 visita por hora (**pendente publicar a função `portal`**: ver abaixo).
+- **L-46**: nada a mudar — a policy `admins_sel` já usa `(select …)` e o índice `pets_nome_trgm` serve à busca por nome quando houver mais pets.
+- **Pendente**: depois da troca de organização, o conector do Supabase do Claude não enxerga mais o projeto `pet-lar`. Para publicar a nova `portal` é preciso reconectar o conector dando acesso à organização "Pet Lar".

@@ -43,7 +43,7 @@ export async function mount(root) {
   } catch { root.firstElementChild.innerHTML = `<div class="empty">Não consegui abrir o manual. Verifique a internet.</div>`; return; }
   const onClick = e => {
     const a = e.target.closest("[data-ancora]"); if (!a) return; e.preventDefault();
-    const h = root.querySelector("#" + CSS.escape(a.dataset.ancora)); if (h) h.scrollIntoView({ behavior: "smooth", block: "start" });
+    const h = root.querySelector("#" + CSS.escape(a.dataset.ancora)); if (h) h.scrollIntoView({ behavior: U.suave(), block: "start" });
   };
   root.addEventListener("click", onClick);
   return { destroy() { root.removeEventListener("click", onClick); } };

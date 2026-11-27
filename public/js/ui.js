@@ -126,17 +126,6 @@ export async function shareOrDownload(blob, name, type) {
   return "downloaded";
 }
 
-// foto quadrada (recorte central) em JPEG, para fotos de pet
-export function squareBlob(file, size = 900) {
-  return new Promise((res, rej) => {
-    const r = new FileReader(); r.onload = () => { const img = new Image(); img.onload = () => {
-      const s = Math.min(img.width, img.height); const c = document.createElement("canvas"); c.width = c.height = size; const x = c.getContext("2d");
-      x.imageSmoothingQuality = "high"; x.drawImage(img, (img.width - s) / 2, (img.height - s) / 2, s, s, 0, 0, size, size);
-      c.toBlob(b => res(b), "image/jpeg", .9);
-    }; img.onerror = rej; img.src = r.result; }; r.readAsDataURL(file);
-  });
-}
-
 // ---------- aniversário do pet: 'AAAA-MM-DD', ou '---MM-DD' quando não se sabe o ano (o ano vira '--') ----------
 export function anivTexto(v) {
   const m = /^(\d{4}|--)-(\d{2})-(\d{2})$/.exec(v || ""); if (!m) return "";
@@ -177,3 +166,6 @@ export function idadeTxt(v) {
   if (m[2]) return `${t.replace(".", ",")} anos`;
   return Number(m[1]) === 1 ? "1 ano" : `${m[1]} anos`;
 }
+
+// L-40 · rolagem suave só para quem não pediu "reduzir movimento"
+export const suave = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
