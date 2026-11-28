@@ -93,6 +93,7 @@
     range(a, b) { this.rng = [a, b]; return this; }
     limit(n) { this.lim = n; return this; }
     single() { this.one = true; return this; }
+    maybeSingle() { this.one = true; this.talvez = true; return this; }
     then(res, rej) { return Promise.resolve().then(() => this.run()).then(res, rej); }
     run() {
       window.__FAKE_LOG.push(this.t + ":" + this.op);
@@ -117,7 +118,7 @@
       if (this.lim) out = out.slice(0, this.lim);
       if (this.head) return { data: null, count, error: null };
       let data = (this.ret || this.op === "select") ? out.map(r => project(this.t, r, parseSel(this.sel))) : null;
-      if (this.one) { if (!data || data.length !== 1) return { data: null, error: { code: "PGRST116", message: "0 linhas" } }; data = data[0]; }
+      if (this.one) { if (!data || data.length !== 1) { if (this.talvez && (!data || !data.length)) return { data: null, error: null }; return { data: null, error: { code: "PGRST116", message: "0 linhas" } }; } data = data[0]; }
       return { data, count: this.count ? count : null, error: null };
     }
   }

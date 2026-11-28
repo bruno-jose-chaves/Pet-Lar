@@ -9,13 +9,13 @@ const svg = k => ic(k);
 const ROUTES = [
   { re: /^#?\/?(hoje)?$/, mod: "hoje", nav: "hoje", title: "Hoje" },
   { re: /^#\/propostas$/, mod: "propostas", nav: "propostas", title: "Propostas" },
-  { re: /^#\/proposta\/(nova|[\w-]+)(?:\/(duplicar|enviar))?$/, mod: "proposta", nav: "propostas", title: "Proposta", wide: true },
+  { re: /^#\/proposta\/(nova|[\w-]+)(?:\/(duplicar|enviar|editar))?$/, mod: "proposta", nav: "propostas", title: "Proposta", wide: true },
   { re: /^#\/pets$/, mod: "pets", nav: "pets", title: "Pets" },
   { re: /^#\/pet\/(novo|[\w-]+)$/, mod: "pet", nav: "pets", title: "Pet" },
   { re: /^#\/tutores$/, mod: "tutores", nav: "mais", title: "Tutores" },
   { re: /^#\/tutor\/(novo|[\w-]+)$/, mod: "tutor", nav: "mais", title: "Tutor" },
   { re: /^#\/agenda$/, mod: "agenda", nav: "agenda", title: "Agenda" },
-  { re: /^#\/financeiro$/, mod: "financeiro", nav: "mais", title: "Financeiro" },
+  { re: /^#\/financeiro$/, mod: "financeiro", nav: "financeiro", title: "Financeiro" },
   { re: /^#\/config$/, mod: "config", nav: "mais", title: "Configurações" },
   { re: /^#\/ajuda$/, mod: "ajuda", nav: "mais", title: "Como usar" },
   { re: /^#\/cobrar$/, mod: "cobrar", nav: "cobrar", title: "Respostas" },
@@ -35,7 +35,7 @@ export function replaceHash(h) { history.replaceState(null, "", h); lastHash = h
 function shell() {
   const g = gestao();
   const top = [["hoje", "Hoje"], g && ["propostas", "Propostas"], g && ["cobrar", "Respostas"], ["pets", "Pets"], ["tutores", "Tutores"], ["agenda", "Agenda"], g && ["financeiro", "Financeiro"], ["config", "Configurações"], ["ajuda", "Como usar"]].filter(Boolean);
-  const bottom = g ? [["hoje", "Hoje"], ["propostas", "Propostas"], ["cobrar", "Respostas"], ["pets", "Pets"], ["agenda", "Agenda"]] : [["hoje", "Hoje"], ["pets", "Pets"], ["agenda", "Agenda"], ["tutores", "Tutores"]];
+  const bottom = g ? [["hoje", "Hoje"], ["propostas", "Propostas"], ["cobrar", "Respostas"], ["agenda", "Agenda"], ["financeiro", "Financeiro"]] : [["hoje", "Hoje"], ["pets", "Pets"], ["agenda", "Agenda"], ["tutores", "Tutores"]];
   document.body.classList.toggle("papel-assistente", !g);
   $("#root").innerHTML = `<div class="app">
     <header class="appbar">
@@ -52,8 +52,7 @@ function shell() {
   $("#navMais").addEventListener("click", e => {
     e.preventDefault();
     const m = modal(`<h3>Mais</h3><div class="acts">
-      ${g ? `<a class="btn soft" href="#/tutores" data-close>${ic("tutores")} Tutores</a><a class="btn soft" href="#/completar" data-close>${ic("marcado")} Completar cadastros</a>
-      <a class="btn soft" href="#/financeiro" data-close>${ic("financeiro")} Financeiro</a>` : ""}
+      ${g ? `<a class="btn soft" href="#/pets" data-close>${ic("pets")} Pets</a><a class="btn soft" href="#/tutores" data-close>${ic("tutores")} Tutores</a><a class="btn soft" href="#/completar" data-close>${ic("marcado")} Completar cadastros</a>` : ""}
       <a class="btn soft" href="#/config" data-close>${ic("config")} Configurações</a>
       <a class="btn soft" href="#/ajuda" data-close>${ic("ajuda")} Como usar</a>
       <p class="muted" style="margin:4px 0 0;text-align:center">${esc(perfil.email || "")} · ${esc(PAPEIS[perfil.papel]?.nome || "")}</p>
@@ -90,6 +89,7 @@ async function route() {
   current = null;
   document.body.classList.toggle("editing", r.mod === "proposta");
   document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === r.nav || (a.dataset.nav === r.mod)));
+  const mais = document.getElementById("navMais"); if (mais) mais.classList.toggle("on", !document.querySelector(".bottomnav a.on:not(#navMais)"));
   const view = $("#view"); view.className = "view" + (r.wide ? " wide" : ""); $("#pageTitle").textContent = r.title; $("#saveState").textContent = "";
   seguirTitulo(view);
   view.innerHTML = `<div class="list" style="padding:${r.wide ? "18px" : "0"}"><div class="sk" style="height:34px;width:200px;margin:6px 0 10px"></div><div class="sk sk-item"></div><div class="sk sk-item"></div><div class="sk sk-item"></div></div>`;
@@ -195,7 +195,7 @@ async function start() {
   if (!session) loginView();
 }
 
-export const VERSAO = "2.11.1";
+export const VERSAO = "2.12";
 
 // L-39 · no celular, o nome da tela na barra de cima só aparece quando o título grande da página sai da tela.
 let obsTit = null, obsMut = null;

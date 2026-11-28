@@ -23,11 +23,10 @@ export async function mount(root) {
   root.innerHTML = `<h1 class="pg">${saud}!</h1>
     <div class="kpis" id="kpis">${'<div class="sk sk-kpi"></div>'.repeat(4)}</div>
     <div id="anivs"></div>
-    ${g ? `<div id="rasc"></div><div id="pend"></div>` : ""}
+    ${g ? `<div id="fu"></div><div id="rasc"></div><div id="pend"></div>` : ""}
     <h2 class="sec">Hoje · ${U.fmtY(hoje)} <span class="count" id="cHoje"></span></h2><div id="hoje">${U.skeleton(2)}</div>
     <h2 class="sec">Próximos 7 dias <span class="count" id="cProx"></span></h2><div id="prox">${U.skeleton(2)}</div>
-    ${g ? `<h2 class="sec">Cobrar resposta <span class="count" id="cFu"></span></h2><div id="fu">${U.skeleton(1)}</div>
-    <a class="btn primary fab" href="#/proposta/nova">+ Nova proposta</a>` : ""}`;
+    ${g ? `<a class="btn primary fab" href="#/proposta/nova">+ Nova proposta</a>` : ""}`;
 
   const set = await db.getSettings().catch(() => ({ follow_up_dias: 2 }));
   // tudo em paralelo
@@ -39,7 +38,7 @@ export async function mount(root) {
   U.$("#kpis", root).innerHTML = `
     <a class="kpi" href="#/pets"><span>Serviços hoje</span><b>${r.servicos_hoje ?? "—"}</b><small>${U.plural(r.hospedados_hoje || 0, "hospedado", "hospedados")}</small></a>
     <a class="kpi" href="#/agenda"><span>Próximos 7 dias</span><b>${r.proximos_7 ?? "—"}</b><small>serviços confirmados</small></a>
-    ${g ? `<a class="kpi ${r.follow_up ? "alert" : ""}" href="#/cobrar"><span>Aguardando resposta</span><b>${r.aguardando ?? "—"}</b><small>${U.brl(r.aguardando_valor || 0)} em propostas</small></a>
+    ${g ? `<a class="kpi ${r.follow_up ? "alert" : ""}" href="#/cobrar" id="kAguard"><span>Aguardando resposta</span><b>${r.aguardando ?? "—"}</b><small>${U.brl(r.aguardando_valor || 0)} em propostas</small></a>
     <a class="kpi" href="#/financeiro"><span>A receber</span><b>${U.brl(r.a_receber || 0)}</b><small>recebido no mês: ${U.brl(r.recebido_mes || 0)}</small></a>` : ""}`;
 
   const paths = [...ativos, ...prox].flatMap(p => (p.proposta_pets || []).map(x => x.pets?.foto_path)).filter(Boolean);
@@ -50,19 +49,16 @@ export async function mount(root) {
   U.$("#cProx", root).textContent = prox.length;
   U.$("#prox", root).innerHTML = prox.length ? `<div class="list">${prox.map(p => itemProposta(p, fotos, `<b style="font-size:13px">${U.fmt(p.data_inicio)}</b>`)).join("")}</div>` : `<div class="empty">Nada confirmado para a próxima semana.</div>`;
   if (!g) return;
-  const cob = A.agrupar(fus, set.follow_up_dias || 2, set.expira_dias || 15).agora;
-  U.$("#cFu", root).textContent = cob.length;
-  const linha = p => { const pets = A.nomesPets(p).join(", "); const d = U.diasDesde(p.enviada_em);
-    return `<div class="pwrap" data-pid="${p.id}"><a class="item" href="#/proposta/${p.id}"><div class="main"><div class="t">${U.esc(p.tutor_nome || p.numero)}${pets ? ` <span class="muted" style="font-weight:400">· ${U.esc(pets)}</span>` : ""}</div>
-      <div class="s">${U.SERVICOS[p.servico]} · ${U.brl(p.valor_total)} · enviada há ${d} dia${d === 1 ? "" : "s"}${p.cobrancas ? ` · cobrada ${p.cobrancas}×` : ""}</div></div></a>${A.botoes(p)}</div>`; };
-  const pintar = () => {
-    const lista = cob.filter(p => p.status === "enviada" && !(p.lembrar_em && p.lembrar_em > hoje) && !(p.cobrada_em && U.diasDesde(p.cobrada_em) < (set.follow_up_dias || 2)));
-    U.$("#cFu", root).textContent = lista.length;
-    U.$("#fu", root).innerHTML = lista.length ? `<div class="list">${lista.slice(0, 5).map(linha).join("")}</div><a class="btn soft small" href="#/cobrar" style="margin-top:8px">Ver todas em Cobrar resposta ›</a>`
-      : `<div class="empty">Ninguém para cobrar agora. <a href="#/cobrar">Ver enviadas</a></div>`;
-  };
-  pintar();
-  A.ligar(U.$("#fu", root), id => cob.find(x => x.id === id), () => pintar());
+  const fuD = set.follow_up_dias || 2, exp = set.expira_dias || 15;
+  const grp = A.agrupar(fus, fuD, exp, set.follow_up_dias_seg || 3);
+  // "Aguardando resposta" conta só o que ainda está vivo (as paradas há mais de N dias ficam de fora)
+  const vivas = fus.filter(p => p.status === "enviada" && !grp.antigas.includes(p));
+  const kA = U.$("#kAguard", root);
+  if (kA) kA.innerHTML = `<span>Aguardando resposta</span><b>${vivas.length}</b><small>${U.brl(vivas.reduce((a, p) => a + Number(p.valor_total || 0), 0))}${grp.antigas.length ? ` · ${grp.antigas.length} parada${grp.antigas.length > 1 ? "s" : ""}` : " em propostas"}</small>`;
+  // em vez de repetir a lista da aba Respostas, um atalho com quem cobrar
+  const lista = grp.agora.filter(p => p.status === "enviada" && !(p.lembrar_em && p.lembrar_em > hoje) && !(p.cobrada_em && U.diasDesde(p.cobrada_em) < fuD));
+  const nomes = lista.slice(0, 3).map(p => (p.tutor_nome || p.numero || "").split(" ")[0]);
+  U.$("#fu", root).innerHTML = lista.length ? `<a class="pend-card cobrar-card" href="#/cobrar">${ic("cobrar")}<span><b>${U.plural(lista.length, "orçamento para cobrar", "orçamentos para cobrar")}</b><small>${U.esc(nomes.join(", "))}${lista.length > 3 ? ` e mais ${lista.length - 3}` : ""}</small></span>${ic("seta")}</a>` : "";
   if (g) db.pendencias().then(x => { const n = db.totalPendencias(x); const el = U.$("#pend", root);
     if (el && n) el.innerHTML = `<a class="pend-card" href="#/completar">${ic("marcado")}<span><b>Completar cadastros</b><small>${n} informaç${n === 1 ? "ão" : "ões"} faltando (WhatsApp, fotos, raças, datas)</small></span>${ic("seta")}</a>`; }).catch(() => {});
   db.petsComAniversario().then(ps => {

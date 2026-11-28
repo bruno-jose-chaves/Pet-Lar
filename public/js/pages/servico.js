@@ -1,7 +1,9 @@
-// Serviço confirmado, visão da assistente: quem, quando, onde e os cuidados. Sem valores.
+// Serviço confirmado: quem, quando, onde e os cuidados.
+// Assistente: sem valores. Gestão (v2.12): é assim que abre uma proposta aceita, com valores, pagamentos e "Editar proposta".
 import * as U from "../ui.js";
 import * as db from "../db.js";
 import { ic } from "../icones.js";
+import { gestao } from "../perfil.js";
 
 export async function mount(root, { params }) {
   let p;
@@ -12,10 +14,19 @@ export async function mount(root, { params }) {
   const t = p.tutores || {};
   const end = [t.endereco, t.bairro, t.cidade].filter(Boolean).join(", ");
   const linha = (k, v) => v ? `<div><span>${k}</span><b>${U.esc(v)}</b></div>` : "";
-  root.innerHTML = `<a class="backlink" href="#/agenda">‹ Agenda</a>
+  const G = gestao();
+  const [val, parc] = G ? await Promise.all([db.valoresProposta(p.id).catch(() => null), db.pagamentosDaProposta(p.id).catch(() => [])]) : [null, []];
+  const hoje = U.today(), pago = parc.filter(g => g.pago_em).reduce((a, g) => a + Number(g.valor), 0), falta = parc.filter(g => !g.pago_em).reduce((a, g) => a + Number(g.valor), 0);
+  const valores = G && val ? `<div class="panel serv-val"><h3>Valores</h3>
+      <div class="serv-total"><span>Total</span><b>${U.brl2(val.valor_total)}</b></div>
+      ${parc.map(g => `<div class="parc ${g.pago_em ? "ok" : g.vencimento && g.vencimento < hoje ? "venc" : ""}"><span>${U.esc(String(g.descricao).replace(/\s*\(50%\)/, ""))} <b>${U.brl2(g.valor)}</b></span><span>${g.pago_em ? `pago ${U.fmt(g.pago_em)} ✓` : `${g.vencimento && g.vencimento < hoje ? "venceu" : "vence"} ${U.fmt(g.vencimento)}`}</span></div>`).join("")}
+      <div class="fin-pe"><span>${falta ? `Falta <b>${U.brl2(falta)}</b>` : pago ? "<b>Tudo pago ✓</b>" : ""}</span>${falta ? `<a class="btn soft small" href="#/financeiro">Registrar no Financeiro</a>` : ""}</div></div>` : "";
+  root.innerHTML = `<a class="backlink" href="${G ? "#/propostas" : "#/agenda"}">‹ ${G ? "Propostas" : "Agenda"}</a>
     <h1 class="pg">${U.esc(pets.map(x => x.nome).filter(Boolean).join(" e ") || p.tutor_nome || "Serviço")}</h1>
     <p class="muted" style="margin-top:-6px">${U.svcPill(p.servico)} ${U.esc(U.periodo(p.data_inicio, p.data_fim) || "sem data")} · ${U.esc(p.numero || "")}</p>
-    <div class="row-actions" style="margin-bottom:12px"><a class="btn primary" href="#/diario/${p.id}">${ic("diario")} Abrir diário</a></div>
+    ${G ? `<p class="serv-st">${U.pill(p.status)} serviço confirmado</p>` : ""}
+    <div class="row-actions" style="margin-bottom:12px"><a class="btn primary" href="#/diario/${p.id}">${ic("diario")} Abrir diário</a>${G ? `<a class="btn soft" href="#/proposta/${p.id}/editar">${ic("nota")} Editar proposta</a>` : ""}</div>
+    ${valores}
     <div class="grid2">
       <div>
         <h2 class="sec" style="margin-top:0">Pets</h2>

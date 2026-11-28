@@ -1,89 +1,177 @@
-// Financeiro: a receber, recebido no mês e receita por serviço
+// Financeiro (v2.12): três perguntas, três botões.
+//  · A receber — quem me deve? (Vencido / Esta semana / Depois, sinal e saldo do mesmo serviço juntos)
+//  · Recebido  — quanto entrou no mês? (por forma de pagamento e por dia)
+//  · Resumo    — como foi o mês? (vendido × entrou, por serviço, comparação com o mês anterior)
 import * as U from "../ui.js";
 import * as db from "../db.js";
-import * as F from "../filtros.js";
+import { pixPayload } from "../pix.js";
+
+const FORMAS = [["pix", "Pix"], ["dinheiro", "Dinheiro"], ["cartao", "Cartão"]];
+const FORMA_TXT = Object.fromEntries(FORMAS);
+const MES = (a, m) => new Date(a, m, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).replace(/^./, c => c.toUpperCase());
+const soma = l => l.reduce((a, g) => a + Number(g.valor || g.valor_total || 0), 0);
+const petsDe = p => (p?.proposta_pets || []).map(x => x.pets?.nome).filter(Boolean);
+const juntar = l => l.length <= 1 ? (l[0] || "") : l.slice(0, -1).join(", ") + " e " + l[l.length - 1];
+const parcelaTxt = d => String(d || "").replace(/\s*\(50%\)/, "");
 
 export async function mount(root) {
-  const now = new Date(); let ano = now.getFullYear(), mes = now.getMonth();
+  const agora = new Date(); let ano = agora.getFullYear(), mes = agora.getMonth();
+  let aba = sessionStorage.getItem("petlar_aba_fin") || "receber", busca = "";
+  let abertos = [], pagos = [], rec = [], recAnt = [], vend = [], vendAnt = [], cfg = {};
   root.innerHTML = `<h1 class="pg">Financeiro</h1>
-    <div id="fbar"></div>
-    <div class="kpis" id="kpis">${'<div class="sk sk-kpi"></div>'.repeat(4)}</div>
-    <h2 class="sec">A receber <span class="count" id="cAb"></span></h2><div id="abertos">${U.skeleton(3)}</div>
-    <div class="cal-head" style="margin-top:22px"><button class="btn soft small" id="prev">‹</button><b id="mesNome"></b><button class="btn soft small" id="next">›</button></div>
-    <div class="grid2"><div class="panel"><h3>Recebido no mês</h3><div id="recebidos">${U.skeleton(2)}</div></div><div class="panel"><h3>Serviços fechados no mês</h3><div id="porServ"></div></div></div>`;
+    <div class="fin-abas" id="finAbas" role="tablist"></div>
+    <div id="corpo">${U.skeleton(4)}</div>`;
 
-  let abertosTodos = [], abertos = [], recTodos = [], servTodos = [];
-  const filtros = F.criar(U.$("#fbar", root), { chave: "financeiro", aoMudar: () => { aplicar(); }, campos: [
-    { k: "servicos", rotulo: "Serviço", tipo: "opcoes", opcoes: Object.entries(U.SERVICOS) },
-    { k: "situacao", rotulo: "A receber", tipo: "opcoes", opcoes: [["vencido", "Vencidas"], ["avencer", "A vencer"]] },
-    { k: "formas", rotulo: "Recebido via", tipo: "opcoes", opcoes: [["pix", "Pix"], ["dinheiro", "Dinheiro"], ["cartao", "Cartão"]] },
-    { k: "venc", rotulo: "Vencimento", tipo: "periodo", presets: ["hoje", "prox7", "mes", "proxMes", "mesPassado"], dica: "Parcelas a receber com vencimento no período" },
-    { k: "cliente", rotulo: "Tutor", tipo: "texto", dica: "Parte do nome" },
-  ] });
-  const okSvc = sv => { const v = filtros.valores.servicos; return !v?.length || v.includes(sv); };
-  const okCli = n => { const c = filtros.valores.cliente; return !c || (n || "").toLowerCase().includes(c.toLowerCase()); };
-  function aplicar() {
-    const v = filtros.valores; const hoje = U.today(); const iv = filtros.periodo("venc");
-    abertos = abertosTodos.filter(g => okSvc(g.propostas?.servico) && okCli(g.propostas?.tutor_nome) && F.dentro(g.vencimento, iv)
-      && (!(v.situacao?.length === 1) || (v.situacao[0] === "vencido") === (!!g.vencimento && g.vencimento < hoje)));
-    renderAbertos(); renderMes();
+  // ---------- dados ----------
+  async function carregarAbertos() {
+    abertos = await db.pagamentosAbertos().catch(() => []);
+    pagos = await db.pagosDasPropostas([...new Set(abertos.map(g => g.proposta_id))]).catch(() => []);
   }
-  function kpis(rec, servs) {
-    const hoje = U.today();
-    const vencido = abertos.filter(g => g.vencimento && g.vencimento < hoje).reduce((a, g) => a + Number(g.valor), 0);
-    const aReceber = abertos.reduce((a, g) => a + Number(g.valor), 0);
-    const recebido = rec.reduce((a, g) => a + Number(g.valor), 0);
-    const fechado = servs.reduce((a, p) => a + Number(p.valor_total), 0);
-    U.$("#kpis", root).innerHTML = `<div class="kpi"><span>A receber</span><b>${U.brl(aReceber)}</b><small>${U.plural(abertos.length, "parcela", "parcelas")}</small></div>
-      <div class="kpi ${vencido ? "alert" : ""}"><span>Vencido</span><b>${U.brl(vencido)}</b><small>cobrar no WhatsApp</small></div>
-      <div class="kpi"><span>Recebido no mês</span><b>${U.brl(recebido)}</b><small>${U.plural(rec.length, "pagamento", "pagamentos")}</small></div>
-      <div class="kpi"><span>Fechado no mês</span><b>${U.brl(fechado)}</b><small>${U.plural(servs.length, "serviço", "serviços")} · ticket ${U.brl(servs.length ? fechado / servs.length : 0)}</small></div>`;
-  }
-  function renderAbertos() {
-    const hoje = U.today();
-    U.$("#cAb", root).textContent = abertos.length;
-    U.$("#abertos", root).innerHTML = abertos.length ? `<div class="list">${abertos.map(g => {
-      const p = g.propostas || {}; const venc = g.vencimento && g.vencimento < hoje;
-      const msg = `Oi${p.tutor_nome ? ", " + p.tutor_nome.split(" ")[0] : ""}! Tudo bem? 🐾 Passando para lembrar do ${g.descricao.toLowerCase()} da proposta ${p.numero}: ${U.brl2(g.valor)}. Obrigada!`;
-      return `<div class="item" data-id="${g.id}"><a class="main" href="#/proposta/${g.proposta_id}" style="text-decoration:none"><div class="t">${U.esc(p.tutor_nome || p.numero || "")} · ${U.brl2(g.valor)}</div>
-        <div class="s">${U.esc(g.descricao)} · ${U.esc(p.numero || "")} · <span style="${venc ? "color:#A4402A;font-weight:700" : ""}">${venc ? "venceu" : "vence"} ${U.fmt(g.vencimento)}</span></div></a>
-        <div class="row-actions">${venc && p.tutores?.whatsapp ? `<a class="btn wa small" href="${U.waLink(p.tutores.whatsapp, msg)}" target="_blank" rel="noopener">Lembrar</a>` : ""}<button class="btn primary small" data-pagar="${g.id}">Recebi</button></div></div>`;
-    }).join("")}</div>` : `<div class="empty">Nada a receber</div>`;
-  }
-  async function loadMes() {
+  async function carregarMes() {
     const ini = U.iso(new Date(ano, mes, 1)), fim = U.iso(new Date(ano, mes + 1, 0));
-    U.$("#mesNome", root).textContent = new Date(ano, mes, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).replace(/^./, c => c.toUpperCase());
-    [recTodos, servTodos] = await Promise.all([db.pagamentosMes(ini, fim).catch(() => []), db.receitaPorServico(ini, fim).catch(() => [])]);
-    renderMes();
+    const iniA = U.iso(new Date(ano, mes - 1, 1)), fimA = U.iso(new Date(ano, mes, 0));
+    [rec, vend, recAnt, vendAnt] = await Promise.all([db.pagamentosMes(ini, fim), db.receitaPorServico(ini, fim), db.pagamentosMes(iniA, fimA), db.receitaPorServico(iniA, fimA)].map(p => p.catch(() => [])));
   }
-  function renderMes() {
-    const fm = filtros.valores.formas;
-    const rec = recTodos.filter(g => okSvc(g.propostas?.servico) && okCli(g.propostas?.tutor_nome) && (!fm?.length || fm.includes(g.forma)));
-    const servs = servTodos.filter(p => okSvc(p.servico) && okCli(p.tutor_nome));
-    kpis(rec, servs);
-    U.$("#recebidos", root).innerHTML = rec.length ? `<div class="list">${rec.map(g => `<div class="item" style="background:#fff"><div class="main"><div class="t">${U.brl2(g.valor)} · ${U.esc(g.propostas?.tutor_nome || "")}</div><div class="s">${U.esc(g.descricao)} · ${U.fmt(g.pago_em)}${g.forma ? " · " + g.forma : ""}</div></div><button class="x" data-desfazer="${g.id}" aria-label="Desfazer pagamento recebido">desfazer</button></div>`).join("")}</div>` : `<div class="empty">Nenhum pagamento neste mês.</div>`;
-    const by = {}; servs.forEach(p => { by[p.servico] = (by[p.servico] || 0) + Number(p.valor_total); });
-    const max = Math.max(1, ...Object.values(by));
-    U.$("#porServ", root).innerHTML = Object.keys(by).length ? Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `<div style="margin-bottom:10px"><div style="display:flex;justify-content:space-between;font-size:14px;margin-bottom:4px"><span>${U.SERVICOS[k]}</span><b>${U.brl(v)}</b></div><div class="bar"><i style="width:${Math.round(v / max * 100)}%"></i></div></div>`).join("") : `<div class="empty">Nenhum serviço fechado neste mês.</div>`;
-  }
-  async function load() { abertosTodos = await db.pagamentosAbertos().catch(() => []); aplicar(); await loadMes(); }
-  const onClick = async e => {
-    const pg = e.target.closest("[data-pagar]");
-    if (pg) {
-      const m = U.modal(`<h3>Como recebeu?</h3><div class="acts"><button class="btn primary" data-f="pix">Pix</button><button class="btn soft" data-f="dinheiro">Dinheiro</button><button class="btn soft" data-f="cartao">Cartão</button><button class="btn soft" data-close>Cancelar</button></div>`);
-      m.el.addEventListener("click", async ev => {
-        const b = ev.target.closest("[data-f]"); if (!b) return; m.close();
-        const id = pg.dataset.pagar; const antes = abertosTodos; abertosTodos = abertosTodos.filter(g => g.id !== id); aplicar(); // otimista
-        try { await db.marcarPago(id, b.dataset.f); U.toast("Pagamento registrado"); loadMes(); } catch { abertosTodos = antes; aplicar(); U.toast("Não consegui salvar."); }
-      });
-      return;
+
+  // ---------- A receber ----------
+  function grupos() {
+    const hoje = U.today(), semana = U.addDays(hoje, 7), q = busca.toLowerCase();
+    const porProp = new Map();
+    for (const g of abertos) {
+      const p = g.propostas || {};
+      if (q && !`${p.tutor_nome} ${petsDe(p).join(" ")} ${p.numero}`.toLowerCase().includes(q)) continue;
+      if (!porProp.has(g.proposta_id)) porProp.set(g.proposta_id, { id: g.proposta_id, p, abertas: [], pagas: pagos.filter(x => x.proposta_id === g.proposta_id) });
+      porProp.get(g.proposta_id).abertas.push(g);
     }
+    const out = { vencido: [], semana: [], depois: [] };
+    for (const c of porProp.values()) {
+      c.abertas.sort((a, b) => String(a.vencimento).localeCompare(String(b.vencimento)));
+      c.prox = c.abertas[0]; c.falta = soma(c.abertas);
+      const v = c.prox.vencimento;
+      (v && v < hoje ? out.vencido : v && v <= semana ? out.semana : out.depois).push(c);
+    }
+    return out;
+  }
+  function cartao(c) {
+    const p = c.p, hoje = U.today(), pets = juntar(petsDe(p));
+    const linhas = [
+      ...c.pagas.map(g => `<div class="parc ok"><span>${U.esc(parcelaTxt(g.descricao))} <b>${U.brl2(g.valor)}</b></span><span>pago ${U.fmt(g.pago_em)} ✓</span></div>`),
+      ...c.abertas.map(g => { const venc = g.vencimento && g.vencimento < hoje, hj = g.vencimento === hoje;
+        return `<div class="parc ${venc ? "venc" : ""}"><span>${U.esc(parcelaTxt(g.descricao))} <b>${U.brl2(g.valor)}</b></span><span>${venc ? "venceu" : hj ? "vence hoje" : "vence"} ${hj ? "" : U.fmt(g.vencimento)}</span><button class="btn primary small" data-pagar="${g.id}">Recebi</button></div>`; }),
+    ].join("");
+    return `<div class="fin-card" data-prop="${c.id}">
+      <a class="fin-top" href="#/proposta/${c.id}"><b>${U.esc(p.tutor_nome || p.numero || "")}${pets ? ` · ${U.esc(pets)}` : ""}</b>
+        <span>${U.esc(U.SERVICOS[p.servico] || p.servico || "")}${p.data_inicio ? " " + U.periodo(p.data_inicio, p.data_fim) : ""} · ${U.esc(p.numero || "")}</span></a>
+      ${linhas}
+      <div class="fin-pe"><span>Falta <b>${U.brl2(c.falta)}</b></span>${p.tutores?.whatsapp ? `<a class="btn wa small" href="${U.waLink(p.tutores.whatsapp, msgCobrar(c))}" target="_blank" rel="noopener" data-cobrar>Cobrar</a>` : `<span class="muted">sem WhatsApp</span>`}</div>
+    </div>`;
+  }
+  function msgCobrar(c) {
+    const p = c.p, g = c.prox, nome = (p.tutor_nome || "").split(" ")[0], pets = juntar(petsDe(p));
+    const venc = g.vencimento && g.vencimento < U.today();
+    let m = `Oi${nome ? ", " + nome : ""}! Tudo bem? 🐾\n${venc ? "Passando para lembrar" : "Só um lembrete"} do ${parcelaTxt(g.descricao).toLowerCase()} ${pets ? `da estadia/visitas de ${pets}` : `da proposta ${p.numero}`}: *${U.brl2(g.valor)}*${g.vencimento ? `, ${venc ? "que venceu" : "com vencimento"} em ${U.fmt(g.vencimento)}` : ""}.`;
+    if (cfg.pix_chave) {
+      try { m += `\n\nPix copia e cola:\n${pixPayload({ chave: cfg.pix_chave, nome: cfg.pix_nome || "Pet Lar", cidade: cfg.pix_cidade || "BALNEARIO CAMBORIU", valor: Number(g.valor), txid: String(p.numero || "PETLAR").replace(/\W/g, "").slice(0, 25) })}`; } catch { }
+    }
+    return m + "\n\nObrigada!";
+  }
+  function pintarReceber() {
+    const g = grupos(), hoje = U.today();
+    const sec = (t, l, cls = "") => l.length ? `<h2 class="sec ${cls}">${t} <span class="count">${U.brl(l.reduce((a, c) => a + c.falta, 0))}</span></h2><div class="fin-lista">${l.map(cartao).join("")}</div>` : "";
+    const vazio = !g.vencido.length && !g.semana.length && !g.depois.length;
+    return `<div class="fin-busca"><input type="search" id="busca" placeholder="Buscar tutor ou pet" value="${U.esc(busca)}" aria-label="Buscar tutor ou pet"></div>
+      ${vazio ? `<div class="empty">${busca ? "Ninguém com esse nome tem valor em aberto." : "Ninguém está devendo. 🎉"}</div>` : ""}
+      ${sec("Vencido", g.vencido, "alerta")}${sec("Vence nesta semana", g.semana)}${sec("Depois", g.depois)}
+      <p class="muted fin-nota">Aparecem aqui os sinais e saldos das propostas aceitas. Toque no nome para abrir a proposta.</p>`;
+  }
+
+  // ---------- Recebido ----------
+  function navMes() {
+    return `<div class="fin-mes"><button class="btn soft small" data-mes="-1" aria-label="Mês anterior">‹</button><b>${MES(ano, mes)}</b><button class="btn soft small" data-mes="1" aria-label="Próximo mês">›</button></div>`;
+  }
+  function pintarRecebido() {
+    const total = soma(rec);
+    const porForma = FORMAS.map(([k, t]) => [t, soma(rec.filter(g => (g.forma || "pix") === k))]).filter(x => x[1]);
+    const dias = {}; rec.forEach(g => (dias[g.pago_em] ||= []).push(g));
+    return `${navMes()}
+      <div class="fin-total"><span>Entrou no caixa</span><b>${U.brl2(total)}</b><small>${U.plural(rec.length, "pagamento", "pagamentos")}${porForma.length ? " · " + porForma.map(([t, v]) => `${t} ${U.brl(v)}`).join(" · ") : ""}</small></div>
+      ${rec.length ? Object.keys(dias).sort().reverse().map(d => `<h3 class="fin-dia">${U.fmt(d)}</h3><div class="list">${dias[d].map(g => {
+        const p = g.propostas || {}, pets = juntar(petsDe(p));
+        return `<div class="item"><a class="main" href="#/proposta/${g.proposta_id}"><div class="t">${U.brl2(g.valor)} · ${U.esc(p.tutor_nome || "")}${pets ? ` · ${U.esc(pets)}` : ""}</div><div class="s">${U.esc(parcelaTxt(g.descricao))} · ${U.esc(FORMA_TXT[g.forma] || "Pix")} · ${U.esc(p.numero || "")}</div></a><button class="x" data-desfazer="${g.id}" aria-label="Desfazer pagamento de ${U.esc(p.tutor_nome || "")}">desfazer</button></div>`;
+      }).join("")}</div>`).join("") : `<div class="empty">Nenhum pagamento registrado em ${MES(ano, mes).toLowerCase()}.</div>`}`;
+  }
+
+  // ---------- Resumo ----------
+  function pintarResumo() {
+    const vendido = soma(vend), entrou = soma(rec), vAnt = soma(vendAnt), eAnt = soma(recAnt), falta = soma(abertos);
+    const comp = (a, b) => !b ? "" : a === b ? " (igual ao mês anterior)" : ` (${a > b ? "+" : "−"}${U.brl(Math.abs(a - b))} que o mês anterior)`;
+    const by = {}; vend.forEach(p => { (by[p.servico] ||= { v: 0, n: 0 }); by[p.servico].v += Number(p.valor_total); by[p.servico].n++; });
+    const max = Math.max(1, ...Object.values(by).map(x => x.v));
+    return `${navMes()}
+      <div class="fin-frases">
+        <p>Você <b>vendeu ${U.brl(vendido)}</b> em ${U.plural(vend.length, "serviço", "serviços")} que começam neste mês${comp(vendido, vAnt)}.</p>
+        <p><b>Entrou ${U.brl(entrou)}</b> no caixa${comp(entrou, eAnt)}.</p>
+        ${vend.length ? `<p>Em média, cada serviço saiu por <b>${U.brl(vendido / vend.length)}</b>.</p>` : ""}
+        ${falta ? `<p>Ainda falta receber <b>${U.brl(falta)}</b> no total (todos os meses).</p>` : ""}
+      </div>
+      <div class="panel"><h3>Vendido por serviço</h3>${Object.keys(by).length ? Object.entries(by).sort((a, b) => b[1].v - a[1].v).map(([k, x]) => `<div class="fin-barra"><div><span>${U.SERVICOS[k] || k} <small>· ${x.n}</small></span><b>${U.brl(x.v)}</b></div><div class="bar"><i style="width:${Math.round(x.v / max * 100)}%"></i></div></div>`).join("") : `<div class="empty">Nenhum serviço aceito começando neste mês.</div>`}</div>
+      <p class="muted fin-nota"><b>Vendido</b> = propostas aceitas que começam no mês, pagas ou não. <b>Entrou</b> = o que você marcou como recebido no mês.</p>`;
+  }
+
+  // ---------- tela ----------
+  function pintar() {
+    if (!root.isConnected) return;
+    const falta = soma(abertos), venc = abertos.filter(g => g.vencimento && g.vencimento < U.today());
+    const ABAS = [["receber", "A receber", U.brl(falta), venc.length ? `${U.brl(soma(venc))} vencido` : ""], ["recebido", "Recebido", U.brl(soma(rec)), MES(ano, mes).split(" ")[0].toLowerCase()], ["resumo", "Resumo", "", "do mês"]];
+    U.$("#finAbas", root).innerHTML = ABAS.map(([k, t, v, s]) => `<button class="fin-aba ${k === aba ? "on" : ""}" role="tab" aria-selected="${k === aba}" data-aba="${k}"><span>${t}</span>${v ? `<b>${v}</b>` : ""}${s ? `<small class="${k === "receber" && venc.length ? "alerta" : ""}">${s}</small>` : ""}</button>`).join("");
+    U.$("#corpo", root).innerHTML = aba === "receber" ? pintarReceber() : aba === "recebido" ? pintarRecebido() : pintarResumo();
+    const b = U.$("#busca", root);
+    if (b) b.oninput = U.debounce(() => { busca = b.value.trim(); const pos = b.selectionStart; pintar(); const nb = U.$("#busca", root); nb.focus(); nb.setSelectionRange(pos, pos); }, 250);
+  }
+
+  function recebiModal(g) {
+    const ultima = localStorage.getItem("petlar_forma") || "pix";
+    const p = g.propostas || {};
+    const m = U.modal(`<h3>Recebi de ${U.esc((p.tutor_nome || "").split(" ")[0] || "")}</h3>
+      <p class="muted" style="margin:-4px 0 12px">${U.esc(parcelaTxt(g.descricao))} · ${U.esc(p.numero || "")}</p>
+      <label class="f">Valor recebido (R$)<input id="rV" type="text" inputmode="decimal" value="${String(Number(g.valor)).replace(".", ",")}"></label>
+      <p class="muted" id="rDif" style="margin:-4px 0 10px;min-height:1em"></p>
+      <div class="chips" id="rF" role="radiogroup" aria-label="Como recebeu">${FORMAS.map(([k, t]) => `<button type="button" class="chip ${k === ultima ? "on" : ""}" role="radio" aria-checked="${k === ultima}" data-f="${k}">${t}</button>`).join("")}</div>
+      <label class="f">Data<input id="rD" type="date" value="${U.today()}" max="${U.today()}"></label>
+      <div class="acts"><button class="btn primary" id="rOk">Registrar ${U.brl2(g.valor)}</button><button class="btn soft" data-close>Cancelar</button></div>`);
+    let forma = ultima;
+    const val = () => Number(String(U.$("#rV", m.el).value).replace(/\./g, "").replace(",", ".")) || 0;
+    const atual = () => { const v = val(), d = Number(g.valor) - v;
+      U.$("#rOk", m.el).textContent = `Registrar ${U.brl2(v)}`; U.$("#rOk", m.el).disabled = !(v > 0);
+      U.$("#rDif", m.el).textContent = v > 0 && d > 0.009 ? `Faltam ${U.brl2(d)}: continuam em "A receber".` : ""; };
+    U.$("#rV", m.el).addEventListener("input", atual);
+    U.$("#rF", m.el).addEventListener("click", e => { const b = e.target.closest("[data-f]"); if (!b) return; forma = b.dataset.f; U.$$("#rF .chip", m.el).forEach(x => { x.classList.toggle("on", x === b); x.setAttribute("aria-checked", x === b); }); });
+    U.$("#rOk", m.el).addEventListener("click", async () => {
+      const v = val(); if (!(v > 0)) return; const data = U.$("#rD", m.el).value || U.today();
+      U.$("#rOk", m.el).disabled = true;
+      try { await db.receberParcela(g, v, forma, data); localStorage.setItem("petlar_forma", forma); m.close(); U.toast(`${U.brl2(v)} registrado`); await recarregar(); }
+      catch { U.$("#rOk", m.el).disabled = false; U.toast("Não consegui salvar. Tente de novo."); }
+    });
+  }
+
+  async function recarregar() { await Promise.all([carregarAbertos(), carregarMes()]); pintar(); }
+
+  const onClick = async e => {
+    const a = e.target.closest("[data-aba]");
+    if (a) { aba = a.dataset.aba; sessionStorage.setItem("petlar_aba_fin", aba); pintar(); return; }
+    const mm = e.target.closest("[data-mes]");
+    if (mm) { mes += Number(mm.dataset.mes); if (mes < 0) { mes = 11; ano--; } if (mes > 11) { mes = 0; ano++; } U.$("#corpo", root).innerHTML = U.skeleton(3); await carregarMes(); pintar(); return; }
+    const pg = e.target.closest("[data-pagar]");
+    if (pg) { const g = abertos.find(x => x.id === pg.dataset.pagar); if (g) recebiModal(g); return; }
     const d = e.target.closest("[data-desfazer]");
-    if (d) { await db.desmarcarPago(d.dataset.desfazer).catch(() => {}); U.toast("Pagamento voltou para “a receber”"); load(); }
+    if (d) {
+      const g = rec.find(x => x.id === d.dataset.desfazer);
+      if (!(await U.confirmDialog(`Desfazer o pagamento de ${U.brl2(g?.valor)}${g?.propostas?.tutor_nome ? " de " + g.propostas.tutor_nome : ""}? Ele volta para "A receber".`, { ok: "Desfazer", danger: true }))) return;
+      await db.desmarcarPago(d.dataset.desfazer).catch(() => {}); U.toast("Pagamento voltou para “A receber”"); await recarregar();
+    }
   };
   root.addEventListener("click", onClick);
-  U.$("#prev", root).onclick = () => { mes--; if (mes < 0) { mes = 11; ano--; } loadMes(); };
-  U.$("#next", root).onclick = () => { mes++; if (mes > 11) { mes = 0; ano++; } loadMes(); };
-  load();
+  cfg = await db.getSettings().catch(() => ({})) || {};
+  await recarregar();
   return { destroy() { root.removeEventListener("click", onClick); } };
 }

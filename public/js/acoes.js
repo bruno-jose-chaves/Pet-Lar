@@ -34,11 +34,12 @@ export function msgCobranca(p) {
 }
 
 // Botões de uma linha. "compacto" = só ícones (lista de Propostas no celular)
-export function botoes(p, { cobrar = true } = {}) {
+export function botoes(p, { cobrar = true, compacto = false } = {}) {
   if (p.status !== "enviada" && p.status !== "rascunho") return "";
   const zap = cobrar && p.status === "enviada"
     ? `<a class="qa-b zap" data-qa="cobrar" data-id="${p.id}" href="${U.waLink(p.tutores?.whatsapp, msgCobranca(p))}" target="_blank" rel="noopener">${ic("conversa")} ${p.cobrancas ? `Lembrar (${p.cobrancas + 1}ª vez)` : "Cobrar"}</a>` : "";
   if (p.status === "rascunho") return `<div class="qa" data-qa-row="${p.id}"><a class="qa-b terminar" href="#/proposta/${p.id}/enviar">${ic("enviar")} Terminar e enviar</a></div>`; // L-08: rascunho só tem um caminho
+  if (compacto) return `<div class="qa qa-c" data-qa-row="${p.id}">${zap}<button class="qa-b" data-qa="menu" data-id="${p.id}">${ic("check")} Respondeu?</button></div>`; // lista de Propostas: 2 botões em vez de 4
   return `<div class="qa" data-qa-row="${p.id}">
     <button class="qa-b ok" data-qa="aceita" data-id="${p.id}">${ic("check")} Aceitou</button>
     <button class="qa-b no" data-qa="recusada" data-id="${p.id}">${ic("x")} Recusou</button>
@@ -103,7 +104,8 @@ export function ligar(container, getP, depoisTela) {
   container.addEventListener("click", async e => {
     const b = e.target.closest("[data-qa]"); if (!b) return;
     const p = getP(b.dataset.id); if (!p) return;
-    const acao = b.dataset.qa;
+    let acao = b.dataset.qa;
+    if (acao === "menu") { e.preventDefault(); acao = await escolherResposta(p); if (!acao) return; }
     if (acao === "cobrar") { // o link abre o WhatsApp; aqui só registra a cobrança
       const set = await db.getSettings().catch(() => ({}));
       const n = (p.cobrancas || 0) + 1; const lembrar = U.addDays(U.today(), n === 1 ? (set.follow_up_dias || 2) : (set.follow_up_dias_seg || 3));
@@ -134,6 +136,15 @@ export function ligar(container, getP, depoisTela) {
         U.toast(`Combinado: lembro de cobrar em ${U.fmtY(d)}.`); depois(p, acao);
       }
     } finally { b.disabled = false; }
+  });
+}
+
+function escolherResposta(p) {
+  return new Promise(res => {
+    const m = U.modal(`<h3>${U.esc(p.tutor_nome || "O cliente")} respondeu?</h3><p class="muted" style="margin:-4px 0 12px">${U.esc(p.numero || "")} · ${U.brl(p.valor_total)}</p><div class="acts">
+      <button class="btn primary" data-r="aceita">${ic("check")} Aceitou</button><button class="btn soft" data-r="recusada">${ic("x")} Recusou</button>
+      <button class="btn soft" data-r="adiar">${ic("relogio")} Ainda não: lembrar depois</button><button class="btn soft" data-close>Cancelar</button></div>`, { onClose: () => res(null) });
+    m.el.addEventListener("click", e => { const b = e.target.closest("[data-r]"); if (!b) return; res(b.dataset.r); m.close(); });
   });
 }
 

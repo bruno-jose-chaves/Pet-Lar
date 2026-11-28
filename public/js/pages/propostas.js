@@ -40,7 +40,7 @@ export async function mount(root) {
     ${modoSel ? `<span class="ck" aria-hidden="true">${sel.has(p.id) ? ic("marcado") : ic("vazio")}</span>` : ""}
     <div class="main"><div class="t">${U.esc(p.tutor_nome || "Sem tutor")} <span class="muted" style="font-weight:400">· ${U.esc(p.numero || "")}</span></div>
     <div class="s">${U.svcPill(p.servico)} ${U.esc(U.periodo(p.data_inicio, p.data_fim) || "sem data")}${pets ? " · " + U.esc(pets) : ""}${Array.isArray(p.opcoes) ? " · 2 opções" : ""}${p.status === "enviada" && p.cobrancas ? ` · cobrada ${p.cobrancas}×` : ""}${autor(p) ? ` · <span class="autor">por ${U.esc(autor(p))}</span>` : ""}</div></div>
-    <div class="r"><div class="v">${U.brl(p.valor_total)}</div>${U.pill(p.status)}</div></a>${modoSel ? "" : A.botoes(p)}</div>`; };
+    <div class="r"><div class="v">${U.brl(p.valor_total)}</div>${U.pill(p.status)}</div></a>${modoSel ? "" : A.botoes(p, { compacto: true })}</div>`; };
   const pintar = () => { if (st === "cliente") return; U.$("#lista", root).innerHTML = items.length ? `<div class="list">${items.map(row).join("")}</div>`
         : `<div class="empty">${q || filtros.ativos() ? "Nada encontrado com essa busca ou filtro." : "Nenhuma proposta aqui ainda."}<br>${filtros.ativos() ? `<button class="btn soft" id="bLimpaF">Limpar filtros</button>` : `<a class="btn primary" href="#/proposta/nova">Criar proposta</a>`}</div>`;
     const lf = U.$("#bLimpaF", root); if (lf) lf.onclick = () => { filtros.limpar(); load(); funil(); }; };

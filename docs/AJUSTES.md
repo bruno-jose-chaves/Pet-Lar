@@ -237,3 +237,16 @@ Origem: **Bruno** (pedido) ou **Claude** (observado durante o desenvolvimento, p
 ## v2.11.1 (27/11/2026) · correções achadas no teste com dados reais
 - **Tutor duplicado ao salvar proposta**: em 26/11 a "Bruna" foi cadastrada 12 vezes (20h05–20h44). Cada tentativa criava o tutor e depois travava num pet sem nome (`p.nome.trim`). Agora: (1) antes de criar um tutor, o painel procura alguém com o mesmo WhatsApp (`db.tutorPorWhats`, compara os 9 últimos dígitos) e usa esse cadastro; (2) pet sem nome/raça vindo do banco não trava mais a proposta.
 - **Erro ao sair de Propostas durante o carregamento** (`#funil`/`#lista` nulos): a tela confere se ainda está aberta antes de desenhar.
+
+## v2.12 (27/11/2026) · Financeiro novo e telas mais diretas
+- **Limpeza de dados** (feita pelo painel, com confirmação do Bruno): 11 tutoras "Bruna" vazias, rascunhos PL-2026-049/051/032 e o pet de teste "ZZ Pet" (3 registros de diário e 2 fotos). Ficaram para decidir: Bruna 51 × Bruna 47 e Fábio 45 × Fábio 41.
+- **Financeiro** reescrito (`pages/financeiro.js`): botões A receber / Recebido / Resumo; um cartão por serviço com sinal e saldo juntos (pagos com ✓); grupos Vencido / Vence nesta semana / Depois; busca; **Recebi** já preenchido (Pix, valor, hoje) e com pagamento parcial (`db.receberParcela` divide a parcela e deixa o "Restante" em aberto); **Cobrar** sempre visível, com Pix copia e cola; Recebido por forma e por dia; Resumo em frases (vendido × entrou, comparação com o mês anterior, média por serviço); desfazer com confirmação. Filtros trocados por busca.
+- **Barra de baixo** (gestão): Hoje, Propostas, Respostas, Agenda, Financeiro + Mais (Pets, Tutores, Completar, Configurações, Como usar).
+- **Hoje**: "Aguardando resposta" conta só as vivas (as paradas aparecem à parte); a lista de cobrança virou um atalho para Respostas.
+- **Propostas**: cartões de "Enviada" com 2 botões (Cobrar e **Respondeu?** → Aceitou / Recusou / lembrar depois).
+- **Proposta aceita** abre como resumo do serviço (`servico.js` ampliado para gestão: valores, parcelas, Editar proposta). Formulário em `#/proposta/<id>/editar`.
+- **Pet** abre como perfil (cuidados em destaque, próximo serviço); formulário em "Editar ficha".
+- **Tutor**: contato e ações no alto, formulário em "Editar dados", aviso de cadastro repetido pelo WhatsApp (`db.outrosComWhats`).
+- **Configurações**: registro de erros só para administrador.
+- Corrigido: CSS da aba Respostas (`#abas`) apertava os botões da aba Pets; agora `.resp-abas`.
+- Teste falso (`fake-supabase.js`) ganhou `maybeSingle()`.

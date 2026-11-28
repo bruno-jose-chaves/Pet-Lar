@@ -29,9 +29,14 @@ export async function mount(root, { params }) {
 
   root.innerHTML = `<a class="backlink" href="#/tutores">‹ Tutores</a>
     <h1 class="pg">${U.esc(t.nome || "Novo tutor")}</h1>
-    ${id && g ? `<div class="kpis" style="margin-bottom:14px"><div class="kpi"><span>Pets</span><b>${pets.length}</b></div><div class="kpi"><span>Orçamentos</span><b>${props.length}</b><small>${respondidas ? Math.round(aceitas.length / respondidas * 100) + "% aceitos" : "nenhum respondido"}</small></div><div class="kpi"><span>Aceitos</span><b>${aceitas.length}</b></div><div class="kpi"><span>Já contratou</span><b>${U.brl(gasto)}</b></div></div>` : ""}
+    ${id ? `<section class="tc">
+      <div class="tc-cont">${t.whatsapp ? `<b>${U.esc(t.whatsapp)}</b>` : `<span class="muted">sem WhatsApp</span>`}${[t.endereco, t.bairro, t.cidade].filter(Boolean).length ? `<span>${U.esc([t.endereco, t.bairro, t.cidade].filter(Boolean).join(", "))}</span>` : ""}${t.observacoes ? `<span class="tc-obs">${U.esc(t.observacoes)}</span>` : ""}</div>
+      ${g ? `<p class="tc-num">${U.plural(pets.length, "pet", "pets")} · ${U.plural(props.length, "orçamento", "orçamentos")}${respondidas ? ` (${Math.round(aceitas.length / respondidas * 100)}% aceitos)` : ""}${gasto ? ` · já contratou <b>${U.brl(gasto)}</b>` : ""}</p>` : ""}
+      <div class="row-actions">${t.whatsapp ? `<a class="btn wa" href="${U.waLink(t.whatsapp, "")}" target="_blank" rel="noopener">WhatsApp</a>` : ""}${g ? `<button class="btn primary" id="bNovaProp2" type="button">+ Nova proposta</button>` : ""}${t.endereco ? `<a class="btn soft" href="https://maps.google.com/?q=${encodeURIComponent([t.endereco, t.bairro, t.cidade].filter(Boolean).join(", "))}" target="_blank" rel="noopener">Mapa</a>` : ""}<button class="btn soft" id="bEditarT" type="button">${ic("nota")} Editar dados</button></div>
+      <div id="dupT"></div>
+    </section>` : ""}
     <div class="grid2">
-      <form class="panel" id="fT">
+      <form class="panel ${id ? "hide" : ""}" id="fT">
         ${f("nome", "Nome", "text", "Ex.: Sabrina")}
         ${f("whatsapp", "WhatsApp", "tel", "(47) 9 9999-9999")}
         ${f("email", "E-mail", "email")}
@@ -52,6 +57,9 @@ export async function mount(root, { params }) {
         ${g ? `<div class="danger-zone"><button class="btn danger" id="bDel">Excluir tutor</button></div>` : ""}` : `<div class="empty">Salve o tutor para adicionar pets e propostas.</div>`}
       </div>
     </div>`;
+  U.$("#bEditarT", root)?.addEventListener("click", e => { U.$("#fT", root).classList.remove("hide"); e.currentTarget.remove(); U.$("#fT [name=nome]", root).focus(); });
+  U.$("#bNovaProp2", root)?.addEventListener("click", () => { sessionStorage.setItem("petlar_nova_tutor", id); location.hash = "#/proposta/nova"; });
+  if (id && g && t.whatsapp) db.outrosComWhats(t.whatsapp, id).then(l => { const el = U.$("#dupT", root); if (el && l.length) el.innerHTML = `<div class="aviso-dup">${ic("alerta")}<span>Possível cadastro repetido, com o mesmo WhatsApp: ${l.map(x => `<a href="#/tutor/${x.id}">${U.esc(x.nome || "sem nome")}</a>`).join(", ")}</span></div>`; }).catch(() => {});
   U.$("#fT", root).addEventListener("submit", async e => {
     e.preventDefault(); const fd = Object.fromEntries(new FormData(e.target));
     if (!fd.nome.trim()) { U.toast("Coloque o nome do tutor."); return; }

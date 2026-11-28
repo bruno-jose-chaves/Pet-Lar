@@ -139,6 +139,11 @@ const TEMPLATE = `
 
 export async function mount(root, ctx) {
   const [param, acao] = ctx.params || [];
+  // proposta aceita abre como resumo do serviço; "Editar proposta" (…/editar) abre o formulário
+  if (param && param !== "nova" && !acao) {
+    const st = await db.statusProposta(param).catch(() => null);
+    if (st === "aceita") { root.classList.remove("wide"); return (await import("./servico.js")).mount(root, ctx); }
+  }
   const listeners = [];
   const on = (el, ev, fn, opt) => { el.addEventListener(ev, fn, opt); listeners.push([el, ev, fn, opt]); };
   const SET = await db.getSettings().catch(() => ({}));

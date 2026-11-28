@@ -1,6 +1,6 @@
 # Manual do painel Pet Lar
 
-Versão 2.11 · atualizado em 27/11/2026
+Versão 2.12 · atualizado em 27/11/2026
 
 O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e o dinheiro do negócio. Ele funciona no navegador do celular ou do computador, sem instalar nada.
 
@@ -19,6 +19,7 @@ O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e 
 - [Completar cadastros](#completar-cadastros)
 - [Depois que o cliente responde](#depois-que-o-cliente-responde)
 - [Respostas (cobrar e reconfirmar)](#respostas-cobrar-e-reconfirmar)
+- [Financeiro](#financeiro)
 - [Filtros](#filtros)
 - [Diário do pet](#diario-do-pet)
 - [Área do tutor](#area-do-tutor)
@@ -54,17 +55,17 @@ Para mudar o nível de alguém: **Configurações → Quem tem acesso**, escolha
 
 | Aba | Para que serve |
 |---|---|
-| **Hoje** | Resumo do dia: quantos serviços tem hoje, quem chega e quem vai embora, os próximos 7 dias, o botão **📓 Diário de hoje** de cada serviço, os orçamentos para cobrar (com Aceitou, Recusou, Cobrar e Adiar) e quanto há a receber. |
-| **Propostas** | Todos os orçamentos. Filtre por situação (rascunho, enviada, aceita, recusada) ou veja **Por cliente**. Busque pelo nome do tutor ou pelo número (PL-2026-001). Cada orçamento em aberto tem os botões **Aceitou**, **Recusou**, **Cobrar** e **Adiar**, sem precisar abrir. |
+| **Hoje** | Resumo do dia: quantos serviços tem hoje, quem chega e quem vai embora, os próximos 7 dias e o botão **📓 Diário de hoje** de cada serviço. Um atalho mostra quantos orçamentos estão para cobrar (abre a aba Respostas). "Aguardando resposta" conta só os orçamentos ainda vivos; os parados há muito tempo aparecem à parte. |
+| **Propostas** | Todos os orçamentos. Filtre por situação (rascunho, enviada, aceita, recusada) ou veja **Por cliente**. Busque pelo nome do tutor ou pelo número (PL-2026-001). Cada orçamento em aberto tem **Cobrar** e **Respondeu?** (Aceitou, Recusou ou lembrar depois). Proposta **aceita** abre como resumo do serviço (datas, pets, valores, pagamentos, tutor); para mudar, toque em **Editar proposta**. |
 | **Respostas** | Quem recebeu orçamento e ainda não respondeu: quem cobrar agora, quem recebeu há pouco, quem ficou para depois e quem está sem resposta há muito tempo. O número no menu mostra quantos estão para cobrar. |
-| **Pets** | **Com a Lari agora** (serviços em andamento), **Próximos** (confirmados nos próximos 60 dias) e **Todos**. Toque no pet para abrir a ficha. |
-| **Tutores** | Os clientes. A ficha tem contato, endereço, observações de acesso (chave, portaria), os pets dele e o histórico de orçamentos. |
+| **Pets** | **Com a Lari agora** (serviços em andamento), **Próximos** (confirmados nos próximos 60 dias) e **Todos**. A ficha abre como perfil: foto, cuidados importantes em destaque (remédios, saúde, comportamento), próximo serviço e diário. Para mudar, toque em **Editar ficha**. |
+| **Tutores** | Os clientes. No alto: contato, quanto já contratou e os botões **WhatsApp**, **Nova proposta** e **Editar dados**. Se houver outro cadastro com o mesmo WhatsApp, aparece um aviso. Depois vêm os pets, a área do tutor e o histórico de orçamentos. |
 | **Agenda** | Calendário do mês. Mostra cada serviço confirmado e quantos hóspedes há por dia. Avisa quando passa da capacidade da casa. |
-| **Financeiro** | Parcelas a receber, as vencidas, o que entrou no mês e a receita por tipo de serviço. O botão **Recebi** registra o pagamento. |
+| **Financeiro** | Três botões no alto: **A receber** (quem deve, separado em Vencido, Vence nesta semana e Depois), **Recebido** (o que entrou no mês) e **Resumo** (como foi o mês). Detalhes em [Financeiro](#financeiro). |
 | **Configurações** | Chave Pix, contato que sai no PDF, capacidade de hospedagem, dias para lembrar propostas, acessos e senha. |
 | **Como usar** | Este manual. |
 
-No celular, Tutores, Financeiro, Configurações e Como usar ficam no botão **Mais**.
+No celular, a barra de baixo tem Hoje, Propostas, Respostas, Agenda e Financeiro. Pets, Tutores, Completar cadastros, Configurações e Como usar ficam no botão **Mais**.
 
 Para quem não é administrador, o menu mostra só o que aquele nível pode usar.
 
@@ -192,7 +193,7 @@ Cada item some da lista assim que é salvo. O aviso no Hoje mostra quantas infor
 
 ## Depois que o cliente responde
 
-Dá para fazer tudo direto da lista, sem abrir o orçamento: em **Propostas**, **Respostas** ou **Hoje**, use os botões embaixo de cada um.
+Dá para fazer tudo direto da lista, sem abrir o orçamento: em **Propostas** toque em **Respondeu?**; em **Respostas** use os botões embaixo de cada um.
 
 - **✅ Aceitou:** pede uma confirmação e lança o sinal e o saldo no Financeiro. Se o orçamento tiver duas opções, pergunta qual foi aceita.
 - **✖ Recusou:** muda na hora. Se tocou errado, toque em **Desfazer** no aviso.
@@ -201,7 +202,7 @@ Dá para fazer tudo direto da lista, sem abrir o orçamento: em **Propostas**, *
 Dentro do orçamento também funciona:
 
 - **Aceitou:** menu ••• → **Cliente aceitou**. O sistema lança duas parcelas no Financeiro: o sinal de 50% (vence hoje) e o saldo de 50% (vence no último dia do serviço). O serviço aparece na Agenda e em Hoje.
-- **Recebeu o dinheiro:** Financeiro → **Recebi** → escolha Pix, dinheiro ou cartão. Também dá para fazer isso dentro da proposta, no quadro Pagamentos.
+- **Recebeu o dinheiro:** Financeiro → **A receber** → **Recebi**. Já vem com Pix, o valor da parcela e a data de hoje; é só confirmar. Também dá para fazer isso dentro da proposta, no quadro Pagamentos.
 - **Recusou:** menu ••• → **Cliente recusou**. Entra na taxa de aceite.
 - **Desistiu depois de aceitar:** menu ••• → **Cancelar serviço**.
 
@@ -231,9 +232,25 @@ Revise a mensagem no WhatsApp e mande. A cobrança fica registrada (quantas veze
 
 Se o tutor não tem WhatsApp cadastrado, o WhatsApp abre para você escolher o contato.
 
+## Financeiro
+
+O Financeiro responde três perguntas, uma em cada botão do alto.
+
+| Botão | Pergunta | O que mostra |
+|---|---|---|
+| **A receber** | Quem me deve? | Um cartão por serviço aceito, com tutor, pets e datas. Sinal e saldo ficam juntos: o que já foi pago aparece com ✓. Separado em **Vencido**, **Vence nesta semana** e **Depois**. Tem busca por tutor ou pet. |
+| **Recebido** | Quanto entrou? | Total do mês, quanto veio por Pix, dinheiro e cartão, e a lista por dia. Use ‹ › para trocar de mês. |
+| **Resumo** | Como foi o mês? | Quanto você **vendeu** (propostas aceitas que começam no mês, pagas ou não), quanto **entrou** no caixa, a comparação com o mês anterior, a média por serviço e o vendido por tipo de serviço. |
+
+**Recebi:** abre já preenchido com Pix, o valor da parcela e a data de hoje. Se recebeu menos (pagamento parcial), troque o valor: a diferença continua em **A receber** como "Restante". A forma de pagamento usada fica guardada para a próxima vez.
+
+**Cobrar:** abre o WhatsApp com uma mensagem pronta para a próxima parcela, com o Pix copia e cola quando a chave Pix está preenchida em Configurações. Aparece mesmo antes de vencer.
+
+**Desfazer** (em Recebido) pede confirmação antes de devolver o pagamento para "A receber".
+
 ## Filtros
 
-As abas Propostas, Pets, Tutores, Agenda e Financeiro têm o botão **⚙️ Filtros**.
+As abas Propostas, Pets, Tutores e Agenda têm o botão **⚙️ Filtros**. O Financeiro tem uma busca por nome.
 
 1. Toque em **Filtros**, marque o que quer ver e toque em **Aplicar**.
 2. Cada filtro ativo vira uma etiqueta embaixo do botão. Toque na etiqueta para tirar só aquele filtro, ou em **Limpar tudo**.
@@ -245,7 +262,6 @@ As abas Propostas, Pets, Tutores, Agenda e Financeiro têm o botão **⚙️ Fil
 | Pets | Espécie · porte · ativos ou inativos · com ou sem foto · cuidados (remédio, limitação, reativo) · nome do tutor |
 | Tutores | Cidade · bairro · situação (já fechou, tem orçamento sem resposta, nunca fechou) · data do último orçamento · com ou sem WhatsApp |
 | Agenda | Tipo de serviço · espécie · nome do tutor ou do pet. O aviso de capacidade continua contando todos os hóspedes. |
-| Financeiro | Tipo de serviço · parcelas vencidas ou a vencer · forma de recebimento · vencimento · cliente |
 
 Na visão **Por cliente** (em Propostas) os filtros não se aplicam.
 
@@ -386,6 +402,7 @@ O painel segue a **tabela v2.3**. A nota completa está no Obsidian ("Pet Lar - 
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.12 | 27/11/2026 | **Financeiro** novo (A receber, Recebido, Resumo; sinal e saldo juntos; Recebi com valor parcial; Cobrar com Pix). Financeiro na barra de baixo e Pets em Mais. Proposta aceita abre como resumo do serviço. Ficha do pet abre como perfil. Tutor com ações no alto e aviso de cadastro repetido. Hoje com atalho de cobranças. Não cria mais tutor repetido ao salvar proposta |
 | 2.11 | 27/11/2026 | Rótulos em letras normais (sem tudo em maiúsculas), sem animações para quem pediu "reduzir movimento" no celular, painel abre mais rápido em internet fraca (arquivos guardados no aparelho até a próxima versão), logo mais leve, filtro por data de criação certo também à noite |
 | 2.10 | 19/11/2026 | Visual mais uniforme: letras em 8 tamanhos, cantos e botões padronizados (pequeno, normal e principal), cores num arquivo só. No celular, o nome da tela some da barra de cima enquanto o título grande está à vista (sem repetir). Janelas que abrem por cima prendem o teclado dentro delas e devolvem o foco ao fechar |
 | 2.9 | 18/11/2026 | Aba **Respostas** com quatro botões no alto (Cobrar, Reconfirmar, Aguardando, Paradas) em vez de uma lista longa; em Reconfirmar, filtro de prazo (Hoje, até 3 dias, até 7 dias) |

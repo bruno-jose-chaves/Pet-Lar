@@ -16,11 +16,27 @@ export async function mount(root, { params }) {
   let fotoUrl = pet.foto_path ? (await db.fotoUrls([pet.foto_path]).catch(() => ({})))[pet.foto_path] : null;
 
   const f = (k, label, type = "text", ph = "") => `<label class="f">${label}${type === "area" ? `<textarea name="${k}" rows="2" placeholder="${ph}">${U.esc(pet[k] || "")}</textarea>` : `<input type="${type}" name="${k}" value="${U.esc(pet[k] || "")}" placeholder="${ph}">`}</label>`;
+  // v2.12 · pet que já existe abre como perfil; o formulário fica em "Editar ficha"
+  const hoje = U.today();
+  const prox = props.filter(p => p.status === "aceita" && (p.data_fim || p.data_inicio || "") >= hoje).sort((a, b) => String(a.data_inicio).localeCompare(String(b.data_inicio)))[0];
+  const cuidado = (t, v, forte) => v ? `<div class="pf-c ${forte ? "forte" : ""}"><span>${t}</span><p>${U.esc(v)}</p></div>` : "";
+  const resumoPet = [pet.especie === "gato" ? "Gato" : "Cão " + (U.PORTE_TXT[pet.porte] || "").toLowerCase(), pet.raca, pet.idade, pet.aniversario ? "aniversário " + U.anivTexto(pet.aniversario) : ""].filter(Boolean).join(" · ");
+  const perfilHtml = id ? `<section class="pf">
+      <div class="pf-top"><div class="pf-foto">${fotoUrl ? `<img src="${fotoUrl}" alt="Foto de ${U.esc(pet.nome || "pet")}">` : U.PAW}</div>
+        <div class="pf-id"><p>${U.esc(resumoPet)}</p>
+          <div class="pf-tags">${pet.reativo ? `<span class="pill recusada">pode ser reativo</span>` : ""}${pet.medicacao ? `<span class="pill enviada">toma remédio</span>` : ""}${pet.ativo === false ? `<span class="pill">inativo</span>` : ""}</div>
+          ${tutor ? `<p class="pf-tutor">Tutor: <a href="#/tutor/${tutor.id}">${U.esc(tutor.nome)}</a>${tutor.whatsapp ? ` · <a href="${U.waLink(tutor.whatsapp, "")}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</p>` : ""}</div></div>
+      ${prox ? `<a class="pf-prox" href="#/proposta/${prox.id}">${ic("agenda")}<span><b>${prox.data_inicio && prox.data_inicio <= hoje ? "Com a Lari agora" : "Próximo serviço"}</b><small>${U.SERVICOS[prox.servico]} · ${U.esc(U.periodo(prox.data_inicio, prox.data_fim))}</small></span>${ic("seta")}</a>` : ""}
+      <div class="pf-cuid">${cuidado("Remédios", pet.medicacao, true)}${cuidado("Saúde / limitações", pet.limitacoes, true)}${cuidado("Comportamento", pet.comportamento, pet.reativo)}${cuidado("Alimentação", pet.alimentacao)}${cuidado("Veterinário", pet.veterinario)}${cuidado("Observações", pet.observacoes)}
+        ${!pet.medicacao && !pet.limitacoes && !pet.comportamento && !pet.alimentacao ? `<p class="muted" style="margin:0">Ficha ainda sem cuidados anotados. Toque em <b>Editar ficha</b> para preencher.</p>` : ""}</div>
+      <div class="row-actions"><button type="button" class="btn soft" id="bEditar">${ic("nota")} Editar ficha</button>${gestao() ? `<a class="btn soft" href="#/proposta/nova" id="bProp2">Nova proposta</a>` : ""}</div>
+    </section>` : "";
   root.innerHTML = `<a class="backlink" href="#/pets">‹ Pets</a>
     <h1 class="pg">${U.esc(pet.nome || (id ? "Pet sem nome" : "Novo pet"))}</h1>
+    ${perfilHtml}
     ${pet.atualizado_tutor_em ? `<div class="tutor-atualizou">${ic("check")} O tutor atualizou a ficha pela área do tutor em ${U.fmtY(pet.atualizado_tutor_em.slice(0, 10))}.</div>` : ""}
     <div class="grid2">
-      <form class="panel" id="fPet">
+      <form class="panel ${id ? "hide" : ""}" id="fPet">
         <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">
           <div class="ph" id="ph" style="width:96px;height:96px">${fotoUrl ? `<img src="${fotoUrl}" alt=""><span class="chg">trocar</span>` : U.PAW + "<small>foto</small>"}</div>
           <div class="photo-actions" style="margin:0;flex-direction:column;align-items:flex-start">
@@ -55,6 +71,8 @@ export async function mount(root, { params }) {
     </div><input type="file" accept="image/*" id="file" class="hide">`;
 
   const form = U.$("#fPet", root);
+  U.$("#bEditar", root)?.addEventListener("click", () => { form.classList.remove("hide"); U.$("#bEditar", root).closest(".row-actions").classList.add("hide"); form.scrollIntoView({ behavior: U.suave(), block: "start" }); form.querySelector("input[name=nome]")?.focus({ preventScroll: true }); });
+  U.$("#bProp2", root)?.addEventListener("click", () => { if (tutor) sessionStorage.setItem("petlar_nova_tutor", tutor.id); });
   let esp = pet.especie;
   const syncEsp = () => { U.$$("[data-esp]", root).forEach(c => c.classList.toggle("on", c.dataset.esp === esp)); U.$("#wPorte", root).classList.toggle("hide", esp === "gato"); U.$("#wPasseia", root).classList.toggle("hide", esp === "gato"); };
   syncEsp();

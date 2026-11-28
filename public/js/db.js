@@ -116,6 +116,11 @@ export async function tutorPorWhats(w) {
   const l = chk(await sb.from("tutores").select("id,nome,whatsapp,cidade").ilike("whatsapp", `%${k.slice(-4)}%`).order("created_at").limit(50));
   return l.find(t => chaveWhats(t.whatsapp) === k) || null;
 }
+export async function outrosComWhats(w, id) {
+  const k = chaveWhats(w); if (!k) return [];
+  const l = chk(await sb.from("tutores").select("id,nome,whatsapp").ilike("whatsapp", `%${k.slice(-4)}%`).limit(50));
+  return l.filter(t => t.id !== id && chaveWhats(t.whatsapp) === k);
+}
 export async function saveTutor(t) {
   const { id, ...v } = t;
   if (id) return chk(await sb.from("tutores").update(v).eq("id", id).select().single());
@@ -170,13 +175,26 @@ export async function fotoDataURL(path) {
 // ---------- pagamentos ----------
 const hojeLocal = () => { const d = new Date(); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
 export async function pagamentosAbertos() {
-  return chk(await sb.from("pagamentos").select("id,descricao,valor,vencimento,pago_em,forma,proposta_id,propostas!inner(numero,tutor_nome,servico,tutor_id,status,tutores(whatsapp))").is("pago_em", null).eq("propostas.status", "aceita").order("vencimento"));
+  return chk(await sb.from("pagamentos").select("id,descricao,valor,vencimento,pago_em,forma,proposta_id,propostas!inner(numero,tutor_nome,servico,tutor_id,status,data_inicio,data_fim,tutores(whatsapp),proposta_pets(pets(nome)))").is("pago_em", null).eq("propostas.status", "aceita").order("vencimento"));
 }
 export async function pagamentosMes(ini, fim) {
-  return chk(await sb.from("pagamentos").select("id,descricao,valor,vencimento,pago_em,forma,proposta_id,propostas(numero,tutor_nome,servico)").gte("pago_em", ini).lte("pago_em", fim).order("pago_em", { ascending: false }));
+  return chk(await sb.from("pagamentos").select("id,descricao,valor,vencimento,pago_em,forma,proposta_id,propostas(numero,tutor_nome,servico,proposta_pets(pets(nome)))").gte("pago_em", ini).lte("pago_em", fim).order("pago_em", { ascending: false }));
 }
 export async function pagamentosDaProposta(id) { return chk(await sb.from("pagamentos").select("*").eq("proposta_id", id).order("vencimento")); }
 export async function marcarPago(id, forma = "pix", data = null) { return chk(await sb.from("pagamentos").update({ pago_em: data || hojeLocal(), forma }).eq("id", id)); }
+// parcelas já pagas das propostas que ainda têm algo em aberto (para mostrar "Sinal pago ✓" junto)
+export async function pagosDasPropostas(ids) {
+  if (!ids.length) return [];
+  return chk(await sb.from("pagamentos").select("id,descricao,valor,vencimento,pago_em,forma,proposta_id").in("proposta_id", ids).not("pago_em", "is", null));
+}
+// recebeu menos que a parcela: a parte paga fica registrada e o resto continua "a receber"
+export async function receberParcela(g, valor, forma = "pix", data = null) {
+  const v = Math.round(Number(valor) * 100) / 100, total = Number(g.valor);
+  if (!(v > 0)) throw new Error("valor");
+  if (v >= total) return marcarPago(g.id, forma, data);
+  chk(await sb.from("pagamentos").update({ valor: v, pago_em: data || hojeLocal(), forma }).eq("id", g.id));
+  return chk(await sb.from("pagamentos").insert({ proposta_id: g.proposta_id, descricao: `Restante · ${g.descricao}`.slice(0, 80), valor: Math.round((total - v) * 100) / 100, vencimento: g.vencimento }).select().single());
+}
 export async function desmarcarPago(id) { return chk(await sb.from("pagamentos").update({ pago_em: null, forma: null }).eq("id", id)); }
 export async function receitaPorServico(ini, fim) {
   return chk(await sb.from("propostas").select("servico,valor_total,tutor_nome").eq("status", "aceita").gte("data_inicio", ini).lte("data_inicio", fim));
@@ -237,6 +255,8 @@ export async function uploadFotoDiario(petId, blob) {
   const { error } = await sb.storage.from("pets").upload(path, blob, { contentType: "image/jpeg", upsert: false });
   if (error) throw error; return path;
 }
+export async function statusProposta(id) { const r = chk(await sb.from("propostas").select("status").eq("id", id).maybeSingle()); return r?.status || null; }
+export async function valoresProposta(id) { return chk(await sb.from("propostas").select("valor_total,valor_cheio,enviada_em,respondida_em").eq("id", id).single()); }
 export async function getServicoBasico(id) {
   return chk(await sb.from("propostas").select("id,numero,servico,status,data_inicio,data_fim,tutor_id,tutor_nome,tutores(whatsapp),proposta_pets(pets(id,nome,especie,foto_path))").eq("id", id).single());
 }

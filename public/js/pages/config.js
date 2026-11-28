@@ -115,7 +115,7 @@ export async function mount(root) {
   });
   U.$("#bSair", root).onclick = sair;
   if (G) armazenamento();
-  if (G) erros();
+  if (A) erros(); // mensagens técnicas: só para administrador
   async function erros() {
     const box = U.$("#erros", root); if (!box) return;
     const l = await db.errosRecentes().catch(() => null); if (!l) { box.innerHTML = ""; return; }

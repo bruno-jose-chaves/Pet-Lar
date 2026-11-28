@@ -56,7 +56,7 @@ export async function mount(root) {
       : aba === "aguard" ? `${sec("Enviadas há pouco", g.recentes, `Nada enviado nos últimos ${fu} dias.`)}${g.adiadas.length ? sec("Adiadas", g.adiadas, "") : ""}`
       : sec(`Sem resposta há mais de ${exp} dias`, g.antigas, "Nenhuma proposta parada há tanto tempo.", g.antigas.length ? `<div class="row-actions" style="margin:-4px 0 8px"><button class="btn soft small" id="bExpirar">Marcar todas como sem resposta</button></div>` : "");
     U.$("#cb", root).innerHTML = `
-      <div class="chips" id="abas" role="tablist">${ABAS.map(([k, t]) => `<button class="chip ${k === aba ? "on" : ""}" role="tab" aria-selected="${k === aba}" data-aba="${k}">${t} <b>${n[k]}</b></button>`).join("")}</div>
+      <div class="chips resp-abas" id="abas" role="tablist">${ABAS.map(([k, t]) => `<button class="chip ${k === aba ? "on" : ""}" role="tab" aria-selected="${k === aba}" data-aba="${k}">${t} <b>${n[k]}</b></button>`).join("")}</div>
       ${corpo}`;
     const bx = U.$("#bExpirar", root);
     if (bx) bx.onclick = async () => {
