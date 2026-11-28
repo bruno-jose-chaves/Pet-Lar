@@ -506,3 +506,4 @@ h2.sec.alerta{color:var(--erro)}
 .tc .row-actions{flex-wrap:wrap}
 .aviso-dup{display:flex;gap:8px;align-items:flex-start;background:var(--terra-t);border-radius:var(--r-p);padding:10px 12px;font-size:var(--fs-3)}
 .aviso-dup a{font-weight:700}
+.item a.main{text-decoration:none;color:inherit}
