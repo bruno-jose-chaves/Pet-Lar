@@ -262,3 +262,17 @@ Origem: **Bruno** (pedido) ou **Claude** (observado durante o desenvolvimento, p
 - Visão **Lista** (lembrada no aparelho): só os dias com serviço; no mês atual, de hoje até 30 dias depois (passa para o mês seguinte).
 - Computador: barras com a cor do serviço e borda à esquerda.
 - Configurações: campos de dias aparecem com o valor padrão em vez de vazios.
+
+## v2.14 (30/11/2026) · ordenar em todas as listas e revisão das abas
+- **Dados**: criados e ligados 13 pets sem nome que nunca tinham sido gravados (PL-027, 034, 060 ×2, 062, 065, 067, 068, 069 ×2, 073 ×2, 074), com autorização do Bruno.
+- **Ordenar** (`filtros.js`, opção `ordens`): seletor ao lado de Filtros, lembrado por tela. Propostas (ordens do banco: recentes, antigas, valor, A–Z; na tela: serviço mais próximo, situação), Respostas, Financeiro/A receber, Pets, Tutores. Tela sem filtros mostra só o Ordenar.
+- **Propostas**: filtro "Em aberto" (rascunho + enviada) como padrão; contagem em cada botão; taxa de aceite virou uma frase.
+- **Respostas**: padrão "serviço mais próximo"; texto do topo mais curto.
+- **Hoje**: "Serviços hoje" abre a Agenda em Lista; "Completar cadastros" só com o que trava (WhatsApp, pet sem nome, proposta sem tutor/data).
+- **Pets** (Todos): atalho Cães/Gatos, próximo serviço na linha, contagem; carrega tudo e mostra de 30 em 30.
+- **Tutores**: último serviço, total contratado, "cliente fiel" (2+ aceitas).
+- **Completar cadastros**: um tipo por vez (botões com contagem), "não sei" tira o item da lista e da contagem neste aparelho (`db.ignorar`), com "Mostrar de novo".
+- **Proposta**: passo 4 (Ajustes e recado) recolhível com resumo, abre sozinho quando tem algo e lembra a escolha; total na barra de baixo do celular; no celular só o Enviar de baixo; "Nome do pet (se não souber, deixe em branco)".
+- **Aceite**: abre a mensagem de confirmação para o tutor com o link da área do tutor (cria o link se não existir) — `acoes.confirmarNoWhats`.
+- **Configurações**: atalhos para Pix, Contato, Operação, Acessos e Minha conta.
+- Teste falso: relação pets → proposta_pets. Testes: 261 (Safari), 257 (Chrome), 104, 21.

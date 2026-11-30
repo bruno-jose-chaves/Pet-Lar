@@ -10,26 +10,30 @@ export async function mount(root) {
   const [s, admins, user] = await Promise.all([db.getSettings(), admin() ? db.listAdmins().catch(() => []) : [], db.sb.auth.getUser().then(r => r.data.user)]);
   const G = gestao(), A = admin();
   const optPapel = sel => Object.entries(PAPEIS).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${v.nome}</option>`).join("");
+  root.addEventListener("click", e => { const a = e.target.closest("[data-ir]"); if (!a) return; e.preventDefault(); document.getElementById(a.dataset.ir)?.scrollIntoView({ behavior: U.suave(), block: "start" }); });
   const PADRAO = { capacidade_hospedagem: 3, follow_up_dias: 2, follow_up_dias_seg: 3, reconfirmar_dias: 2, expira_dias: 15 }; // campo vazio mostra o valor que o painel já usa
   for (const [k, v] of Object.entries(PADRAO)) if (s[k] == null || s[k] === "") s[k] = v;
   const f = (k, label, type = "text", ph = "", hint = "") => `<label class="f">${label}${hint ? ` <span class="hint">${hint}</span>` : ""}<input type="${type}" name="${k}" value="${U.esc(s[k] ?? "")}" placeholder="${ph}"></label>`;
+  // v2.14 · atalhos para cada parte (a tela é longa no celular)
+  const atalhos = [G && ["cfPix", "Pix"], G && ["cfContato", "Contato"], G && ["cfOper", "Operação"], A && ["cfAcesso", "Acessos"], ["cfConta", "Minha conta"]].filter(Boolean);
   root.innerHTML = `<h1 class="pg">Configurações</h1>
+  <nav class="chips cf-atalhos" aria-label="Ir para">${atalhos.map(([id, t]) => `<a class="chip" href="#${id}" data-ir="${id}">${t}</a>`).join("")}</nav>
     <div class="grid2">
       ${G ? `<form class="panel" id="fS">
-        <h3>Pix das propostas</h3>
+        <h3 id="cfPix">Pix das propostas</h3>
         ${f("pix_chave", "Chave Pix", "text", "CPF, e-mail, celular ou chave aleatória", "Com a chave preenchida, o PDF ganha o QR Code do sinal e a mensagem leva o Pix copia e cola.")}
         <div class="row">${f("pix_nome", "Nome do recebedor")}${f("pix_cidade", "Cidade")}</div>
         <div id="pixTeste"></div>
-        <h3 style="margin-top:16px">Contato no PDF</h3>
+        <h3 style="margin-top:16px" id="cfContato">Contato no PDF</h3>
         <div class="row">${f("whatsapp", "WhatsApp", "tel")}${f("instagram", "Instagram")}</div>
-        <h3 style="margin-top:16px">Operação</h3>
+        <h3 style="margin-top:16px" id="cfOper">Operação</h3>
         <div class="row">${f("capacidade_hospedagem", "Máx. de hóspedes por dia", "number")}${f("follow_up_dias", "1ª cobrança após (dias)", "number")}</div>
         <div class="row">${f("follow_up_dias_seg", "Demais cobranças a cada (dias)", "number")}${f("reconfirmar_dias", "Reconfirmar quantos dias antes do serviço", "number")}</div>
         ${f("expira_dias", "Considerar “sem resposta” depois de (dias)", "number")}
         <button class="btn primary" type="submit">Salvar</button>
       </form>` : `<div class="panel"><h3>Seu acesso: ${U.esc(PAPEIS[perfil.papel]?.nome || "")}</h3><p class="muted" style="margin:0">${U.esc(PAPEIS[perfil.papel]?.desc || "")}</p><p class="muted">Contato da Pet Lar: ${U.esc(s.whatsapp || "")} · ${U.esc(s.instagram || "")}</p></div>`}
       <div>
-        ${A ? `<div class="panel"><h3>Quem tem acesso</h3>
+        ${A ? `<div class="panel"><h3 id="cfAcesso">Quem tem acesso</h3>
           <div class="list" id="adm">${admins.map(a => `<div class="item" style="background:#fff;flex-wrap:wrap"><div class="main"><div class="t">${U.esc(a.nome || a.email)}${a.email === user?.email ? ' <span class="muted">(você)</span>' : ""}</div><div class="s">${U.esc(a.email)}</div></div>
             <select data-papel="${U.esc(a.email)}" aria-label="Nível de acesso" style="min-height:36px;border-radius:10px;border:1px solid var(--line);padding:4px 8px">${optPapel(a.papel || "gestora")}</select>
             ${a.email !== user?.email ? `<button class="x" data-senha="${U.esc(a.email)}">${ic("chave")} link de senha</button><button class="x" data-provisoria="${U.esc(a.email)}">${ic("chave")} senha provisória</button><button class="x" data-rm="${U.esc(a.email)}" aria-label="Remover acesso de ${U.esc(a.email)}">remover</button>` : ""}</div>`).join("")}</div>
@@ -41,7 +45,7 @@ export async function mount(root) {
           <div class="niveis">${Object.values(PAPEIS).map(v => `<p><b>${v.nome}:</b> ${v.desc}</p>`).join("")}</div>
         </div>` : G ? `<div class="panel"><h3>Seu acesso: ${U.esc(PAPEIS[perfil.papel]?.nome || "")}</h3><p class="muted" style="margin:0">${U.esc(PAPEIS[perfil.papel]?.desc || "")} Para dar acesso a alguém, fale com o administrador.</p></div>` : ""}
         ${G ? `<div class="panel" style="margin-top:12px" id="armz"><h3>Fotos e vídeos guardados</h3><div class="sk" style="height:40px"></div></div>` : ""}
-        <div class="panel" style="margin-top:12px"><h3>Minha conta</h3><p class="muted" style="margin-top:0">${U.esc(user?.email || "")}</p>
+        <div class="panel" style="margin-top:12px"><h3 id="cfConta">Minha conta</h3><p class="muted" style="margin-top:0">${U.esc(user?.email || "")}</p>
           <form id="fP"><label class="f">Nova senha<input type="password" name="s" minlength="8" autocomplete="new-password"></label><div class="row-actions"><button class="btn soft" type="submit">Trocar senha</button><button class="btn danger" type="button" id="bSair">Sair</button></div></form>
         </div>
         ${G ? `<div class="panel" style="margin-top:12px" id="erros"></div>` : ""}

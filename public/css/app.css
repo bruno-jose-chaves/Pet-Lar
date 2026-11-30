@@ -548,3 +548,24 @@ h2.sec.alerta{color:var(--erro)}
   .cal .day.today .n{background:var(--terra);color:#fff;border-radius:999px;padding:0 5px}
 }
 .cal .ev{border-radius:4px}
+/* v2.14 · seletor "Ordenar" ao lado dos filtros */
+.fbar{align-items:center}
+.fordem{display:inline-flex;align-items:center;gap:6px;margin-left:auto;font-size:var(--fs-2);font-weight:700;color:var(--muted)}
+.fordem select{font:inherit;font-size:var(--fs-2);font-weight:700;color:var(--char);background:var(--card);border:1px solid var(--line);border-radius:var(--r-pill);padding:0 28px 0 12px;min-height:var(--h-p);appearance:none;-webkit-appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--muted) 50%),linear-gradient(135deg,var(--muted) 50%,transparent 50%);background-position:calc(100% - 15px) 50%,calc(100% - 10px) 50%;background-size:5px 5px;background-repeat:no-repeat;max-width:62vw}
+.fordem.on select{border-color:var(--char)}
+@media (max-width:900px){ .fordem select{min-height:var(--h-m)} }
+.lista-n{margin:0 0 6px;font-size:var(--fs-2)}
+/* v2.14 · formulário da proposta: passo 4 recolhível, total na barra do celular */
+.dobra-b{all:unset;display:flex;align-items:center;gap:8px;width:100%;cursor:pointer;font:inherit}
+.dobra-b:focus-visible{outline:2px solid var(--terra);outline-offset:3px;border-radius:6px}
+.dobra-seta{margin-left:auto;color:var(--muted);transition:transform .15s}
+.dobra.fechado .dobra-seta{transform:rotate(-90deg)}
+.dobra.fechado #ajCorpo{display:none}
+.aj-res{display:none;margin:-4px 0 0;font-size:var(--fs-3)}
+.dobra.fechado .aj-res{display:block}
+.mobile-cta .cta-tot{display:flex;flex-direction:column;justify-content:center;line-height:1.1;padding:0 6px;min-width:0}
+.mobile-cta .cta-tot small{font-size:var(--fs-1);color:var(--muted)}
+.mobile-cta .cta-tot b{font-family:"Playfair Display",serif;font-size:var(--fs-5);white-space:nowrap}
+@media (max-width:900px){ .prop-head #pEnviar{display:none} }
+.cf-atalhos{margin:-4px 0 12px}.cf-atalhos .chip{text-decoration:none;color:var(--char)} [id^=cf]{scroll-margin-top:70px}
+@media (max-width:900px){ #fil{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px} #fil::-webkit-scrollbar{display:none} #fil .chip{flex:0 0 auto} }

@@ -69,10 +69,14 @@ function filtrarPropostas(r, f = {}) {
   if (f.valor?.max) r = r.lte("valor_total", Number(f.valor.max));
   return r;
 }
-export async function listPropostas({ status, q, page = 0, size = 20, f } = {}) {
-  let r = sb.from("propostas").select(PROP_LISTA, { count: "exact" })
-    .order("created_at", { ascending: false }).range(page * size, page * size + size - 1);
-  if (status) r = r.eq("status", status);
+// ordem (v2.14): recentes | antigas | valor_maior | valor_menor | az ; as demais a tela ordena (carregando tudo)
+const ORD_PROP = { recentes: [["created_at", false]], antigas: [["created_at", true]], valor_maior: [["valor_total", false], ["created_at", false]], valor_menor: [["valor_total", true], ["created_at", false]], az: [["tutor_nome", true], ["created_at", false]] };
+export async function listPropostas({ status, q, page = 0, size = 20, f, ordem = "recentes" } = {}) {
+  let r = sb.from("propostas").select(PROP_LISTA, { count: "exact" });
+  for (const [c, asc] of ORD_PROP[ordem] || ORD_PROP.recentes) r = r.order(c, { ascending: asc, nullsFirst: false });
+  r = r.range(page * size, page * size + size - 1);
+  if (status === "aberto") r = r.in("status", ["rascunho", "enviada"]);
+  else if (status) r = r.eq("status", status);
   if (q) { const t = q.replace(/[%,()]/g, " ").trim(); r = r.or(`tutor_nome.ilike.%${t}%,numero.ilike.%${t}%`); }
   return chk(await filtrarPropostas(r, f));
 }
@@ -96,7 +100,7 @@ export async function searchTutores(q, limit = 6) {
   return chk(await sb.from("tutores").select("id,nome,whatsapp,cidade").ilike("nome", `%${t}%`).order("nome").limit(limit));
 }
 export async function listTutores({ q, page = 0, size = 30, comPropostas = false } = {}) {
-  let r = sb.from("tutores").select(`id,nome,whatsapp,cidade,bairro,pets(id,nome,especie,foto_path)${comPropostas ? ",propostas(status,created_at)" : ""}`, { count: "exact" }).order("nome").range(page * size, page * size + size - 1);
+  let r = sb.from("tutores").select(`id,nome,whatsapp,cidade,bairro,created_at,pets(id,nome,especie,foto_path)${comPropostas ? ",propostas(status,created_at,valor_total,data_inicio,servico)" : ""}`, { count: "exact" }).order("nome").range(page * size, page * size + size - 1);
   if (q) r = r.ilike("nome", `%${q.replace(/[%,()]/g, " ").trim()}%`);
   return chk(await r);
 }
@@ -132,8 +136,8 @@ export async function deleteTutor(id) { return chk(await sb.from("tutores").dele
 const PET_COLS = "id,tutor_id,nome,especie,raca,idade,porte,passeia,foto_path,alimentacao,medicacao,comportamento,limitacoes,veterinario,reativo,observacoes,ativo,atualizado_tutor_em,aniversario";
 export async function petsDoTutor(tutorId) { return chk(await sb.from("pets").select(PET_COLS).eq("tutor_id", tutorId).order("nome")); }
 export async function getPets(ids) { if (!ids.length) return []; return chk(await sb.from("pets").select(PET_COLS).in("id", ids)); }
-export async function listPets({ q, page = 0, size = 30 } = {}) {
-  let r = sb.from("pets").select("id,nome,especie,raca,porte,foto_path,ativo,tutor_id,medicacao,limitacoes,reativo,tutores(nome)", { count: "exact" }).order("nome").range(page * size, page * size + size - 1);
+export async function listPets({ q, page = 0, size = 30, servicos = false } = {}) {
+  let r = sb.from("pets").select(`id,nome,especie,raca,porte,foto_path,ativo,tutor_id,medicacao,limitacoes,reativo,created_at,tutores(nome)${servicos ? ",proposta_pets(propostas(status,servico,data_inicio,data_fim))" : ""}`, { count: "exact" }).order("nome").range(page * size, page * size + size - 1);
   if (q) r = r.ilike("nome", `%${q.replace(/[%,()]/g, " ").trim()}%`);
   return chk(await r);
 }
@@ -304,7 +308,8 @@ export async function pendencias() {
     sb.from("propostas").select("id,numero,status,servico,tutor_id,tutor_nome,data_inicio,valor_total").in("status", ["rascunho", "enviada", "aceita"]).order("created_at").then(chk),
   ]);
   const P = pets.filter(p => p.ativo !== false);
-  return {
+  const ig = ignorados(), fora = (k, l) => l.filter(x => !(ig[k] || []).includes(x.id)); // "não sei" (v2.14)
+  const r = {
     semWhats: tutores.filter(t => !String(t.whatsapp || "").replace(/\D/g, "")),
     semNome: P.filter(p => !String(p.nome || "").trim()),
     semRaca: P.filter(p => String(p.nome || "").trim() && !String(p.raca || "").trim()),
@@ -312,7 +317,14 @@ export async function pendencias() {
     semCliente: props.filter(p => !p.tutor_id),
     semData: props.filter(p => p.tutor_id && !p.data_inicio && p.status !== "rascunho"),
   };
+  for (const k of Object.keys(r)) r[k] = fora(k, r[k]);
+  return r;
 }
+// itens de "Completar cadastros" que ela marcou como "não sei" (ficam fora da lista e da contagem, neste aparelho)
+export function ignorados() { try { return JSON.parse(localStorage.getItem("petlar_cp_ignorar") || "{}") || {}; } catch { return {}; } }
+export function ignorar(sec, id, sim = true) { const ig = ignorados(); const l = new Set(ig[sec] || []); sim ? l.add(id) : l.delete(id); ig[sec] = [...l]; try { localStorage.setItem("petlar_cp_ignorar", JSON.stringify(ig)); } catch { } }
+// o que trava o trabalho (Hoje mostra só isso)
+export const PEND_URGENTES = ["semCliente", "semWhats", "semNome", "semData"];
 export function totalPendencias(x) { return Object.values(x).reduce((a, l) => a + l.length, 0); }
 
 export async function uploadVideoDiario(petId, blob, tipo = "video/mp4", ext = "mp4") {

@@ -5,6 +5,7 @@
 import * as U from "../ui.js";
 import * as db from "../db.js";
 import { pixPayload } from "../pix.js";
+import * as F from "../filtros.js";
 
 const FORMAS = [["pix", "Pix"], ["dinheiro", "Dinheiro"], ["cartao", "Cartão"]];
 const FORMA_TXT = Object.fromEntries(FORMAS);
@@ -19,9 +20,15 @@ export async function mount(root) {
   let aba = sessionStorage.getItem("petlar_aba_fin") || "receber", busca = "";
   let abertos = [], pagos = [], rec = [], recAnt = [], vend = [], vendAnt = [], cfg = {};
   root.innerHTML = `<h1 class="pg">Financeiro</h1>
-    <div class="fin-abas" id="finAbas" role="tablist"></div>
+    <div class="fin-abas" id="finAbas" role="tablist"></div><div id="finOrd"></div>
     <div id="corpo">${U.skeleton(4)}</div>`;
 
+  const ordem = F.criar(U.$("#finOrd", root), { chave: "financeiro", campos: [], aoMudar: () => pintar(), ordens: [
+    { k: "venc", t: "Vence primeiro", v: c => c.prox?.vencimento || null },
+    { k: "valor", t: "Maior valor", v: c => c.falta, desc: true },
+    { k: "servico", t: "Serviço mais próximo", v: c => c.p.data_inicio || null },
+    { k: "az", t: "Tutor de A a Z", v: c => c.p.tutor_nome || "" },
+  ] });
   // ---------- dados ----------
   async function carregarAbertos() {
     abertos = await db.pagamentosAbertos().catch(() => []);
@@ -50,6 +57,7 @@ export async function mount(root) {
       const v = c.prox.vencimento;
       (v && v < hoje ? out.vencido : v && v <= semana ? out.semana : out.depois).push(c);
     }
+    for (const k of Object.keys(out)) out[k] = ordem.ordenar(out[k]);
     return out;
   }
   function cartao(c) {
@@ -124,6 +132,7 @@ export async function mount(root) {
     const falta = soma(abertos), venc = abertos.filter(g => g.vencimento && g.vencimento < U.today());
     const ABAS = [["receber", "A receber", U.brl(falta), venc.length ? `${U.brl(soma(venc))} vencido` : ""], ["recebido", "Recebido", U.brl(soma(rec)), MES(ano, mes).split(" ")[0].toLowerCase()], ["resumo", "Resumo", "", "do mês"]];
     U.$("#finAbas", root).innerHTML = ABAS.map(([k, t, v, s]) => `<button class="fin-aba ${k === aba ? "on" : ""}" role="tab" aria-selected="${k === aba}" data-aba="${k}"><span>${t}</span>${v ? `<b>${v}</b>` : ""}${s ? `<small class="${k === "receber" && venc.length ? "alerta" : ""}">${s}</small>` : ""}</button>`).join("");
+    U.$("#finOrd", root).classList.toggle("hide", aba !== "receber");
     U.$("#corpo", root).innerHTML = aba === "receber" ? pintarReceber() : aba === "recebido" ? pintarRecebido() : pintarResumo();
     const b = U.$("#busca", root);
     if (b) b.oninput = U.debounce(() => { busca = b.value.trim(); const pos = b.selectionStart; pintar(); const nb = U.$("#busca", root); nb.focus(); nb.setSelectionRange(pos, pos); }, 250);

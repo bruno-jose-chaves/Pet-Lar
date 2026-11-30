@@ -63,7 +63,7 @@ TELAS = [("hoje", "#/hoje"), ("propostas", "#/propostas"), ("propostas-cliente",
          ("financeiro", "#/financeiro"), ("config", "#/config"), ("ajuda", "#/ajuda"), ("diario", "#/diario/q1"), ("servico", "#/proposta/q2"),
          ("proposta", "#/proposta/q3"), ("proposta-nova", "#/proposta/nova")]
 MODAIS = [("menu-mais", "#/hoje", "#navMais"), ("filtros", "#/propostas", "[data-fabrir]"), ("proposta-menu", "#/proposta/q3", "#pMenu"),
-          ("proposta-enviar", "#/proposta/q3", "#pEnviar"), ("diario-resumo", "#/diario/q1", "#dRel"), ("adiar", "#/cobrar", "[data-qa=adiar]")]
+          ("proposta-enviar", "#/proposta/q3", "#pEnviar:visible, #btnEnviar2:visible"), ("diario-resumo", "#/diario/q1", "#dRel"), ("adiar", "#/cobrar", "[data-qa=adiar]")]
 
 problemas = []
 engine = sys.argv[1] if len(sys.argv) > 1 else "chromium"

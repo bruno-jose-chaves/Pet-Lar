@@ -1,6 +1,6 @@
 # Manual do painel Pet Lar
 
-Versão 2.13 · atualizado em 30/11/2026
+Versão 2.14 · atualizado em 30/11/2026
 
 O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e o dinheiro do negócio. Ele funciona no navegador do celular ou do computador, sem instalar nada.
 
@@ -20,6 +20,7 @@ O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e 
 - [Depois que o cliente responde](#depois-que-o-cliente-responde)
 - [Respostas (cobrar e reconfirmar)](#respostas-cobrar-e-reconfirmar)
 - [Financeiro](#financeiro)
+- [Ordenar](#ordenar)
 - [Filtros](#filtros)
 - [Diário do pet](#diario-do-pet)
 - [Área do tutor](#area-do-tutor)
@@ -56,10 +57,10 @@ Para mudar o nível de alguém: **Configurações → Quem tem acesso**, escolha
 | Aba | Para que serve |
 |---|---|
 | **Hoje** | Resumo do dia: quantos serviços tem hoje, quem chega e quem vai embora, os próximos 7 dias e o botão **📓 Diário de hoje** de cada serviço. Um atalho mostra quantos orçamentos estão para cobrar (abre a aba Respostas). "Aguardando resposta" conta só os orçamentos ainda vivos; os parados há muito tempo aparecem à parte. |
-| **Propostas** | Todos os orçamentos. Filtre por situação (rascunho, enviada, aceita, recusada) ou veja **Por cliente**. Busque pelo nome do tutor ou pelo número (PL-2026-001). Cada orçamento em aberto tem **Cobrar** e **Respondeu?** (Aceitou, Recusou ou lembrar depois). Proposta **aceita** abre como resumo do serviço (datas, pets, valores, pagamentos, tutor); para mudar, toque em **Editar proposta**. |
+| **Propostas** | Todos os orçamentos. Abre em **Em aberto** (rascunhos e enviadas); os outros botões (Todas, Enviadas, Aceitas, Recusadas, Por cliente) mostram a quantidade. Busque pelo nome do tutor ou pelo número (PL-2026-001). Cada orçamento em aberto tem **Cobrar** e **Respondeu?** (Aceitou, Recusou ou lembrar depois). Proposta **aceita** abre como resumo do serviço; para mudar, toque em **Editar proposta**. |
 | **Respostas** | Quem recebeu orçamento e ainda não respondeu: quem cobrar agora, quem recebeu há pouco, quem ficou para depois e quem está sem resposta há muito tempo. O número no menu mostra quantos estão para cobrar. |
-| **Pets** | **Com a Lari agora** (serviços em andamento), **Próximos** (confirmados nos próximos 60 dias) e **Todos**. A ficha abre como perfil: foto, cuidados importantes em destaque (remédios, saúde, comportamento), próximo serviço e diário. Para mudar, toque em **Editar ficha**. |
-| **Tutores** | Os clientes. No alto: contato, quanto já contratou e os botões **WhatsApp**, **Nova proposta** e **Editar dados**. Se houver outro cadastro com o mesmo WhatsApp, aparece um aviso. Depois vêm os pets, a área do tutor e o histórico de orçamentos. |
+| **Pets** | **Com a Lari agora**, **Próximos** e **Todos**. Em Todos há o atalho **Cães / Gatos** e cada pet mostra o próximo serviço. A ficha abre como perfil (cuidados em destaque, próximo serviço, diário); para mudar, **Editar ficha**. |
+| **Tutores** | Os clientes, com pets, último serviço e quanto já contrataram (quem fechou mais de uma vez ganha a etiqueta "cliente fiel"). Na ficha: contato e botões **WhatsApp**, **Nova proposta** e **Editar dados**; aviso se houver outro cadastro com o mesmo WhatsApp. |
 | **Agenda** | Calendário do mês com uma cor para cada serviço: **terracota = hospedagem**, **azul = visitas** (e pacotes), **verde = banho**. No celular, cada dia mostra o ícone e o número (🏠 2 = dois hospedados, 🚶 1 = uma visita). Toque no dia para ver quem é, com "chega", "vai embora", "1º dia" ou "último dia". O botão **Lista** mostra só os dias com serviço dos próximos 30 dias, um embaixo do outro. Dia com fundo rosado = mais hóspedes que a capacidade. |
 | **Financeiro** | Três botões no alto: **A receber** (quem deve, separado em Vencido, Vence nesta semana e Depois), **Recebido** (o que entrou no mês) e **Resumo** (como foi o mês). Detalhes em [Financeiro](#financeiro). |
 | **Configurações** | Chave Pix, contato que sai no PDF, capacidade de hospedagem, dias para lembrar propostas, acessos e senha. |
@@ -248,6 +249,18 @@ O Financeiro responde três perguntas, uma em cada botão do alto.
 
 **Desfazer** (em Recebido) pede confirmação antes de devolver o pagamento para "A receber".
 
+## Ordenar
+
+Ao lado de **Filtros** fica o **Ordenar**: toque e escolha a ordem da lista. Cada tela lembra a sua escolha neste aparelho, e dá para trocar a qualquer momento.
+
+| Tela | Ordens |
+|---|---|
+| Propostas | Adicionadas recentemente, Serviço mais próximo, Maior valor, Menor valor, Tutor de A a Z, Situação (aguardando primeiro), Mais antigas |
+| Respostas | Serviço mais próximo (padrão), Enviada há mais tempo, Enviada mais recente, Maior valor, Tutor de A a Z |
+| Financeiro (A receber) | Vence primeiro, Maior valor, Serviço mais próximo, Tutor de A a Z |
+| Pets | Nome de A a Z, Adicionados recentemente, Próximo serviço, Tutor de A a Z |
+| Tutores | Nome de A a Z, Adicionados recentemente, Último serviço, Quem mais contratou, Mais orçamentos |
+
 ## Filtros
 
 As abas Propostas, Pets, Tutores e Agenda têm o botão **⚙️ Filtros**. O Financeiro tem uma busca por nome.
@@ -402,6 +415,7 @@ O painel segue a **tabela v2.3**. A nota completa está no Obsidian ("Pet Lar - 
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.14 | 30/11/2026 | **Ordenar** em todas as listas. Propostas abre em "Em aberto" com a quantidade em cada botão. Respostas pela data do serviço. Pets com Cães/Gatos e próximo serviço. Tutores com último serviço e total contratado. Completar cadastros por tipo e com "não sei". Proposta: passo 4 recolhível, total na barra do celular, nome do pet pode ficar para depois. Depois do aceite, mensagem de confirmação com o link da área do tutor. Configurações com atalhos |
 | 2.13 | 30/11/2026 | **Agenda** mais clara no celular: cor por serviço, ícone + número em cada dia e visão **Lista**. Pet da proposta é gravado mesmo sem nome. Configurações mostram os números padrão |
 | 2.12 | 27/11/2026 | **Financeiro** novo (A receber, Recebido, Resumo; sinal e saldo juntos; Recebi com valor parcial; Cobrar com Pix). Financeiro na barra de baixo e Pets em Mais. Proposta aceita abre como resumo do serviço. Ficha do pet abre como perfil. Tutor com ações no alto e aviso de cadastro repetido. Hoje com atalho de cobranças. Não cria mais tutor repetido ao salvar proposta |
 | 2.11 | 27/11/2026 | Rótulos em letras normais (sem tudo em maiúsculas), sem animações para quem pediu "reduzir movimento" no celular, painel abre mais rápido em internet fraca (arquivos guardados no aparelho até a próxima versão), logo mais leve, filtro por data de criação certo também à noite |

@@ -5,11 +5,20 @@ import * as A from "../acoes.js";
 import * as F from "../filtros.js";
 import { ic } from "../icones.js";
 
-const FILTROS = [["", "Todas"], ["rascunho", "Rascunho"], ["enviada", "Enviadas"], ["aceita", "Aceitas"], ["recusada", "Recusadas"], ["cliente", "Por cliente"]];
+const FILTROS = [["aberto", "Em aberto"], ["", "Todas"], ["rascunho", "Rascunho"], ["enviada", "Enviadas"], ["aceita", "Aceitas"], ["recusada", "Recusadas"], ["cliente", "Por cliente"]];
+const ST_ORD = { rascunho: 0, enviada: 1, aceita: 2, recusada: 3, expirada: 4 };
+const ORDENS = [
+  { k: "recentes", t: "Adicionadas recentemente" },
+  { k: "servico", t: "Serviço mais próximo", v: p => { const d = p.data_inicio; if (!d) return null; return d >= U.today() ? "0" + d : "1" + String(99999999 - Number(d.replace(/-/g, ""))); } },
+  { k: "valor_maior", t: "Maior valor" }, { k: "valor_menor", t: "Menor valor" },
+  { k: "az", t: "Tutor de A a Z" },
+  { k: "situacao", t: "Situação (aguardando primeiro)", v: p => ST_ORD[p.status] ?? 9 },
+  { k: "antigas", t: "Mais antigas primeiro" },
+];
 
 export async function mount(root) {
   const equipe = await db.nomesEquipe().catch(() => ({}));
-  let st = sessionStorage.getItem("petlar_filtro_prop") || "", q = "", page = 0, total = 0, items = [];
+  let st = sessionStorage.getItem("petlar_filtro_prop") ?? "aberto", q = "", page = 0, total = 0, items = [];
   root.innerHTML = `<h1 class="pg">Propostas</h1>
     <div class="toolbar"><div class="grow search"><input type="text" id="q" aria-label="Buscar por tutor ou número" placeholder="Buscar por tutor ou número" autocomplete="off"></div><button class="btn soft small" id="bSel">Selecionar</button></div>
     <div id="fbar"></div>
@@ -22,7 +31,7 @@ export async function mount(root) {
       <button class="btn small primary" data-lote="aceita">${ic("check")} Aceitaram</button><button class="btn small soft" data-lote="recusada">${ic("x")} Recusaram</button>
       <button class="btn small soft" data-lote="expirada">${ic("relogio")} Sem resposta</button><button class="btn small soft" data-lote="sair">Cancelar</button></div>`;
   let modoSel = false; const sel = new Set();
-  const filtros = F.criar(U.$("#fbar", root), { chave: "propostas", aoMudar: () => { load(); funil(); }, campos: [
+  const filtros = F.criar(U.$("#fbar", root), { chave: "propostas", ordens: ORDENS, aoMudar: () => { load(); funil(); }, campos: [
     { k: "criado", rotulo: "Feita em", tipo: "periodo", presets: ["hoje", "ult7", "mes", "mesPassado", "ult30", "ano"], dica: "Data em que o orçamento foi criado" },
     { k: "servicoData", rotulo: "Data do serviço", tipo: "periodo", presets: ["prox7", "mes", "proxMes", "mesPassado", "ano"], dica: "Serviços que acontecem dentro do período" },
     { k: "servicos", rotulo: "Serviço", tipo: "opcoes", opcoes: Object.entries(U.SERVICOS) },
@@ -64,9 +73,10 @@ export async function mount(root) {
     if (reset) { page = 0; items = []; U.$("#lista", root).innerHTML = U.skeleton(5); }
     const myQ = q, mySt = st;
     try {
-      const r = await db.listPropostas({ status: st || null, q: q || null, page, f: fAtual() });
+      const naTela = !!ORDENS.find(o => o.k === filtros.ordem)?.v; // ordens que o banco não faz: carrega tudo e ordena aqui
+      const r = await db.listPropostas({ status: st || null, q: q || null, page: naTela ? 0 : page, size: naTela ? 1000 : 20, f: fAtual(), ordem: filtros.ordem });
       if (myQ !== q || mySt !== st || !root.isConnected) return; // resposta antiga ou já saiu da tela
-      items = items.concat(r.data); total = r.count;
+      if (naTela) { items = filtros.ordenar(r.data); total = items.length; } else { items = items.concat(r.data); total = r.count; }
       pintar();
       U.$("#more", root).innerHTML = items.length < total ? `<button class="btn soft" id="bMore">Carregar mais (${total - items.length})</button>` : "";
       const b = U.$("#bMore", root); if (b) b.addEventListener("click", () => { page++; b.disabled = true; load(false); });
@@ -78,7 +88,10 @@ export async function mount(root) {
     const rb = U.$("#rascB", root);
     if (rb) rb.innerHTML = ra && st !== "rascunho" ? `<button class="rasc-banner" id="bRasc">${ic("nota")}<span><b>${ra} rascunho${ra > 1 ? "s" : ""}</b> ainda não ${ra > 1 ? "foram enviados" : "foi enviado"} ao cliente</span><span class="btn soft small" style="flex:none">Ver</span></button>` : "";
     U.$("#bRasc", root)?.addEventListener("click", () => { st = "rascunho"; sessionStorage.setItem("petlar_filtro_prop", st); syncChips(); load(); funil(); });
-    U.$("#funil", root).innerHTML = `${filtros.ativos() ? "Com os filtros: " : ""}Enviadas aguardando: <b>${e}</b> · Aceitas: <b>${a}</b> · Recusadas: <b>${r}</b>${resp ? ` · Taxa de aceite: <b>${Math.round(a / resp * 100)}%</b>` : ""}`;
+    // contagem em cada filtro (com os filtros aplicados)
+    const n = { aberto: e + ra, rascunho: ra, enviada: e, aceita: a, recusada: r };
+    U.$$("#fil .chip", root).forEach(c => { const k = c.dataset.v; const t = FILTROS.find(x => x[0] === k)[1]; c.innerHTML = k in n ? `${t} <b>${n[k]}</b>` : t; });
+    U.$("#funil", root).innerHTML = resp ? `${filtros.ativos() ? "Com os filtros, " : ""}${Math.round(a / resp * 100)}% das respondidas foram aceitas.` : "";
   }
   U.$("#fil", root).addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; st = c.dataset.v; sessionStorage.setItem("petlar_filtro_prop", st); syncChips(); load(); funil(); });
   U.$("#lista", root).addEventListener("click", e => { const a = e.target.closest("[data-busca]"); if (!a) return; e.preventDefault(); st = ""; sessionStorage.setItem("petlar_filtro_prop", st); syncChips(); q = a.dataset.busca; U.$("#q", root).value = q; load(); });

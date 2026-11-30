@@ -95,7 +95,22 @@ export async function aceitar(p) {
   }
   await db.atualizarProposta(p.id, row); if (petIds) await db.setPropostaPets(p.id, petIds); db.invalidate("lista");
   U.toast(`Aceita! Sinal de ${U.brl(Number(p.valor_total) / 2)} lançado no Financeiro.`, 4000);
+  confirmarNoWhats(p).catch(() => {});
   return true;
+}
+// v2.14 · depois do aceite: mensagem de confirmação com o link da área do tutor (diário com fotos, ficha do pet, Pix)
+export async function confirmarNoWhats(p) {
+  const whats = p.tutores?.whatsapp || p.tutor_whats; if (!p.tutor_id || !whats) return;
+  let a = await db.acessoTutor(p.tutor_id).catch(() => null);
+  if (!a) a = await db.criarAcessoTutor(p.tutor_id).catch(() => null);
+  const link = a?.token ? db.linkPortal(a.token) : "";
+  const nome = (p.tutor_nome || "").split(" ")[0], pets = nomesPets(p).join(" e ");
+  const msg = `Oi${nome ? ", " + nome : ""}! Tudo confirmado ✅ ${pets ? `Vou adorar cuidar de ${pets}` : "Vou adorar cuidar do seu pet"}${p.data_inicio ? ` (${U.periodo(p.data_inicio, p.data_fim)})` : ""}. 🐾` +
+    (link ? `\n\nNeste link você acompanha o diário com fotos, confere a ficha do pet e vê os pagamentos:\n${link}` : "");
+  const m = U.modal(`<h3>Avisar ${U.esc(nome || "o cliente")}?</h3><p class="muted" style="margin:-4px 0 10px">Mensagem de confirmação${link ? " com o link da área do tutor" : ""}.</p>
+    <pre class="msg-prev">${U.esc(msg)}</pre>
+    <div class="acts"><a class="btn wa" href="${U.waLink(whats, msg)}" target="_blank" rel="noopener" data-close>Abrir WhatsApp</a><button class="btn soft" data-close>Agora não</button></div>`);
+  return m;
 }
 
 // Liga os cliques de uma lista. getP(id) devolve a proposta; depois(p, acao) atualiza a tela.

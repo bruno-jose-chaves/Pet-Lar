@@ -33,20 +33,27 @@ function rotuloValor(c, v) {
 }
 
 /**
- * criar(el, { chave, campos, aoMudar })
+ * criar(el, { chave, campos, aoMudar, ordens })
  * campos: [{ k, rotulo, tipo: "periodo"|"opcoes"|"faixa"|"texto", opcoes:[[valor,texto]], presets:["mes",…], dica }]
+ * ordens (opcional, v2.14): [{ k, t, v: item => valor, desc, nulos }] — a primeira é o padrão; a escolha fica salva por tela.
+ *   nulos: "fim" (padrão) põe sem valor no fim. Use ordenar(lista) para aplicar.
  */
-export function criar(el, { chave, campos, aoMudar }) {
-  const LS = "petlar_f_" + chave;
+const COL = new Intl.Collator("pt-BR", { sensitivity: "base", numeric: true });
+export function comparar(a, b) { return typeof a === "number" && typeof b === "number" ? a - b : COL.compare(String(a), String(b)); }
+export function criar(el, { chave, campos, aoMudar, ordens = null }) {
+  const LS = "petlar_f_" + chave, LSO = "petlar_o_" + chave;
+  let ord = ordens ? (localStorage.getItem(LSO) || ordens[0].k) : null;
+  if (ordens && !ordens.some(o => o.k === ord)) ord = ordens[0].k;
   let val = {}; try { val = JSON.parse(localStorage.getItem(LS) || "{}") || {}; } catch { val = {}; }
   const salvar = () => { try { localStorage.setItem(LS, JSON.stringify(val)); } catch { } };
   const ativos = () => campos.filter(c => !vazio(val[c.k]));
 
   function pintar() {
     const at = ativos();
-    el.innerHTML = `<div class="fbar"><button class="btn soft small fbtn ${at.length ? "on" : ""}" type="button" data-fabrir>${ic("filtro")} Filtros${at.length ? ` · ${at.length}` : ""}</button>
+    el.innerHTML = `<div class="fbar">${campos.length ? `<button class="btn soft small fbtn ${at.length ? "on" : ""}" type="button" data-fabrir>${ic("filtro")} Filtros${at.length ? ` · ${at.length}` : ""}</button>` : ""}
       ${at.map(c => `<button class="ftag" type="button" data-ftira="${c.k}" title="Tirar filtro">${U.esc(c.rotulo)}: ${U.esc(rotuloValor(c, val[c.k]))} ${ic("x")}</button>`).join("")}
-      ${at.length > 1 ? `<button class="ftag limpar" type="button" data-flimpar>Limpar tudo</button>` : ""}</div>`;
+      ${at.length > 1 ? `<button class="ftag limpar" type="button" data-flimpar>Limpar tudo</button>` : ""}
+      ${ordens ? `<label class="fordem ${ord !== ordens[0].k ? "on" : ""}"><span>Ordenar</span><select data-ford aria-label="Ordenar a lista">${ordens.map(o => `<option value="${o.k}" ${o.k === ord ? "selected" : ""}>${U.esc(o.t)}</option>`).join("")}</select></label>` : ""}</div>`;
   }
   function abrir() {
     const rascunho = JSON.parse(JSON.stringify(val));
@@ -80,13 +87,21 @@ export function criar(el, { chave, campos, aoMudar }) {
       else if (c.tipo === "texto") rascunho[c.k] = e.target.value.trim();
     });
   }
+  el.addEventListener("change", e => { const sl = e.target.closest("[data-ford]"); if (!sl) return; ord = sl.value; try { localStorage.setItem(LSO, ord); } catch { } pintar(); aoMudar(); });
   el.addEventListener("click", e => {
     if (e.target.closest("[data-fabrir]")) return abrir();
     const t = e.target.closest("[data-ftira]"); if (t) { delete val[t.dataset.ftira]; salvar(); pintar(); aoMudar(); return; }
     if (e.target.closest("[data-flimpar]")) { val = {}; salvar(); pintar(); aoMudar(); }
   });
   pintar();
-  return { get valores() { return val; }, ativos: () => ativos().length, periodo: k => intervalo(val[k]), limpar() { val = {}; salvar(); pintar(); } };
+  function ordenar(lista) {
+    const o = ordens && ordens.find(x => x.k === ord); if (!o) return lista;
+    const vaz = x => x == null || x === "" || (typeof x === "number" && isNaN(x));
+    return [...lista].sort((a, b) => { const x = o.v(a), y = o.v(b);
+      if (vaz(x) || vaz(y)) return vaz(x) === vaz(y) ? 0 : vaz(x) ? 1 : -1;
+      const c = comparar(x, y); return o.desc ? -c : c; });
+  }
+  return { get valores() { return val; }, get ordem() { return ord; }, ordenar, ativos: () => ativos().length, periodo: k => intervalo(val[k]), limpar() { val = {}; salvar(); pintar(); } };
 }
 
 // ajuda para filtrar listas na tela

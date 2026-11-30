@@ -36,7 +36,7 @@ export async function mount(root) {
   ]);
   const r = res || {};
   U.$("#kpis", root).innerHTML = `
-    <a class="kpi" href="#/pets"><span>Serviços hoje</span><b>${r.servicos_hoje ?? "—"}</b><small>${U.plural(r.hospedados_hoje || 0, "hospedado", "hospedados")}</small></a>
+    <a class="kpi" href="#/agenda" id="kHoje"><span>Serviços hoje</span><b>${r.servicos_hoje ?? "—"}</b><small>${U.plural(r.hospedados_hoje || 0, "hospedado", "hospedados")}</small></a>
     <a class="kpi" href="#/agenda"><span>Próximos 7 dias</span><b>${r.proximos_7 ?? "—"}</b><small>serviços confirmados</small></a>
     ${g ? `<a class="kpi ${r.follow_up ? "alert" : ""}" href="#/cobrar" id="kAguard"><span>Aguardando resposta</span><b>${r.aguardando ?? "—"}</b><small>${U.brl(r.aguardando_valor || 0)} em propostas</small></a>
     <a class="kpi" href="#/financeiro"><span>A receber</span><b>${U.brl(r.a_receber || 0)}</b><small>recebido no mês: ${U.brl(r.recebido_mes || 0)}</small></a>` : ""}`;
@@ -49,6 +49,7 @@ export async function mount(root) {
   U.$("#cProx", root).textContent = prox.length;
   U.$("#prox", root).innerHTML = prox.length ? `<div class="list">${prox.map(p => itemProposta(p, fotos, `<b style="font-size:13px">${U.fmt(p.data_inicio)}</b>`)).join("")}</div>` : `<div class="empty">Nada confirmado para a próxima semana.</div>`;
   if (!g) return;
+  U.$("#kHoje", root)?.addEventListener("click", () => { try { localStorage.setItem("petlar_agenda_modo", "lista"); } catch { } }); // abre a Agenda em Lista
   const fuD = set.follow_up_dias || 2, exp = set.expira_dias || 15;
   const grp = A.agrupar(fus, fuD, exp, set.follow_up_dias_seg || 3);
   // "Aguardando resposta" conta só o que ainda está vivo (as paradas há mais de N dias ficam de fora)
@@ -59,8 +60,11 @@ export async function mount(root) {
   const lista = grp.agora.filter(p => p.status === "enviada" && !(p.lembrar_em && p.lembrar_em > hoje) && !(p.cobrada_em && U.diasDesde(p.cobrada_em) < fuD));
   const nomes = lista.slice(0, 3).map(p => (p.tutor_nome || p.numero || "").split(" ")[0]);
   U.$("#fu", root).innerHTML = lista.length ? `<a class="pend-card cobrar-card" href="#/cobrar">${ic("cobrar")}<span><b>${U.plural(lista.length, "orçamento para cobrar", "orçamentos para cobrar")}</b><small>${U.esc(nomes.join(", "))}${lista.length > 3 ? ` e mais ${lista.length - 3}` : ""}</small></span>${ic("seta")}</a>` : "";
-  if (g) db.pendencias().then(x => { const n = db.totalPendencias(x); const el = U.$("#pend", root);
-    if (el && n) el.innerHTML = `<a class="pend-card" href="#/completar">${ic("marcado")}<span><b>Completar cadastros</b><small>${n} informaç${n === 1 ? "ão" : "ões"} faltando (WhatsApp, fotos, raças, datas)</small></span>${ic("seta")}</a>`; }).catch(() => {});
+  if (g) db.pendencias().then(x => { const el = U.$("#pend", root);
+    // só o que trava o trabalho: tutor sem WhatsApp, pet sem nome, proposta sem tutor ou sem data (fotos e raças ficam na própria tela)
+    const T = { semWhats: ["tutor sem WhatsApp", "tutores sem WhatsApp"], semNome: ["pet sem nome", "pets sem nome"], semCliente: ["proposta sem tutor", "propostas sem tutor"], semData: ["orçamento sem data", "orçamentos sem data"] };
+    const partes = db.PEND_URGENTES.filter(k => x[k].length).map(k => `${x[k].length} ${T[k][x[k].length > 1 ? 1 : 0]}`);
+    if (el && partes.length) el.innerHTML = `<a class="pend-card" href="#/completar">${ic("marcado")}<span><b>Completar cadastros</b><small>${U.esc(partes.join(" · "))}</small></span>${ic("seta")}</a>`; }).catch(() => {});
   db.petsComAniversario().then(ps => {
     const prox = ps.map(p => ({ ...p, em: U.diasAteAniv(p.aniversario) })).filter(p => p.em != null && p.em <= 7).sort((a, b) => a.em - b.em);
     const el = U.$("#anivs", root); if (!el || !prox.length) return;

@@ -2,20 +2,30 @@
 import * as U from "../ui.js";
 import * as db from "../db.js";
 import * as A from "../acoes.js";
+import * as F from "../filtros.js";
 
 const JANELA = 7; // mostra serviços dos próximos 7 dias; "agora" = faltam {reconfirmar_dias} dias ou menos
 
 export async function mount(root) {
   root.innerHTML = `<h1 class="pg">Respostas</h1>
-    <p class="muted" style="margin-top:-6px">Orçamentos enviados que ainda não tiveram resposta, e quem recusou mas o serviço está chegando. Toque em <b>Cobrar</b> ou <b>Chamar</b> para abrir o WhatsApp com a mensagem pronta. Fica registrado e eu lembro de novo depois.</p>
-    <div id="cb">${U.skeleton(4)}</div>`;
+    <p class="muted" style="margin-top:-6px">Quem ainda não respondeu e quem recusou mas o serviço está chegando. <b>Cobrar</b> e <b>Chamar</b> abrem o WhatsApp com a mensagem pronta.</p>
+    <div id="fbar"></div><div id="cb">${U.skeleton(4)}</div>`;
   let set = {}, todas = [], rec = [];
   try { [set, todas] = await Promise.all([db.getSettings(), db.propostasEnviadas()]);
     rec = await db.propostasParaReconfirmar(U.today(), U.addDays(U.today(), JANELA)).catch(() => []); }
   catch { U.$("#cb", root).innerHTML = `<div class="empty">Não consegui carregar. Confira a internet.</div>`; return; }
   const fu = set.follow_up_dias || 2, exp = set.expira_dias || 15, fuSeg = set.follow_up_dias_seg || 3, rDias = set.reconfirmar_dias ?? 2;
 
-  const grupos = () => A.agrupar(todas, fu, exp, fuSeg);
+  // v2.14: ordem escolhida por ela; padrão = serviço mais próximo (quem viaja antes aparece primeiro)
+  const servicoProx = p => { const d = p.data_inicio; if (!d) return null; return d >= U.today() ? "0" + d : "1" + String(99999999 - Number(d.replace(/-/g, ""))); };
+  const filtros = F.criar(U.$("#fbar", root), { chave: "respostas", campos: [], aoMudar: () => pintar(), ordens: [
+    { k: "servico", t: "Serviço mais próximo", v: servicoProx },
+    { k: "enviada", t: "Enviada há mais tempo", v: p => p.enviada_em || "" },
+    { k: "recente", t: "Enviada mais recente", v: p => p.enviada_em || "", desc: true },
+    { k: "valor_maior", t: "Maior valor", v: p => Number(p.valor_total || 0), desc: true },
+    { k: "az", t: "Tutor de A a Z", v: p => p.tutor_nome || "" },
+  ] });
+  const grupos = () => { const g = A.agrupar(todas, fu, exp, fuSeg); for (const k of Object.keys(g)) if (Array.isArray(g[k])) g[k] = filtros.ordenar(g[k]); return g; };
   const linha = p => {
     const pets = A.nomesPets(p).join(", "); const d = U.diasDesde(p.enviada_em);
     const info = [d === null ? "sem data de envio" : d === 0 ? "enviada hoje" : `enviada há ${d} dia${d > 1 ? "s" : ""}`,
@@ -39,7 +49,7 @@ export async function mount(root) {
       <div class="s" style="white-space:normal">${st}${p.tutores?.whatsapp ? "" : " · <b>sem WhatsApp cadastrado</b>"}</div></div>
       <div class="r"><div class="v">${U.brl(p.valor_total)}</div></div></a>${A.botoesReconfirmar(p)}</div>`;
   };
-  const recAtivas = () => rec.filter(p => !p.reconfirmada_em && p.status !== "aceita");
+  const recAtivas = () => filtros.ordenar(rec.filter(p => !p.reconfirmada_em && p.status !== "aceita"));
   const ABAS = [["agora", "Cobrar"], ["reconf", "Reconfirmar"], ["aguard", "Aguardando"], ["antigas", "Paradas"]];
   const JANS = [[0, "Hoje"], [3, "Até 3 dias"], [7, "Até 7 dias"]];
   let aba = sessionStorage.getItem("petlar_aba_resp") || "", jan = Number(sessionStorage.getItem("petlar_jan_resp") ?? 3);

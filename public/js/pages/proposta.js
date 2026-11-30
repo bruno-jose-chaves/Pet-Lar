@@ -100,8 +100,10 @@ const TEMPLATE = `
         <label class="f">Data do banho (ou início)<input type="date" data-k="b_data"></label>
       </div>
     </div>
-    <div class="card">
-      <h3><span class="n">4</span>Ajustes e recado <span class="hint" id="ajOpt"></span></h3>
+    <div class="card dobra" id="cardAj">
+      <h3><button type="button" class="dobra-b" id="ajToggle" aria-expanded="true" aria-controls="ajCorpo"><span class="n">4</span>Ajustes e recado <span class="hint" id="ajOpt"></span><span class="dobra-seta" aria-hidden="true">▾</span></button></h3>
+      <p class="aj-res muted" id="ajRes"></p>
+      <div id="ajCorpo">
       <label class="f"><span id="descLbl">Desconto especial (%)</span> <span class="hint">Deixe vazio para usar a regra da tabela. Hoje: <b id="autoDesc">—</b></span>
         <input type="number" min="0" max="50" step="1" data-k="descManual" placeholder="Automático">
       </label>
@@ -118,6 +120,7 @@ const TEMPLATE = `
         <button class="chip" data-preset="outro">+ Outro adicional</button>
       </div>
       <label class="f">Recado / observações (aparece no PDF)<textarea data-k="obs" placeholder="Ex.: Vou mandar fotinhos todo dia e na virada fico com ele por causa dos fogos"></textarea></label>
+      </div>
     </div>
     <div class="calc">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin-bottom:6px">Conta (só você vê)</div>
@@ -133,7 +136,7 @@ const TEMPLATE = `
     <div class="stage" id="stage"><div class="scaler" id="scaler"><div class="page" id="page"></div></div></div>
   </section>
 </main>
-<div class="mobile-cta"><button class="btn soft" id="btnVer">Ver prévia</button><button class="btn primary" id="btnEnviar2">Enviar</button></div>
+<div class="mobile-cta"><div class="cta-tot"><small>Total</small><b id="ctaTot">R$ 0</b></div><button class="btn soft" id="btnVer">Ver prévia</button><button class="btn primary" id="btnEnviar2">Enviar</button></div>
 <input type="file" accept="image/*" id="petFile" class="hide">
 <div id="cardHolder" style="position:fixed;left:-10000px;top:0"></div>`;
 
@@ -469,7 +472,7 @@ export async function mount(root, ctx) {
         <div class="pet-head">
           <div class="ph" data-photo="${p.id}" title="Trocar foto">${p.foto?`<img src="${p.foto}" alt=""><span class="chg">trocar</span>`:PAW+'<small>foto</small>'}</div>
           <div class="grow">
-            <label class="f" style="margin:0">Nome do pet ${i? "#"+(i+1):""}<input type="text" data-pk="nome" value="${esc(p.nome)}" placeholder="Ex.: Bento"></label>
+            <label class="f" style="margin:0">Nome do pet ${i? "#"+(i+1):""} <span class="hint">(se não souber, deixe em branco)</span><input type="text" data-pk="nome" value="${esc(p.nome)}" placeholder="Ex.: Bento"></label>
           </div>
         </div>
         ${p.foto?`<div class="photo-actions"><button class="btn mini" data-photo="${p.id}">${ic("camera")} Trocar foto</button><button class="btn mini" data-ajustar="${p.id}">${ic("foto")} Enquadrar</button><button class="btn mini danger" data-rmfoto="${p.id}">${ic("lixo")} Remover foto</button></div>`:""}
@@ -549,14 +552,14 @@ export async function mount(root, ctx) {
     const dO=$("#descOpts"); dO.classList.toggle("hide", !S.alt);
     if(S.alt){ const dd=n=>{ const r=withOpt(n,calc), m=withOpt(n,()=>S.descManual); return r.ok ? (r.disc?Math.round(r.disc*100)+"%":"sem desconto")+(m!==""&&m!=null?" (especial)":"") : "—"; };
       dO.innerHTML=`<span>Opção 1: <b>${dd(1)}</b> · Opção 2: <b>${dd(2)}</b></span> <button type="button" class="btn soft small" data-mesmo="1">Usar o mesmo desconto nas duas</button>`; }
-    if(!R.ok){ $("#calcLines").innerHTML=`<div><span>${R.msg}</span></div>`; $("#calcTot").textContent="—"; $("#calcInt").textContent=""; return; }
+    if(!R.ok){ $("#calcLines").innerHTML=`<div><span>${R.msg}</span></div>`; $("#calcTot").textContent="—"; { const ct=$("#ctaTot"); if(ct) ct.textContent="—"; } $("#calcInt").textContent=""; return; }
     let h = (S.alt?`<div><span><b>Opção ${edit()}</b>${principal()===edit()?" "+ic("estrela","sm"):""}</span><span></span></div>`:"") + R.lines.map(x=>`<div><span>${esc(x.l)}</span><span>${x.v<0?"− "+brl2(-x.v):brl2(x.v)}</span></div>`).join("");
     if(R.disc) h+=`<div><span>Desconto ${Math.round(R.disc*100)}%${S.descManual!==""?" (especial)":""}</span><span>− ${brl2(R.discountable*R.disc)}</span></div>`;
     if(S.servico==="banho"&&R.second2) h+=`<div><span>2º pet no banho −10%</span><span>− ${brl2(R.second2*(1-R.disc)*T.banho2pet)}</span></div>`;
     h += R.addLines.map(x=>`<div><span>${esc(x.l)}${x.show?"":" · interno"}</span><span>${brl2(x.v)}</span></div>`).join("");
     if(R.desloc) h+=`<div><span>Deslocamento ${esc(R.cidadeTxt)} · ${brl(R.deslocUnit)} × ${R.deslocN}</span><span>${brl(R.desloc)}</span></div>`;
     if(R.ajuste) h+=`<div><span>Valor combinado (tabela dava ${brl(R.tabela)})</span><span>${R.ajuste<0?"− "+brl2(-R.ajuste):"+ "+brl2(R.ajuste)}</span></div>`;
-    $("#calcLines").innerHTML=h; $("#calcTot").textContent=brl(R.final);
+    $("#calcLines").innerHTML=h; $("#calcTot").textContent=brl(R.final); { const ct=$("#ctaTot"); if(ct) ct.textContent=brl(R.final); }
     const notes=[]; if(R.holidays) notes.push(`Inclui +20% de feriado em ${R.holidays} ${S.servico==="hosp"?"diária(s)":"atendimento(s)"} (não aparece no PDF).`);
     if(S.servico==="hosp" && daysBetween(pd(S.h_in),pd(S.h_out))+1>=21) notes.push("21+ diárias: sem adicional de feriado.");
     if(R.warnGato) notes.push("Banho de gato não tem plano semanal na tabela. Confira antes de mandar.");
@@ -657,7 +660,15 @@ export async function mount(root, ctx) {
 
   /* ================= UPDATE ================= */
   let saveT;
-  function update(rerenderPets){ if(rerenderPets) renderPets(); syncChips(); renderOptTabs(); renderPage(); markDirty(); renderEnvio(); }
+  function update(rerenderPets){ if(rerenderPets) renderPets(); syncChips(); renderOptTabs(); renderPage(); markDirty(); renderEnvio(); resumoAj(); }
+  // v2.14 · passo 4 recolhível: fechado mostra um resumo; abre sozinho quando tem algo preenchido; lembra a escolha no aparelho
+  function resumoAj(){
+    const v = k => (($(`[data-k=${k}]`)||{}).value||"").trim(), nAdd = ($("#addList")||{children:[]}).children.length;
+    const partes = [v("descManual") ? `desconto ${v("descManual")}%` : "desconto automático", v("valorFechado") ? `valor combinado ${brl(Number(v("valorFechado")))}` : "", nAdd ? `${nAdd} adicional${nAdd>1?"is":""}` : "", v("obs") ? "com recado" : "sem recado"].filter(Boolean);
+    const r = $("#ajRes"); if (r) r.textContent = partes.join(" · ");
+    return !!(v("descManual") || v("valorFechado") || nAdd || v("obs"));
+  }
+  function setAj(aberto){ const c=$("#cardAj"); if(!c) return; c.classList.toggle("fechado", !aberto); $("#ajToggle").setAttribute("aria-expanded", aberto); }
   // passo 5: deixa claro que a proposta ainda é um rascunho e o que falta para enviar
   function checklist() {
     const R = withOpt(principal(), calc);
@@ -1030,6 +1041,8 @@ export async function mount(root, ctx) {
     if (b.dataset.env === "abrir") abrirEnviar();
     else { if (podeSalvar()) { try { await save(); } catch { } } toast("Rascunho guardado em Propostas. Falta enviar.", 3500); location.hash = "#/propostas"; } });
   on($("#btnEnviar2"), "click", abrirEnviar);
+  on($("#ajToggle"), "click", () => { const ab = $("#cardAj").classList.contains("fechado"); setAj(ab); try { localStorage.setItem("petlar_aj_aberto", ab ? "1" : "0"); } catch {} });
+  setAj(resumoAj() || (()=>{ try { return localStorage.getItem("petlar_aj_aberto") === "1"; } catch { return false; } })());
   on($("#btnPdf2"), "click", e => enviarPdf(e.currentTarget));
   on($("#btnCard"), "click", e => enviarCard(e.currentTarget));
 
