@@ -14,6 +14,11 @@
   --c-creme:var(--cream); --c-papel:#FFFCF8; --c-terra:var(--terra); --c-terra-e:var(--terra-e); --c-terra-c:var(--terra-c);
   --c-salvia:var(--sage); --c-salvia-e:var(--sage-e); --c-salvia-c:var(--sage-c); --c-carvao:var(--char); --c-areia:var(--areia); --c-cinza:var(--muted);
 
+  /* --- cor de cada serviço (agenda, etiquetas): hospedagem terracota, visitas azul, banho verde --- */
+  --svc-hosp:var(--terra2); --svc-hosp-t:var(--terra-t);
+  --svc-vis:#3F6E86; --svc-vis-t:#E1ECF2;
+  --svc-banho:var(--sage-d); --svc-banho-t:var(--sage-t);
+
   /* --- letras: 8 degraus --- */
   --fs-1:12px; --fs-2:13px; --fs-3:15px; --fs-4:17px; --fs-5:20px; --fs-6:24px; --fs-7:28px; --fs-8:40px;
   /* --- cantos --- */

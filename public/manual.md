@@ -1,6 +1,6 @@
 # Manual do painel Pet Lar
 
-Versão 2.12 · atualizado em 27/11/2026
+Versão 2.13 · atualizado em 30/11/2026
 
 O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e o dinheiro do negócio. Ele funciona no navegador do celular ou do computador, sem instalar nada.
 
@@ -60,7 +60,7 @@ Para mudar o nível de alguém: **Configurações → Quem tem acesso**, escolha
 | **Respostas** | Quem recebeu orçamento e ainda não respondeu: quem cobrar agora, quem recebeu há pouco, quem ficou para depois e quem está sem resposta há muito tempo. O número no menu mostra quantos estão para cobrar. |
 | **Pets** | **Com a Lari agora** (serviços em andamento), **Próximos** (confirmados nos próximos 60 dias) e **Todos**. A ficha abre como perfil: foto, cuidados importantes em destaque (remédios, saúde, comportamento), próximo serviço e diário. Para mudar, toque em **Editar ficha**. |
 | **Tutores** | Os clientes. No alto: contato, quanto já contratou e os botões **WhatsApp**, **Nova proposta** e **Editar dados**. Se houver outro cadastro com o mesmo WhatsApp, aparece um aviso. Depois vêm os pets, a área do tutor e o histórico de orçamentos. |
-| **Agenda** | Calendário do mês. Mostra cada serviço confirmado e quantos hóspedes há por dia. Avisa quando passa da capacidade da casa. |
+| **Agenda** | Calendário do mês com uma cor para cada serviço: **terracota = hospedagem**, **azul = visitas** (e pacotes), **verde = banho**. No celular, cada dia mostra o ícone e o número (🏠 2 = dois hospedados, 🚶 1 = uma visita). Toque no dia para ver quem é, com "chega", "vai embora", "1º dia" ou "último dia". O botão **Lista** mostra só os dias com serviço, um embaixo do outro. Dia com fundo rosado = mais hóspedes que a capacidade. |
 | **Financeiro** | Três botões no alto: **A receber** (quem deve, separado em Vencido, Vence nesta semana e Depois), **Recebido** (o que entrou no mês) e **Resumo** (como foi o mês). Detalhes em [Financeiro](#financeiro). |
 | **Configurações** | Chave Pix, contato que sai no PDF, capacidade de hospedagem, dias para lembrar propostas, acessos e senha. |
 | **Como usar** | Este manual. |
@@ -402,6 +402,7 @@ O painel segue a **tabela v2.3**. A nota completa está no Obsidian ("Pet Lar - 
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.13 | 30/11/2026 | **Agenda** mais clara no celular: cor por serviço, ícone + número em cada dia e visão **Lista**. Pet da proposta é gravado mesmo sem nome. Configurações mostram os números padrão |
 | 2.12 | 27/11/2026 | **Financeiro** novo (A receber, Recebido, Resumo; sinal e saldo juntos; Recebi com valor parcial; Cobrar com Pix). Financeiro na barra de baixo e Pets em Mais. Proposta aceita abre como resumo do serviço. Ficha do pet abre como perfil. Tutor com ações no alto e aviso de cadastro repetido. Hoje com atalho de cobranças. Não cria mais tutor repetido ao salvar proposta |
 | 2.11 | 27/11/2026 | Rótulos em letras normais (sem tudo em maiúsculas), sem animações para quem pediu "reduzir movimento" no celular, painel abre mais rápido em internet fraca (arquivos guardados no aparelho até a próxima versão), logo mais leve, filtro por data de criação certo também à noite |
 | 2.10 | 19/11/2026 | Visual mais uniforme: letras em 8 tamanhos, cantos e botões padronizados (pequeno, normal e principal), cores num arquivo só. No celular, o nome da tela some da barra de cima enquanto o título grande está à vista (sem repetir). Janelas que abrem por cima prendem o teclado dentro delas e devolvem o foco ao fechar |

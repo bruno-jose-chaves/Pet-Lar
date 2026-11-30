@@ -10,6 +10,8 @@ export async function mount(root) {
   const [s, admins, user] = await Promise.all([db.getSettings(), admin() ? db.listAdmins().catch(() => []) : [], db.sb.auth.getUser().then(r => r.data.user)]);
   const G = gestao(), A = admin();
   const optPapel = sel => Object.entries(PAPEIS).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${v.nome}</option>`).join("");
+  const PADRAO = { capacidade_hospedagem: 3, follow_up_dias: 2, follow_up_dias_seg: 3, reconfirmar_dias: 2, expira_dias: 15 }; // campo vazio mostra o valor que o painel já usa
+  for (const [k, v] of Object.entries(PADRAO)) if (s[k] == null || s[k] === "") s[k] = v;
   const f = (k, label, type = "text", ph = "", hint = "") => `<label class="f">${label}${hint ? ` <span class="hint">${hint}</span>` : ""}<input type="${type}" name="${k}" value="${U.esc(s[k] ?? "")}" placeholder="${ph}"></label>`;
   root.innerHTML = `<h1 class="pg">Configurações</h1>
     <div class="grid2">

@@ -255,3 +255,10 @@ Origem: **Bruno** (pedido) ou **Claude** (observado durante o desenvolvimento, p
 - Conferência pedida pelo Bruno ("o pet de uma das Brunas sumiu"): a limpeza de 27/11 apagou só o "ZZ Pet" (sem tutor); nenhum outro pet sumiu (comparado com a leitura feita antes da limpeza). A PL-2026-060 (Bruna 51) foi salva em 25/11 com **2 gatos sem nome**, e o painel não gravava pet sem nome/raça/foto: o pet nunca existiu no banco.
 - Correção: todo cartão de pet da proposta vira pet (mesmo sem nome), desde que o tutor já exista. Teste novo.
 - Mesmo problema em 9 propostas / 12 pets (PL-027, 034, 060, 062, 065, 067, 068, 069, 073): **aguardando autorização** para criar esses pets e ligá-los.
+
+## v2.13 (30/11/2026) · Agenda no celular
+- Cor por serviço em tokens (`--svc-hosp` terracota, `--svc-vis` azul, `--svc-banho` verde), usada nas etiquetas (pills) e na agenda.
+- Celular: cada dia mostra selos com ícone + número por tipo (casa = hóspedes, pegada = visitas, gota = banho), hoje com o número destacado, dias do mês seguinte mais visíveis; dia escolhido com resumo ("2 hospedados · 1 visita") e marcos "chega / vai embora / 1º dia / último dia".
+- Visão **Lista** (lembrada no aparelho): só os dias com serviço, de hoje até o fim do mês.
+- Computador: barras com a cor do serviço e borda à esquerda.
+- Configurações: campos de dias aparecem com o valor padrão em vez de vazios.

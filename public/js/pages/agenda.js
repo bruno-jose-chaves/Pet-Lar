@@ -1,4 +1,6 @@
-// Agenda do mês: serviços confirmados, capacidade de hospedagem e conflitos
+// Agenda do mês: serviços confirmados, capacidade de hospedagem e conflitos.
+// v2.13: no celular cada dia mostra ícone + número por tipo (casa = hospedagem, pegada = visitas, gota = banho),
+// e há a visão "Lista" (dia a dia, só os dias com serviço).
 import * as U from "../ui.js";
 import * as db from "../db.js";
 import * as F from "../filtros.js";
@@ -12,9 +14,12 @@ export async function mount(root) {
   const cap = set.capacidade_hospedagem || 3;
   root.innerHTML = `<h1 class="pg">Agenda</h1>
     <div class="cal-head"><button class="btn soft small" id="prev" aria-label="Mês anterior">‹</button><b id="mesNome"></b><button class="btn soft small" id="hojeB">Hoje</button><button class="btn soft small" id="next" aria-label="Próximo mês">›</button></div>
-    <div id="fbar"></div><div id="alerta"></div><div id="cal" class="cal"></div>
-    <div class="legend"><span><span class="pill hosp">Hospedagem</span></span><span><span class="pill visitas">Visitas / pacote</span></span><span><span class="pill banho">Banho</span></span><span>Fundo terracota = mais hóspedes que a capacidade (${cap})</span></div>
-    <h2 class="sec" id="selT"></h2><div id="selL"></div>`;
+    <div class="cal-bar"><div class="chips" id="modo" role="tablist"><button class="chip" data-m="mes" role="tab">Mês</button><button class="chip" data-m="lista" role="tab">Lista</button></div><div id="fbar"></div></div>
+    <div id="alerta"></div>
+    <div class="legend cal-leg"><span class="lg hosp">${ic("casa")} Hospedagem</span><span class="lg vis">${ic("passeio")} Visitas</span><span class="lg banho">${ic("banho")} Banho</span><span class="lg conf">Dia acima da capacidade (${cap})</span></div>
+    <div id="cal" class="cal"></div><div id="lista" class="cal-lista"></div>
+    <div id="selBox"><h2 class="sec" id="selT"></h2><div id="selL"></div></div>`;
+  let modo = localStorage.getItem("petlar_agenda_modo") || "mes";
   let props = [], fotos = {};
   const filtros = F.criar(U.$("#fbar", root), { chave: "agenda", aoMudar: () => render(), campos: [
     { k: "servicos", rotulo: "Serviço", tipo: "opcoes", opcoes: Object.entries(U.SERVICOS) },
@@ -30,6 +35,10 @@ export async function mount(root) {
   const nomes = p => (p.proposta_pets || []).map(x => x.pets?.nome).filter(Boolean).join(", ") || p.tutor_nome || "Pet";
   const doDiaTodos = d => props.filter(p => p.data_inicio <= d && (p.data_fim || p.data_inicio) >= d);
   const doDia = d => doDiaTodos(d).filter(passa); // o que aparece (com filtros)
+  const tipo = p => p.servico === "hosp" ? "hosp" : p.servico === "banho" ? "banho" : "vis";
+  const ICT = { hosp: "casa", vis: "passeio", banho: "banho" }, NOME = { hosp: ["hospedado", "hospedados"], vis: ["visita", "visitas"], banho: ["banho", "banhos"] };
+  const contar = evs => { const c = { hosp: 0, vis: 0, banho: 0 }; evs.forEach(p => c[tipo(p)] += tipo(p) === "hosp" ? nPets(p) : 1); return c; };
+  const resumoDia = c => ["hosp", "vis", "banho"].filter(k => c[k]).map(k => `${c[k]} ${NOME[k][c[k] > 1 ? 1 : 0]}`).join(" · ");
   const hospDia = d => doDiaTodos(d).filter(p => p.servico === "hosp").reduce((a, p) => a + nPets(p), 0); // capacidade conta todos
 
   async function load() {
@@ -50,23 +59,45 @@ export async function mount(root) {
       const evs = doDia(ds); const h = hospDia(ds); const conf = h > cap;
       if (conf && d.getMonth() === mes) conflitos.push(ds);
       html += `<div class="day ${d.getMonth() !== mes ? "out" : ""} ${ds === hoje ? "today" : ""} ${ds === sel ? "sel" : ""} ${conf ? "conf" : ""}" data-d="${ds}">
-        <span class="n">${d.getDate()}</span>${h ? ` <small class="hosp-n" title="hóspedes">${ic("casa")}${h}</small>` : ""}
-        ${evs.slice(0, 3).map(p => `<span class="ev ${p.servico}">${U.esc(nomes(p))}</span>`).join("")}${evs.length > 3 ? `<div class="more-ev">+${evs.length - 3}</div>` : ""}</div>`;
+        <span class="n">${d.getDate()}</span>
+        <span class="badges" aria-label="${U.esc(resumoDia(contar(evs)) || "livre")}">${(c => ["hosp", "vis", "banho"].filter(k => c[k]).map(k => `<span class="bd ${k}">${ic(ICT[k])}${c[k]}</span>`).join(""))(contar(evs))}</span>
+        <span class="evs">${evs.slice(0, 3).map(p => `<span class="ev ${tipo(p)}${p.data_inicio === ds ? " ini" : ""}${(p.data_fim || p.data_inicio) === ds ? " fim" : ""}">${U.esc(nomes(p))}</span>`).join("")}${evs.length > 3 ? `<span class="more-ev">+${evs.length - 3}</span>` : ""}</span></div>`;
     }
     U.$("#cal", root).innerHTML = html;
+    aplicarModo();
     U.$("#alerta", root).innerHTML = conflitos.length ? `<div class="warn" style="margin-bottom:10px">${ic("alerta")} Mais hóspedes que a capacidade (${cap}) em: <b>${conflitos.map(U.fmt).join(", ")}</b>. Confira se dá conta ou ajuste a capacidade em Configurações.</div>` : "";
     renderSel();
   }
+  function itemHtml(p, dia) {
+    const pets = (p.proposta_pets || []).map(x => x.pets).filter(Boolean); const fp = pets.find(x => x.foto_path && fotos[x.foto_path]);
+    const fim = p.data_fim || p.data_inicio;
+    const marco = p.servico === "hosp" ? (p.data_inicio === dia ? "chega" : fim === dia ? "vai embora" : "hospedado") : p.data_inicio === dia && fim !== dia ? "1º dia" : fim === dia && p.data_inicio !== dia ? "último dia" : "";
+    return `<a class="item svc-${tipo(p)}" href="#/proposta/${p.id}"><div class="av">${fp ? `<img src="${fotos[fp.foto_path]}" alt="" loading="lazy">` : U.PAW}</div>
+      <div class="main"><div class="t">${U.esc(nomes(p))}</div><div class="s">${U.svcPill(p.servico)} ${U.esc(U.periodo(p.data_inicio, p.data_fim))} · ${U.esc(p.tutor_nome || "")}</div></div>
+      <div class="r">${marco ? `<span class="pill marco-${tipo(p)}">${marco}</span>` : ""}</div></a>`;
+  }
+  function renderLista() {
+    const ini = U.iso(new Date(ano, mes, 1)), fim = U.iso(new Date(ano, mes + 1, 0)), hoje = U.today();
+    let html = "", d = ini < hoje && hoje <= fim ? hoje : ini;
+    while (d <= fim) {
+      const evs = doDia(d);
+      if (evs.length) html += `<section class="ld ${d === hoje ? "hoje" : ""} ${hospDia(d) > cap ? "conf" : ""}"><h3><span>${U.pd(d).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "")}${d === hoje ? " · hoje" : ""}</span><small>${resumoDia(contar(evs))}</small></h3><div class="list">${evs.map(p => itemHtml(p, d)).join("")}</div></section>`;
+      d = U.addDays(d, 1);
+    }
+    U.$("#lista", root).innerHTML = html || `<div class="empty">Nenhum serviço confirmado ${ini < hoje && hoje <= fim ? "daqui até o fim do mês" : "neste mês"}.</div>`;
+  }
+  function aplicarModo() {
+    U.$$("#modo .chip", root).forEach(c => { c.classList.toggle("on", c.dataset.m === modo); c.setAttribute("aria-selected", c.dataset.m === modo); });
+    U.$("#cal", root).classList.toggle("hide", modo !== "mes"); U.$("#selBox", root).classList.toggle("hide", modo !== "mes");
+    U.$(".cal-leg", root).classList.toggle("hide", modo !== "mes");
+    U.$("#lista", root).classList.toggle("hide", modo !== "lista");
+    if (modo === "lista") renderLista();
+  }
+  U.$("#modo", root).addEventListener("click", e => { const c = e.target.closest("[data-m]"); if (!c) return; modo = c.dataset.m; localStorage.setItem("petlar_agenda_modo", modo); aplicarModo(); });
   function renderSel() {
     const evs = doDia(sel);
     U.$("#selT", root).innerHTML = `${U.pd(sel).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" })} <span class="count">${evs.length}</span>`;
-    U.$("#selL", root).innerHTML = evs.length ? `<div class="list">${evs.map(p => {
-      const pets = (p.proposta_pets || []).map(x => x.pets).filter(Boolean); const fp = pets.find(x => x.foto_path && fotos[x.foto_path]);
-      const marco = p.servico === "hosp" ? (p.data_inicio === sel ? "entrada" : p.data_fim === sel ? "saída" : "hospedado") : "";
-      return `<a class="item" href="#/proposta/${p.id}"><div class="av">${fp ? `<img src="${fotos[fp.foto_path]}" alt="" loading="lazy">` : U.PAW}</div>
-        <div class="main"><div class="t">${U.esc(nomes(p))}</div><div class="s">${U.svcPill(p.servico)} ${U.esc(U.periodo(p.data_inicio, p.data_fim))} · ${U.esc(p.tutor_nome || "")}</div></div>
-        <div class="r">${marco ? `<span class="pill aceita">${marco}</span>` : ""}</div></a>`;
-    }).join("")}</div>` : `<div class="empty">Nada confirmado neste dia.</div>`;
+    U.$("#selL", root).innerHTML = evs.length ? `<p class="sel-res">${resumoDia(contar(evs))}</p><div class="list">${evs.map(p => itemHtml(p, sel)).join("")}</div>` : `<div class="empty">Nada confirmado neste dia.</div>`;
   }
   U.$("#cal", root).addEventListener("click", e => { const d = e.target.closest("[data-d]"); if (!d) return; sel = d.dataset.d; U.$$(".day", root).forEach(x => x.classList.toggle("sel", x.dataset.d === sel)); renderSel(); });
   U.$("#prev", root).onclick = () => { mes--; if (mes < 0) { mes = 11; ano--; } load(); };
