@@ -250,3 +250,8 @@ Origem: **Bruno** (pedido) ou **Claude** (observado durante o desenvolvimento, p
 - **Configurações**: registro de erros só para administrador.
 - Corrigido: CSS da aba Respostas (`#abas`) apertava os botões da aba Pets; agora `.resp-abas`.
 - Teste falso (`fake-supabase.js`) ganhou `maybeSingle()`.
+
+## v2.12.1 (30/11/2026) · pet sem nome não era gravado
+- Conferência pedida pelo Bruno ("o pet de uma das Brunas sumiu"): a limpeza de 27/11 apagou só o "ZZ Pet" (sem tutor); nenhum outro pet sumiu (comparado com a leitura feita antes da limpeza). A PL-2026-060 (Bruna 51) foi salva em 25/11 com **2 gatos sem nome**, e o painel não gravava pet sem nome/raça/foto: o pet nunca existiu no banco.
+- Correção: todo cartão de pet da proposta vira pet (mesmo sem nome), desde que o tutor já exista. Teste novo.
+- Mesmo problema em 9 propostas / 12 pets (PL-027, 034, 060, 062, 065, 067, 068, 069, 073): **aguardando autorização** para criar esses pets e ligá-los.

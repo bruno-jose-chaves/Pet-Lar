@@ -845,8 +845,10 @@ export async function mount(root, ctx) {
       if (Object.keys(up).length) { await db.saveTutor({ id: S.tutor_id, ...up }); S._tutorWhatsDirty = false; if (up.nome) S._tutorNomeDirty = false; }
     }
     await Promise.all(S.pets.map(async p => {
+      // cada cartão de pet é um pet de verdade (entra no preço): grava mesmo sem nome, desde que já exista o tutor
+      // (antes, "2 gatos" sem nome nunca viravam pet e a proposta ficava sem pet ligado)
       const vazio = !p.pet_id && !(p.nome||"").trim() && !(p.raca||"").trim() && !p.foto;
-      if (vazio) return;
+      if (vazio && !S.tutor_id) return;
       const row = { tutor_id: S.tutor_id || null, nome: (p.nome||"").trim() || null, especie: p.especie, raca: p.raca || null, idade: p.idade || null, porte: p.porte, passeia: !!p.passeia,
         alimentacao: p.alimentacao || null, medicacao: p.medicacao || null, comportamento: p.comportamento || null, limitacoes: p.limitacoes || null, veterinario: p.veterinario || null, reativo: !!p.reativo };
       if (p.pet_id) row.id = p.pet_id;
