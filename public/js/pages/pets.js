@@ -16,7 +16,7 @@ export async function mount(root) {
   const hojeS = U.today();
   const proxServ = p => (p.proposta_pets || []).map(x => x.propostas).filter(x => x && x.status === "aceita" && (x.data_fim || x.data_inicio || "") >= hojeS).sort((a, b) => String(a.data_inicio).localeCompare(String(b.data_inicio)))[0] || null;
   const filtros = F.criar(U.$("#fbar", root), { chave: "pets", aoMudar: () => load(), ordens: [
-    { k: "az", t: "Nome de A a Z", v: p => p.nome || "~" },
+    { k: "az", t: "Nome de A a Z", v: p => (p.nome || "").trim() || null }, // sem nome vai para o fim
     { k: "recentes", t: "Adicionados recentemente", v: p => p.created_at || "", desc: true },
     { k: "servico", t: "Próximo serviço", v: p => proxServ(p)?.data_inicio || null },
     { k: "tutor", t: "Tutor de A a Z", v: p => p.tutores?.nome || p.tutor_nome || null },

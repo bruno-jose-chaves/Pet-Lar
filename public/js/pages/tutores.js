@@ -17,7 +17,7 @@ export async function mount(root) {
   const ultServ = t => aceitas(t).map(p => p.data_inicio).filter(Boolean).sort().pop() || null;
   const gasto = t => aceitas(t).reduce((a, p) => a + Number(p.valor_total || 0), 0);
   const filtros = F.criar(U.$("#fbar", root), { chave: "tutores", aoMudar: () => load(), ordens: [
-    { k: "az", t: "Nome de A a Z", v: t => t.nome || "~" },
+    { k: "az", t: "Nome de A a Z", v: t => (t.nome || "").trim() || null },
     { k: "recentes", t: "Adicionados recentemente", v: t => t.created_at || "", desc: true },
     ...(G0 ? [{ k: "ultimo", t: "Último serviço", v: ultServ, desc: true },
       { k: "gasto", t: "Quem mais contratou", v: t => gasto(t) || null, desc: true },
