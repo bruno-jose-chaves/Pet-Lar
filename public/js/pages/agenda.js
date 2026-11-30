@@ -45,7 +45,7 @@ export async function mount(root) {
     const ini = U.iso(new Date(ano, mes, 1)), fim = U.iso(new Date(ano, mes + 1, 0));
     U.$("#mesNome", root).textContent = new Date(ano, mes, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).replace(/^./, c => c.toUpperCase());
     U.$("#cal", root).innerHTML = `<div class="sk" style="grid-column:1/-1;height:360px"></div>`;
-    props = await db.propostasPeriodo(ini, fim).catch(() => []);
+    props = await db.propostasPeriodo(ini, U.addDays(fim, 35)).catch(() => []); // + 35 dias: começo do mês seguinte e a Lista
     fotos = await db.fotoUrls(props.flatMap(p => (p.proposta_pets || []).map(x => x.pets?.foto_path))).catch(() => ({}));
     render();
   }
@@ -77,14 +77,15 @@ export async function mount(root) {
       <div class="r">${marco ? `<span class="pill marco-${tipo(p)}">${marco}</span>` : ""}</div></a>`;
   }
   function renderLista() {
-    const ini = U.iso(new Date(ano, mes, 1)), fim = U.iso(new Date(ano, mes + 1, 0)), hoje = U.today();
-    let html = "", d = ini < hoje && hoje <= fim ? hoje : ini;
+    const ini = U.iso(new Date(ano, mes, 1)), fimMes = U.iso(new Date(ano, mes + 1, 0)), hoje = U.today();
+    const doHoje = ini <= hoje && hoje <= fimMes; // mês atual: de hoje até 30 dias depois; outros meses: o mês inteiro
+    let html = "", d = doHoje ? hoje : ini; const fim = doHoje ? U.addDays(hoje, 30) : fimMes;
     while (d <= fim) {
       const evs = doDia(d);
       if (evs.length) html += `<section class="ld ${d === hoje ? "hoje" : ""} ${hospDia(d) > cap ? "conf" : ""}"><h3><span>${U.pd(d).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "")}${d === hoje ? " · hoje" : ""}</span><small>${resumoDia(contar(evs))}</small></h3><div class="list">${evs.map(p => itemHtml(p, d)).join("")}</div></section>`;
       d = U.addDays(d, 1);
     }
-    U.$("#lista", root).innerHTML = html || `<div class="empty">Nenhum serviço confirmado ${ini < hoje && hoje <= fim ? "daqui até o fim do mês" : "neste mês"}.</div>`;
+    U.$("#lista", root).innerHTML = (doHoje ? `<p class="muted" style="margin:0 0 8px">Próximos 30 dias</p>` : "") + (html || `<div class="empty">Nenhum serviço confirmado ${doHoje ? "nos próximos 30 dias" : "neste mês"}.</div>`);
   }
   function aplicarModo() {
     U.$$("#modo .chip", root).forEach(c => { c.classList.toggle("on", c.dataset.m === modo); c.setAttribute("aria-selected", c.dataset.m === modo); });

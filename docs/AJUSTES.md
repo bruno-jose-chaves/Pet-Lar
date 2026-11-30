@@ -259,6 +259,6 @@ Origem: **Bruno** (pedido) ou **Claude** (observado durante o desenvolvimento, p
 ## v2.13 (30/11/2026) · Agenda no celular
 - Cor por serviço em tokens (`--svc-hosp` terracota, `--svc-vis` azul, `--svc-banho` verde), usada nas etiquetas (pills) e na agenda.
 - Celular: cada dia mostra selos com ícone + número por tipo (casa = hóspedes, pegada = visitas, gota = banho), hoje com o número destacado, dias do mês seguinte mais visíveis; dia escolhido com resumo ("2 hospedados · 1 visita") e marcos "chega / vai embora / 1º dia / último dia".
-- Visão **Lista** (lembrada no aparelho): só os dias com serviço, de hoje até o fim do mês.
+- Visão **Lista** (lembrada no aparelho): só os dias com serviço; no mês atual, de hoje até 30 dias depois (passa para o mês seguinte).
 - Computador: barras com a cor do serviço e borda à esquerda.
 - Configurações: campos de dias aparecem com o valor padrão em vez de vazios.
