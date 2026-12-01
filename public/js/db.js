@@ -348,3 +348,15 @@ export async function apagarVideos(regs) {
 // quem é quem (e-mail → nome), para mostrar quem fez cada proposta
 export const nomesEquipe = () => cached("equipe", 300000, async () => Object.fromEntries((await listAdmins()).map(a => [a.email.toLowerCase(), a.nome || a.email.split("@")[0]])));
 export async function petsComAniversario() { return chk(await sb.from("pets").select("id,nome,especie,aniversario,tutor_id,tutores(nome,whatsapp)").not("aniversario", "is", null).neq("ativo", false)); }
+
+// v2.15 · cópia do banco pelo próprio painel (administrador): todas as tabelas num JSON baixado no aparelho
+export const TABELAS_COPIA = ["tutores", "pets", "propostas", "proposta_pets", "pagamentos", "avaliacoes", "diario", "settings", "tutor_acessos", "admins", "erros"];
+export async function copiaDoBanco() {
+  const out = { gerado_em: new Date().toISOString(), projeto: "pet-lar", contagem: {} };
+  for (const t of TABELAS_COPIA) {
+    const linhas = [];
+    for (let i = 0; ; i += 1000) { const { data, error } = await sb.from(t).select("*").range(i, i + 999); if (error) throw new Error(`${t}: ${error.message}`); linhas.push(...(data || [])); if (!data || data.length < 1000) break; }
+    out[t] = linhas; out.contagem[t] = linhas.length;
+  }
+  return out;
+}

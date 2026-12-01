@@ -455,6 +455,10 @@ with sync_playwright() as p:
     # armazenamento
     go("#/config"); pg.wait_for_timeout(1200)
     check("Config: medidor de espaço some enquanto o uso é baixo (L-32)", pg.locator("#armz").count() == 0)
+    check("Cópia do banco: botão para o administrador", pg.locator("#bCopia").count() == 1)
+    with pg.expect_download() as dl: pg.click("#bCopia")
+    import json as _j; _c = _j.loads(open(dl.value.path()).read())
+    check("Cópia do banco: baixa JSON com todas as tabelas", dl.value.suggested_filename.startswith("petlar-") and _c["contagem"]["tutores"] >= 1 and "pagamentos" in _c)
     # A-04: link de nova senha
     go("#/config"); pg.wait_for_timeout(800)
     pg.click("#adm [data-senha='larissa@exemplo.com']"); pg.wait_for_timeout(300); pg.click(".modal [data-ok]"); pg.wait_for_timeout(600)

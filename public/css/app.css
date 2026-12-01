@@ -569,3 +569,4 @@ h2.sec.alerta{color:var(--erro)}
 @media (max-width:900px){ .prop-head #pEnviar{display:none} }
 .cf-atalhos{margin:-4px 0 12px}.cf-atalhos .chip{text-decoration:none;color:var(--char)} [id^=cf]{scroll-margin-top:70px}
 @media (max-width:900px){ #fil{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px} #fil::-webkit-scrollbar{display:none} #fil .chip{flex:0 0 auto} }
+.copia-card{background:var(--sage-t);border-color:var(--sage-c)}

@@ -276,3 +276,9 @@ Origem: **Bruno** (pedido) ou **Claude** (observado durante o desenvolvimento, p
 - **Aceite**: abre a mensagem de confirmação para o tutor com o link da área do tutor (cria o link se não existir) — `acoes.confirmarNoWhats`.
 - **Configurações**: atalhos para Pix, Contato, Operação, Acessos e Minha conta.
 - Teste falso: relação pets → proposta_pets. Testes: 261 (Safari), 257 (Chrome), 104, 21.
+
+## v2.15 (30/11/2026) · cópia do banco pelo painel
+- Configurações › **Cópia do banco** (administrador): `db.copiaDoBanco()` lê as 11 tabelas com a sessão do administrador e baixa `petlar-AAAA-MM-DD.json` (sem fotos). Não precisa de senha extra nem do conector.
+- Hoje: lembrete "Fazer a cópia do banco" quando a última cópia neste aparelho tem 7 dias ou mais (ou nunca foi feita).
+- O backup automático pelo notebook (função `backup` + `configurar-backup.command`) continua disponível, mas depende de alguém criar o segredo `BACKUP_TOKEN` no painel do Supabase — o Claude não pode digitar segredos.
+- Conector Supabase do Claude: ainda só enxerga a organização "Acompanhamento de Metas"; o projeto `pet-lar` (organização "Pet Lar") responde "sem permissão".

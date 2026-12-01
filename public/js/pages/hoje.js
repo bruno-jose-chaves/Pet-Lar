@@ -1,7 +1,7 @@
 // Tela inicial: números do dia, quem está com a Lari hoje, próximos e follow-ups
 import * as U from "../ui.js";
 import * as db from "../db.js";
-import { gestao } from "../perfil.js";
+import { gestao, admin } from "../perfil.js";
 import * as A from "../acoes.js";
 import { ic } from "../icones.js";
 
@@ -60,6 +60,11 @@ export async function mount(root) {
   const lista = grp.agora.filter(p => p.status === "enviada" && !(p.lembrar_em && p.lembrar_em > hoje) && !(p.cobrada_em && U.diasDesde(p.cobrada_em) < fuD));
   const nomes = lista.slice(0, 3).map(p => (p.tutor_nome || p.numero || "").split(" ")[0]);
   U.$("#fu", root).innerHTML = lista.length ? `<a class="pend-card cobrar-card" href="#/cobrar">${ic("cobrar")}<span><b>${U.plural(lista.length, "orçamento para cobrar", "orçamentos para cobrar")}</b><small>${U.esc(nomes.join(", "))}${lista.length > 3 ? ` e mais ${lista.length - 3}` : ""}</small></span>${ic("seta")}</a>` : "";
+  if (admin()) { // lembrete da cópia semanal do banco
+    const d = localStorage.getItem("petlar_copia_em"), dias = d ? Math.floor((Date.now() - new Date(d)) / 864e5) : null;
+    if (dias === null || dias >= 7) { const el = U.$("#pend", root); el?.insertAdjacentHTML("beforebegin", `<a class="pend-card copia-card" href="#/config" data-copia>${ic("salvar")}<span><b>Fazer a cópia do banco</b><small>${dias === null ? "Ainda não foi feita neste aparelho" : `A última foi há ${dias} dias`}</small></span>${ic("seta")}</a>`);
+      root.querySelector("[data-copia]")?.addEventListener("click", () => setTimeout(() => document.getElementById("cfCopia")?.scrollIntoView({ block: "start" }), 600)); }
+  }
   if (g) db.pendencias().then(x => { const el = U.$("#pend", root);
     // só o que trava o trabalho: tutor sem WhatsApp, pet sem nome, proposta sem tutor ou sem data (fotos e raças ficam na própria tela)
     const T = { semWhats: ["tutor sem WhatsApp", "tutores sem WhatsApp"], semNome: ["pet sem nome", "pets sem nome"], semCliente: ["proposta sem tutor", "propostas sem tutor"], semData: ["orçamento sem data", "orçamentos sem data"] };

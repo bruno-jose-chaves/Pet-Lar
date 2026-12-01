@@ -15,7 +15,7 @@ export async function mount(root) {
   for (const [k, v] of Object.entries(PADRAO)) if (s[k] == null || s[k] === "") s[k] = v;
   const f = (k, label, type = "text", ph = "", hint = "") => `<label class="f">${label}${hint ? ` <span class="hint">${hint}</span>` : ""}<input type="${type}" name="${k}" value="${U.esc(s[k] ?? "")}" placeholder="${ph}"></label>`;
   // v2.14 · atalhos para cada parte (a tela é longa no celular)
-  const atalhos = [G && ["cfPix", "Pix"], G && ["cfContato", "Contato"], G && ["cfOper", "Operação"], A && ["cfAcesso", "Acessos"], ["cfConta", "Minha conta"]].filter(Boolean);
+  const atalhos = [G && ["cfPix", "Pix"], G && ["cfContato", "Contato"], G && ["cfOper", "Operação"], A && ["cfAcesso", "Acessos"], A && ["cfCopia", "Cópia do banco"], ["cfConta", "Minha conta"]].filter(Boolean);
   root.innerHTML = `<h1 class="pg">Configurações</h1>
   <nav class="chips cf-atalhos" aria-label="Ir para">${atalhos.map(([id, t]) => `<a class="chip" href="#${id}" data-ir="${id}">${t}</a>`).join("")}</nav>
     <div class="grid2">
@@ -45,6 +45,9 @@ export async function mount(root) {
           <div class="niveis">${Object.values(PAPEIS).map(v => `<p><b>${v.nome}:</b> ${v.desc}</p>`).join("")}</div>
         </div>` : G ? `<div class="panel"><h3>Seu acesso: ${U.esc(PAPEIS[perfil.papel]?.nome || "")}</h3><p class="muted" style="margin:0">${U.esc(PAPEIS[perfil.papel]?.desc || "")} Para dar acesso a alguém, fale com o administrador.</p></div>` : ""}
         ${G ? `<div class="panel" style="margin-top:12px" id="armz"><h3>Fotos e vídeos guardados</h3><div class="sk" style="height:40px"></div></div>` : ""}
+        ${A ? `<div class="panel" style="margin-top:12px" id="cfCopia"><h3>Cópia do banco</h3>
+          <p class="muted" style="margin-top:0">Baixa um arquivo com todos os cadastros, propostas, pagamentos e diário (as fotos ficam de fora). Guarde na pasta do projeto, no notebook. Faça uma vez por semana: a tela Hoje lembra quando passar de 7 dias.</p>
+          <p class="muted" id="copiaUlt"></p><button class="btn primary" id="bCopia" type="button">${ic("salvar")} Baixar cópia agora</button></div>` : ""}
         <div class="panel" style="margin-top:12px"><h3 id="cfConta">Minha conta</h3><p class="muted" style="margin-top:0">${U.esc(user?.email || "")}</p>
           <form id="fP"><label class="f">Nova senha<input type="password" name="s" minlength="8" autocomplete="new-password"></label><div class="row-actions"><button class="btn soft" type="submit">Trocar senha</button><button class="btn danger" type="button" id="bSair">Sair</button></div></form>
         </div>
@@ -122,6 +125,22 @@ export async function mount(root) {
   U.$("#bSair", root).onclick = sair;
   if (G) armazenamento();
   if (A) erros(); // mensagens técnicas: só para administrador
+  if (A) {
+    const ult = () => { const d = localStorage.getItem("petlar_copia_em"); U.$("#copiaUlt", root).textContent = d ? `Última cópia neste aparelho: ${new Date(d).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" })}.` : "Nenhuma cópia feita neste aparelho ainda."; };
+    ult();
+    U.$("#bCopia", root).addEventListener("click", async e => {
+      const b = e.currentTarget; b.disabled = true; const txt = b.innerHTML; b.textContent = "Preparando…";
+      try {
+        const c = await db.copiaDoBanco();
+        const url = URL.createObjectURL(new Blob([JSON.stringify(c)], { type: "application/json" }));
+        const a = Object.assign(document.createElement("a"), { href: url, download: `petlar-${U.today()}.json` }); document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 5000);
+        localStorage.setItem("petlar_copia_em", new Date().toISOString()); ult();
+        U.toast(`Cópia baixada: ${c.contagem.tutores} tutores, ${c.contagem.pets} pets, ${c.contagem.propostas} propostas`, 4000);
+      } catch (err) { U.toast("Não consegui gerar a cópia. Tente de novo."); }
+      b.disabled = false; b.innerHTML = txt;
+    });
+  }
   async function erros() {
     const box = U.$("#erros", root); if (!box) return;
     const l = await db.errosRecentes().catch(() => null); if (!l) { box.innerHTML = ""; return; }

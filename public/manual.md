@@ -1,6 +1,6 @@
 # Manual do painel Pet Lar
 
-Versão 2.14 · atualizado em 30/11/2026
+Versão 2.15 · atualizado em 30/11/2026
 
 O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e o dinheiro do negócio. Ele funciona no navegador do celular ou do computador, sem instalar nada.
 
@@ -20,6 +20,7 @@ O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e 
 - [Depois que o cliente responde](#depois-que-o-cliente-responde)
 - [Respostas (cobrar e reconfirmar)](#respostas-cobrar-e-reconfirmar)
 - [Financeiro](#financeiro)
+- [Cópia do banco](#cópia-do-banco)
 - [Ordenar](#ordenar)
 - [Filtros](#filtros)
 - [Diário do pet](#diario-do-pet)
@@ -249,6 +250,10 @@ O Financeiro responde três perguntas, uma em cada botão do alto.
 
 **Desfazer** (em Recebido) pede confirmação antes de devolver o pagamento para "A receber".
 
+## Cópia do banco
+
+Só para administrador. Em **Configurações › Cópia do banco**, toque em **Baixar cópia agora**: o painel baixa um arquivo `petlar-AAAA-MM-DD.json` com tutores, pets, propostas, pagamentos, diário e configurações (as fotos ficam de fora). Guarde na pasta do projeto, no notebook (06 Pessoal › Projetos › PetSister). Quando passar de 7 dias sem cópia, a tela **Hoje** mostra o lembrete **Fazer a cópia do banco**.
+
 ## Ordenar
 
 Ao lado de **Filtros** fica o **Ordenar**: toque e escolha a ordem da lista. Cada tela lembra a sua escolha neste aparelho, e dá para trocar a qualquer momento.
@@ -415,6 +420,7 @@ O painel segue a **tabela v2.3**. A nota completa está no Obsidian ("Pet Lar - 
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.15 | 30/11/2026 | **Cópia do banco** pelo próprio painel (Configurações › Cópia do banco, só administrador): baixa um arquivo com todos os dados; a tela Hoje lembra quando passar de 7 dias |
 | 2.14 | 30/11/2026 | **Ordenar** em todas as listas. Propostas abre em "Em aberto" com a quantidade em cada botão. Respostas pela data do serviço. Pets com Cães/Gatos e próximo serviço. Tutores com último serviço e total contratado. Completar cadastros por tipo e com "não sei". Proposta: passo 4 recolhível, total na barra do celular, nome do pet pode ficar para depois. Depois do aceite, mensagem de confirmação com o link da área do tutor. Configurações com atalhos |
 | 2.13 | 30/11/2026 | **Agenda** mais clara no celular: cor por serviço, ícone + número em cada dia e visão **Lista**. Pet da proposta é gravado mesmo sem nome. Configurações mostram os números padrão |
 | 2.12 | 27/11/2026 | **Financeiro** novo (A receber, Recebido, Resumo; sinal e saldo juntos; Recebi com valor parcial; Cobrar com Pix). Financeiro na barra de baixo e Pets em Mais. Proposta aceita abre como resumo do serviço. Ficha do pet abre como perfil. Tutor com ações no alto e aviso de cadastro repetido. Hoje com atalho de cobranças. Não cria mais tutor repetido ao salvar proposta |
