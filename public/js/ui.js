@@ -169,3 +169,10 @@ export function idadeTxt(v) {
 
 // L-40 · rolagem suave só para quem não pediu "reduzir movimento"
 export const suave = () => (matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth");
+
+// v2.16 · seções dentro de uma aba (Propostas: Em aberto/Cobrar/Reconfirmar/Todas · Clientes: Tutores/Pets/Incompletos)
+export function secoes(itens, atual, rotulo = "Seções") {
+  return `<nav class="secoes" aria-label="${esc(rotulo)}">${itens.map(([k, t, href]) => `<a class="sec-b ${k === atual ? "on" : ""}" href="${href}" data-sec="${k}"${k === atual ? ' aria-current="page"' : ""}>${esc(t)}<b class="sec-n hide" data-secn="${k}"></b></a>`).join("")}</nav>`;
+}
+export function contarSecao(root, k, n) { const b = root.querySelector(`[data-secn="${k}"]`); if (b) { b.textContent = n; b.classList.toggle("hide", !n); } }
+export const secCli = g => [["tutores", "Tutores", "#/tutores"], ["pets", "Pets", "#/pets"], ...(g ? [["completar", "Incompletos", "#/completar"]] : [])];

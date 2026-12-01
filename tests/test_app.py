@@ -149,13 +149,15 @@ with sync_playwright() as p:
     check("Sair do editor com alteração pendente salva antes", DB("T.propostas[0].payload.obs") == "Recado de teste antes de sair")
 
     # ---------- Lista de propostas ----------
-    check("Lista: abre em 'Em aberto' com contagem nos filtros", pg.locator("#fil .chip.on").get_attribute("data-v") == "aberto" and pg.locator("#fil .chip[data-v=aberto] b").count() == 1)
+    check("Propostas: seções Em aberto · Cobrar · Reconfirmar · Todas", pg.locator(".secoes .sec-b").count() == 4 and pg.locator(".secoes .sec-b.on").get_attribute("data-sec") == "aberto" and pg.locator("#fil").is_hidden())
+    go("#/propostas/todas"); pg.wait_for_timeout(800)
+    check("Propostas › Todas: botões de situação com contagem", pg.locator("#fil").is_visible() and pg.locator("#fil .chip[data-v=aceita] b").count() == 1)
     tap("#fil .chip[data-v='']"); pg.wait_for_timeout(600)
     check("Lista: proposta aparece", pg.locator("#lista .item").count() == 1)
     for rota in ["#/propostas", "#/cobrar", "#/tutores", "#/financeiro", "#/pets"]:
         go(rota); pg.wait_for_timeout(700)
         check(f"Ordenar: {rota} tem o seletor de ordem", pg.locator("#fbar [data-ford], #finOrd [data-ford]").count() == 1)
-    go("#/propostas"); pg.wait_for_timeout(700)
+    go("#/propostas/todas"); pg.wait_for_timeout(700)
     tap("#fil .chip[data-v=recusada]"); pg.wait_for_timeout(500)
     check("Lista: filtro Recusadas vazio", pg.locator("#lista .item").count() == 0)
     tap("#fil .chip[data-v='']"); pg.fill("#q", "sabr"); pg.wait_for_timeout(700)
@@ -350,10 +352,8 @@ with sync_playwright() as p:
     check("Importado: editar sem datas não zera o valor", DB("T.propostas.find(p=>p.id==='imp1').valor_total") == 680)
     go("#/tutor/tImp"); pg.wait_for_timeout(700)
     check("Tutor: seção Histórico de orçamentos", "Histórico de orçamentos" in pg.inner_text("#view") and pg.locator(".item.hist").count() == 1)
-    go("#/propostas"); tap("#fil .chip[data-v=cliente]"); pg.wait_for_timeout(700)
-    check("Propostas por cliente: 2 clientes", pg.locator("#lista .item").count() == 2, pg.locator("#lista .item").count())
-    check("Propostas por cliente: mostra quanto contratou", "contratado" in pg.inner_text("#lista"))
-    tap("#fil .chip[data-v='']"); pg.wait_for_timeout(500)
+    go("#/tutores"); pg.wait_for_timeout(900)
+    check("Clientes: quanto cada um contratou (antes 'Propostas por cliente')", "contratado" in pg.inner_text("#lista"))
     pg.evaluate("() => { const T=window.__FAKE_DB; T.propostas=T.propostas.filter(p=>p.id!=='imp1'); T.proposta_pets=T.proposta_pets.filter(x=>x.proposta_id!=='imp1'); T.pets=T.pets.filter(p=>p.id!=='pImp'); T.tutores=T.tutores.filter(t=>t.id!=='tImp'); }")
 
     # ---------- v1.1: níveis de acesso (admin) e manual ----------
@@ -402,7 +402,7 @@ with sync_playwright() as p:
     no_hscroll("Cobrar")
     pg.screenshot(path=str(OUT / "app_cobrar.png"))
     # Propostas: ações direto da lista
-    go("#/propostas"); tap("#fil .chip[data-v=enviada]"); pg.wait_for_timeout(800)
+    go("#/propostas/todas"); tap("#fil .chip[data-v=enviada]"); pg.wait_for_timeout(800)
     check("Lista: enviadas com 2 botões (Cobrar e Respondeu?)", pg.locator(".pwrap[data-pid=c2] .qa-b").count() == 2 and pg.locator(".pwrap[data-pid=c2] [data-qa=cobrar]").count() == 1 and pg.locator(".pwrap[data-pid=c2] [data-qa=menu]").count() == 1)
     pg.click(".pwrap[data-pid=c2] [data-qa=menu]"); pg.wait_for_timeout(300); pg.click(".modal [data-r=recusada]"); pg.wait_for_timeout(700)
     check("Lista: recusou direto da lista", DB("T.propostas.find(x=>x.id==='c2').status") == "recusada")
@@ -428,8 +428,7 @@ with sync_playwright() as p:
     pg.click("#ajToggle"); pg.wait_for_timeout(200)
     check("Proposta: passo 4 abre", pg.locator("#cardAj.fechado").count() == 0 and pg.is_visible("[data-k=obs]"))
     if engine == "webkit": check("Proposta celular: total na barra de baixo", pg.inner_text("#ctaTot") != "")
-    go("#/propostas"); pg.wait_for_timeout(600)
-    go("#/propostas"); pg.wait_for_timeout(600)
+    go("#/propostas/todas"); pg.wait_for_timeout(600)
     # seleção em lote
     tap("#fil .chip[data-v='']"); pg.wait_for_timeout(700)
     pg.click("#bSel"); pg.wait_for_timeout(300)
@@ -442,11 +441,11 @@ with sync_playwright() as p:
     go("#/hoje"); pg.wait_for_timeout(900)
     check("Hoje: atalho para Respostas sem repetir a lista", pg.locator("a[href='#/cobrar']").count() >= 1 and pg.locator("#fu .qa").count() == 0 and (pg.locator("#fu .cobrar-card").count() == 0 or "para cobrar" in pg.inner_text("#fu")))
     check("Hoje: 'Aguardando resposta' conta só as vivas", pg.locator("#kAguard b").count() == 1)
-    check("Menu: Cobrar no menu de baixo", pg.locator(".bottomnav [data-nav=cobrar]").count() == 1)
+    check("Menu: 5 abas (Hoje, Propostas, Agenda, Clientes, Financeiro) + Mais", [a.get_attribute("data-nav") for a in pg.locator(".bottomnav a").all()] == ["hoje", "propostas", "agenda", "clientes", "financeiro", "mais"])
     pg.evaluate("""() => { const T=window.__FAKE_DB; const ids=['c1','c2','c3','c4','c5']; T.propostas=T.propostas.filter(p=>!ids.includes(p.id)); T.proposta_pets=T.proposta_pets.filter(x=>!ids.includes(x.proposta_id)); T.pagamentos=T.pagamentos.filter(g=>!ids.includes(g.proposta_id)); T.pets=T.pets.filter(p=>p.id!=='pc'); T.tutores=T.tutores.filter(t=>t.id!=='tc'); }""")
     # quem fez a proposta + aniversários
     pg.evaluate("() => { const T=window.__FAKE_DB; if (T.propostas[0]) T.propostas[0].criado_por='larissa@exemplo.com'; const p=T.pets[0]; const h=new Date(); p.aniversario='2020-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0'); }")
-    go("#/propostas"); pg.wait_for_timeout(1500)
+    go("#/propostas/todas"); pg.wait_for_timeout(1500)
     check("Propostas: mostra quem fez cada proposta", "por Larissa" in pg.inner_text("#lista"))
     pg.click("[data-fabrir]"); pg.wait_for_timeout(300)
     check("Propostas: filtro 'Quem fez'", "Quem fez" in pg.inner_text("body")); pg.keyboard.press("Escape"); pg.evaluate("document.querySelectorAll('.modal-bg').forEach(m => m.remove())")
@@ -480,7 +479,7 @@ with sync_playwright() as p:
                        {id:'f2',numero:'PL-F-2',status:'aceita',servico:'visitas',tutor_id:'tf2',tutor_nome:'Gabi Rocha',cidade:'Balneário Camboriú',valor_total:1200,valor_cheio:1200,payload:{},created_at:d(1),data_inicio:new Date().toISOString().slice(0,10),data_fim:new Date().toISOString().slice(0,10)});
       T.proposta_pets.push({proposta_id:'f1',pet_id:'pf1'},{proposta_id:'f2',pet_id:'pf2'});
       const h=new Date().toISOString().slice(0,10); T.pagamentos.push({id:'gf1',proposta_id:'f2',descricao:'Sinal (50%)',valor:600,vencimento:h,pago_em:null},{id:'gf2',proposta_id:'f2',descricao:'Saldo (50%)',valor:600,vencimento:h,pago_em:null}); }""")
-    go("#/propostas"); tap("#fil .chip[data-v='']"); pg.wait_for_timeout(800)
+    go("#/propostas/todas"); tap("#fil .chip[data-v='']"); pg.wait_for_timeout(800)
     n_todas = pg.locator("#lista .pwrap").count()
     def filtrar(fn):
         pg.click("#fbar [data-fabrir]"); pg.wait_for_timeout(300); fn(); pg.click(".modal [data-aplicar]"); pg.wait_for_timeout(900)
@@ -493,7 +492,7 @@ with sync_playwright() as p:
     check("Filtro Propostas: feita nos últimos 7 dias (some a de 40 dias)", "PL-F-1" not in pg.inner_text("#lista") and "PL-F-2" in pg.inner_text("#lista"))
     filtrar(lambda: (pg.click(".fmodal [data-c=criado] [data-per=ult7]"), pg.fill(".fmodal [data-c=valor] [data-min]", "1000")))
     check("Filtro Propostas: valor mínimo R$ 1.000", pg.locator("#lista .pwrap").count() == 1 and "PL-F-2" in pg.inner_text("#lista") and "Com os filtros" in pg.inner_text("#funil"))
-    go("#/hoje"); go("#/propostas"); pg.wait_for_timeout(700)
+    go("#/hoje"); go("#/propostas/todas"); pg.wait_for_timeout(700)
     check("Filtro Propostas: lembra o filtro ao voltar para a tela", pg.locator("#fbar .ftag").count() == 1 and pg.locator("#lista .pwrap").count() == 1)
     pg.click("#fbar [data-fabrir]"); pg.wait_for_timeout(300); pg.click(".modal [data-zerar]"); pg.wait_for_timeout(800)
     pg.select_option("#fbar [data-ford]", "valor_maior"); pg.wait_for_timeout(800)
@@ -689,15 +688,17 @@ with sync_playwright() as p:
     check("Parcelas: cancelar apaga só o que estava em aberto", len(r["d"]) == 1, str(r["d"]))
     check("Financeiro: 'Recebi' grava a data local", r["dataLocal"])
     check("A receber: ignora parcela de proposta recusada", r["z2fora"])
-    go("#/cobrar"); pg.wait_for_timeout(900)
-    pg.click("#abas [data-aba=reconf]"); pg.wait_for_timeout(200)
+    go("#/cobrar/reconfirmar"); pg.wait_for_timeout(900)
     check("Respostas: filtro de prazo (Hoje / 3 / 7 dias) na aba Reconfirmar", pg.locator("#jan .chip").count() == 3)
     pg.click("#jan [data-j='7']"); pg.wait_for_timeout(200)
     check("Respostas: aba 'Reconfirmar' com quem recusou", pg.locator(".pwrap[data-pid=z2] [data-qa=reconf]").count() == 1)
     check("Respostas: rascunho/recusada sem botões enganosos", pg.locator(".pwrap[data-pid=z2] [data-qa=recusada]").count() == 0)
     pg.click(".pwrap[data-pid=z2] [data-qa=dispensar]"); pg.wait_for_timeout(700)
     check("Respostas: 'Resolvido, sem a gente' tira da lista e grava", pg.locator(".pwrap[data-pid=z2]").count() == 0 and bool(DB("T.propostas.find(x=>x.id==='z2').reconfirmada_em")))
-    check("Menu: nomes claros (Respostas, Configurações, Como usar)", all(t in pg.inner_text(".topnav") for t in ["Respostas", "Configurações", "Como usar"]))
+    check("Menu: nomes claros (Propostas, Clientes, Configurações, Como usar)", all(t in pg.inner_text(".topnav") for t in ["Propostas", "Clientes", "Configurações", "Como usar"]) and "Respostas" not in pg.inner_text(".topnav"))
+    go("#/clientes"); pg.wait_for_timeout(800)
+    check("Clientes: abre na última seção usada, com Tutores · Pets · Incompletos", pg.locator(".secoes .sec-b").count() == 3 and pg.evaluate("location.hash") in ("#/tutores", "#/pets", "#/completar"))
+    check("Clientes: seção Incompletos mostra a contagem", pg.locator(".secoes [data-secn=completar]:not(.hide)").count() == 1)
     # v2.10 · L-35/L-36/L-37/L-39
     check("Tokens: cores e medidas vêm de tokens.css", pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--fs-3').trim()") == "15px" and pg.evaluate("getComputedStyle(document.documentElement).getPropertyValue('--terra').trim()").upper() == "#C7694A")
     check("Rótulos: resumo do painel sem MAIÚSCULAS forçadas", pg.evaluate("[...document.querySelectorAll('.kpi span')].every(e => getComputedStyle(e).textTransform === 'none')") )
@@ -708,7 +709,7 @@ with sync_playwright() as p:
         pg.evaluate("window.scrollTo(0, 400); document.body.style.minHeight='3000px'"); pg.evaluate("window.scrollTo(0, 600)"); pg.wait_for_timeout(400)
         check("Título: ao rolar, o nome volta para a barra", not pg.evaluate("document.getElementById('pageTitle').classList.contains('sob-h1')"))
         pg.evaluate("document.body.style.minHeight=''; window.scrollTo(0,0)")
-    pg.evaluate("document.querySelector('#abas [data-aba=reconf]').focus()")
+    pg.evaluate("document.querySelector('#abas [data-aba=aguard]').focus()")
     pg.evaluate("import('/js/ui.js').then(U => { window.__m = U.modal('<h3>Teste</h3><input id=mA><button id=mB>B</button><button data-close>Fechar</button>'); })"); pg.wait_for_timeout(300)
     check("Janela: foco vai para dentro ao abrir e tem título ligado", pg.evaluate("document.activeElement.id") == "mA" and pg.evaluate("!!document.getElementById(document.querySelector('.modal').getAttribute('aria-labelledby'))"))
     for _ in range(3): pg.keyboard.press("Tab")
@@ -716,7 +717,7 @@ with sync_playwright() as p:
     pg.keyboard.press("Shift+Tab")
     check("Janela: Shift+Tab também fica dentro", pg.evaluate("document.activeElement.matches('.modal [data-close]')"))
     pg.keyboard.press("Escape"); pg.wait_for_timeout(200)
-    check("Janela: ao fechar, o foco volta para onde estava", pg.evaluate("document.activeElement.dataset.aba") == "reconf")
+    check("Janela: ao fechar, o foco volta para onde estava", pg.evaluate("document.activeElement.dataset.aba") == "aguard")
     pg.evaluate("() => { const T = window.__FAKE_DB; T.propostas = T.propostas.filter(p => !['z1', 'z2'].includes(p.id)); T.pagamentos = T.pagamentos.filter(g => !['z1', 'z2'].includes(g.proposta_id)); }")
 
     real_errs = [e for e in errs if "falha simulada" not in e and "Failed to load resource" not in e]

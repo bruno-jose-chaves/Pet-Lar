@@ -6,10 +6,13 @@ import * as F from "../filtros.js";
 
 const JANELA = 7; // mostra serviços dos próximos 7 dias; "agora" = faltam {reconfirmar_dias} dias ou menos
 
-export async function mount(root) {
-  root.innerHTML = `<h1 class="pg">Respostas</h1>
-    <p class="muted" style="margin-top:-6px">Quem ainda não respondeu e quem recusou mas o serviço está chegando. <b>Cobrar</b> e <b>Chamar</b> abrem o WhatsApp com a mensagem pronta.</p>
+// v2.16: é uma seção da aba Propostas (Cobrar e Reconfirmar)
+export async function mount(root, ctx = {}) {
+  const secao = ctx.params?.[0] === "reconfirmar" ? "reconfirmar" : "cobrar";
+  root.innerHTML = `<h1 class="pg">Propostas</h1>${U.secoes(A.SEC_PROP, secao)}
+    <p class="muted" style="margin-top:-2px">${secao === "cobrar" ? "Orçamentos enviados que ainda não tiveram resposta. <b>Cobrar</b> abre o WhatsApp com a mensagem pronta." : "Quem recusou ou não respondeu, mas o serviço está chegando. <b>Chamar</b> abre o WhatsApp para saber se ainda precisa."}</p>
     <div id="fbar"></div><div id="cb">${U.skeleton(4)}</div>`;
+  A.contarSecoesProp(root);
   let set = {}, todas = [], rec = [];
   try { [set, todas] = await Promise.all([db.getSettings(), db.propostasEnviadas()]);
     rec = await db.propostasParaReconfirmar(U.today(), U.addDays(U.today(), JANELA)).catch(() => []); }
@@ -50,14 +53,14 @@ export async function mount(root) {
       <div class="r"><div class="v">${U.brl(p.valor_total)}</div></div></a>${A.botoesReconfirmar(p)}</div>`;
   };
   const recAtivas = () => filtros.ordenar(rec.filter(p => !p.reconfirmada_em && p.status !== "aceita"));
-  const ABAS = [["agora", "Cobrar"], ["reconf", "Reconfirmar"], ["aguard", "Aguardando"], ["antigas", "Paradas"]];
+  const ABAS = secao === "reconfirmar" ? [["reconf", "Reconfirmar"]] : [["agora", "Cobrar agora"], ["aguard", "Aguardando"], ["antigas", "Paradas"]];
   const JANS = [[0, "Hoje"], [3, "Até 3 dias"], [7, "Até 7 dias"]];
   let aba = sessionStorage.getItem("petlar_aba_resp") || "", jan = Number(sessionStorage.getItem("petlar_jan_resp") ?? 3);
   const diasAte = p => Math.round((new Date(p.data_inicio + "T12:00") - new Date(U.today() + "T12:00")) / 864e5);
   function pintar() {
     const g = grupos(); const R = recAtivas(); const Rj = R.filter(p => diasAte(p) <= jan);
     const n = { agora: g.agora.length, reconf: R.length, aguard: g.recentes.length + g.adiadas.length, antigas: g.antigas.length };
-    if (!ABAS.some(([k]) => k === aba)) aba = n.agora ? "agora" : n.reconf ? "reconf" : "agora";
+    if (secao === "reconfirmar") aba = "reconf"; else if (!ABAS.some(([k]) => k === aba)) aba = "agora";
     const corpo = aba === "reconf" ? `
         <p class="muted" style="margin:0 0 8px">Quem recusou ou não respondeu, mas o serviço está chegando. Vale chamar uns ${rDias} dias antes para saber se deu certo com outra pessoa.</p>
         <div class="chips" id="jan">${JANS.map(([d, t]) => `<button class="chip ${d === jan ? "on" : ""}" data-j="${d}">${t}</button>`).join("")}</div>
@@ -66,7 +69,7 @@ export async function mount(root) {
       : aba === "aguard" ? `${sec("Enviadas há pouco", g.recentes, `Nada enviado nos últimos ${fu} dias.`)}${g.adiadas.length ? sec("Adiadas", g.adiadas, "") : ""}`
       : sec(`Sem resposta há mais de ${exp} dias`, g.antigas, "Nenhuma proposta parada há tanto tempo.", g.antigas.length ? `<div class="row-actions" style="margin:-4px 0 8px"><button class="btn soft small" id="bExpirar">Marcar todas como sem resposta</button></div>` : "");
     U.$("#cb", root).innerHTML = `
-      <div class="chips resp-abas" id="abas" role="tablist">${ABAS.map(([k, t]) => `<button class="chip ${k === aba ? "on" : ""}" role="tab" aria-selected="${k === aba}" data-aba="${k}">${t} <b>${n[k]}</b></button>`).join("")}</div>
+      <div class="chips resp-abas ${ABAS.length < 2 ? "hide" : ""}" id="abas" role="tablist">${ABAS.map(([k, t]) => `<button class="chip ${k === aba ? "on" : ""}" role="tab" aria-selected="${k === aba}" data-aba="${k}">${t} <b>${n[k]}</b></button>`).join("")}</div>
       ${corpo}`;
     const bx = U.$("#bExpirar", root);
     if (bx) bx.onclick = async () => {

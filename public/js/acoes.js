@@ -176,3 +176,16 @@ function escolherAdiar() {
     });
   });
 }
+
+// v2.16 · seções da aba Propostas e a contagem de cada uma
+export const SEC_PROP = [["aberto", "Em aberto", "#/propostas"], ["cobrar", "Cobrar", "#/cobrar"], ["reconfirmar", "Reconfirmar", "#/cobrar/reconfirmar"], ["todas", "Todas", "#/propostas/todas"]];
+export async function contarSecoesProp(root) {
+  try {
+    const hoje = U.today();
+    const [set, env, rec, ra] = await Promise.all([db.getSettings(), db.propostasEnviadas(), db.propostasParaReconfirmar(hoje, U.addDays(hoje, 7)).catch(() => []), db.contarStatus("rascunho").catch(() => 0)]);
+    const g = agrupar(env, set.follow_up_dias || 2, set.expira_dias || 15, set.follow_up_dias_seg || 3);
+    U.contarSecao(root, "aberto", env.filter(p => p.status === "enviada").length + ra);
+    U.contarSecao(root, "cobrar", g.agora.length);
+    U.contarSecao(root, "reconfirmar", rec.filter(p => !p.reconfirmada_em && p.status !== "aceita").length);
+  } catch { }
+}

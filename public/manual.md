@@ -1,6 +1,6 @@
 # Manual do painel Pet Lar
 
-Versão 2.15 · atualizado em 30/11/2026
+Versão 2.16 · atualizado em 01/12/2026
 
 O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e o dinheiro do negócio. Ele funciona no navegador do celular ou do computador, sem instalar nada.
 
@@ -18,7 +18,7 @@ O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e 
 - [Orçamentos importados](#orcamentos-importados)
 - [Completar cadastros](#completar-cadastros)
 - [Depois que o cliente responde](#depois-que-o-cliente-responde)
-- [Respostas (cobrar e reconfirmar)](#respostas-cobrar-e-reconfirmar)
+- [Cobrar e reconfirmar](#cobrar-e-reconfirmar)
 - [Financeiro](#financeiro)
 - [Cópia do banco](#cópia-do-banco)
 - [Ordenar](#ordenar)
@@ -58,16 +58,14 @@ Para mudar o nível de alguém: **Configurações → Quem tem acesso**, escolha
 | Aba | Para que serve |
 |---|---|
 | **Hoje** | Resumo do dia: quantos serviços tem hoje, quem chega e quem vai embora, os próximos 7 dias e o botão **📓 Diário de hoje** de cada serviço. Um atalho mostra quantos orçamentos estão para cobrar (abre a aba Respostas). "Aguardando resposta" conta só os orçamentos ainda vivos; os parados há muito tempo aparecem à parte. |
-| **Propostas** | Todos os orçamentos. Abre em **Em aberto** (rascunhos e enviadas); os outros botões (Todas, Enviadas, Aceitas, Recusadas, Por cliente) mostram a quantidade. Busque pelo nome do tutor ou pelo número (PL-2026-001). Cada orçamento em aberto tem **Cobrar** e **Respondeu?** (Aceitou, Recusou ou lembrar depois). Proposta **aceita** abre como resumo do serviço; para mudar, toque em **Editar proposta**. |
-| **Respostas** | Quem recebeu orçamento e ainda não respondeu: quem cobrar agora, quem recebeu há pouco, quem ficou para depois e quem está sem resposta há muito tempo. O número no menu mostra quantos estão para cobrar. |
-| **Pets** | **Com a Lari agora**, **Próximos** e **Todos**. Em Todos há o atalho **Cães / Gatos** e cada pet mostra o próximo serviço. A ficha abre como perfil (cuidados em destaque, próximo serviço, diário); para mudar, **Editar ficha**. |
-| **Tutores** | Os clientes, com pets, último serviço e quanto já contrataram (quem fechou mais de uma vez ganha a etiqueta "cliente fiel"). Na ficha: contato e botões **WhatsApp**, **Nova proposta** e **Editar dados**; aviso se houver outro cadastro com o mesmo WhatsApp. |
+| **Propostas** | Tudo sobre orçamentos, em quatro seções no alto: **Em aberto** (rascunhos e enviadas, com **Cobrar** e **Respondeu?** em cada um), **Cobrar** (quem cobrar agora, quem está aguardando e as paradas), **Reconfirmar** (quem recusou ou não respondeu e o serviço está chegando) e **Todas** (com botões por situação: Rascunho, Enviadas, Aceitas, Recusadas, Sem resposta). Proposta **aceita** abre como resumo do serviço; para mudar, **Editar proposta**. |
+| **Clientes** | Três seções: **Tutores** (último serviço, quanto já contrataram, etiqueta "cliente fiel"), **Pets** (Com a Lari agora, Próximos, Todos, com atalho Cães/Gatos) e **Incompletos** (o que falta preencher). A aba abre na última seção usada. A ficha do pet abre como perfil e a do tutor com WhatsApp, Nova proposta e Editar dados no alto. |
 | **Agenda** | Calendário do mês com uma cor para cada serviço: **terracota = hospedagem**, **azul = visitas** (e pacotes), **verde = banho**. No celular, cada dia mostra o ícone e o número (🏠 2 = dois hospedados, 🚶 1 = uma visita). Toque no dia para ver quem é, com "chega", "vai embora", "1º dia" ou "último dia". O botão **Lista** mostra só os dias com serviço dos próximos 30 dias, um embaixo do outro. Dia com fundo rosado = mais hóspedes que a capacidade. |
 | **Financeiro** | Três botões no alto: **A receber** (quem deve, separado em Vencido, Vence nesta semana e Depois), **Recebido** (o que entrou no mês) e **Resumo** (como foi o mês). Detalhes em [Financeiro](#financeiro). |
 | **Configurações** | Chave Pix, contato que sai no PDF, capacidade de hospedagem, dias para lembrar propostas, acessos e senha. |
 | **Como usar** | Este manual. |
 
-No celular, a barra de baixo tem Hoje, Propostas, Respostas, Agenda e Financeiro. Pets, Tutores, Completar cadastros, Configurações e Como usar ficam no botão **Mais**.
+No celular, a barra de baixo tem **Hoje, Propostas, Agenda, Clientes e Financeiro**. Configurações e Como usar ficam no botão **Mais** (que também tem o Sair). O número na aba Propostas é quantos orçamentos pedem cobrança agora.
 
 Para quem não é administrador, o menu mostra só o que aquele nível pode usar.
 
@@ -140,7 +138,7 @@ Na lista de propostas, na agenda e nos totais conta a opção recomendada (ou a 
 Há dois caminhos:
 
 1. **Ficha do tutor → Histórico de orçamentos.** Lista todos os orçamentos dele, do mais novo para o mais antigo: serviço, pets, data em que foi feito, período, valor (com o valor de tabela riscado quando houve desconto) e situação. No topo ficam os totais: orçamentos, aceitos, taxa de aceite e quanto já contratou.
-2. **Propostas → Por cliente.** Uma linha por cliente, com quantos orçamentos recebeu, quantos aceitou e quanto já contratou. Toque para abrir a ficha.
+2. **Clientes → Tutores.** Cada tutor mostra o último serviço e quanto já contratou; use **Ordenar → Quem mais contratou** ou **Mais orçamentos**. Toque para abrir a ficha.
 
 ## Orçamentos importados
 
@@ -180,7 +178,7 @@ Na ficha do pet (painel) há o campo **Aniversário**: dia, mês e, se souber, o
 
 ## Completar cadastros
 
-Junta numa tela só tudo o que está faltando, principalmente nos orçamentos importados. Abra pelo aviso **Completar cadastros** no Hoje ou em **Mais → Completar cadastros** (só Administrador e Gestora).
+Junta numa tela só tudo o que está faltando, principalmente nos orçamentos importados. Abra pelo aviso **Completar cadastros** no Hoje ou em **Clientes › Incompletos** (só Administrador e Gestora).
 
 | Parte | O que fazer ali mesmo |
 |---|---|
@@ -195,7 +193,7 @@ Cada item some da lista assim que é salvo. O aviso no Hoje mostra quantas infor
 
 ## Depois que o cliente responde
 
-Dá para fazer tudo direto da lista, sem abrir o orçamento: em **Propostas** toque em **Respondeu?**; em **Respostas** use os botões embaixo de cada um.
+Dá para fazer tudo direto da lista, sem abrir o orçamento: em **Propostas** toque em **Respondeu?**; em **Propostas › Cobrar** use os botões embaixo de cada um.
 
 - **✅ Aceitou:** pede uma confirmação e lança o sinal e o saldo no Financeiro. Se o orçamento tiver duas opções, pergunta qual foi aceita.
 - **✖ Recusou:** muda na hora. Se tocou errado, toque em **Desfazer** no aviso.
@@ -208,11 +206,11 @@ Dentro do orçamento também funciona:
 - **Recusou:** menu ••• → **Cliente recusou**. Entra na taxa de aceite.
 - **Desistiu depois de aceitar:** menu ••• → **Cancelar serviço**.
 
-## Respostas (cobrar e reconfirmar)
+## Cobrar e reconfirmar
 
-A aba **Respostas** junta os orçamentos enviados que ainda não tiveram resposta e quem recusou mas o serviço está chegando. No alto há **quatro botões** (**Cobrar**, **Reconfirmar**, **Aguardando** e **Paradas**), cada um com a quantidade. Toque num botão para ver só aquele grupo, sem lista longa. A tela abre em **Cobrar** quando há alguém para cobrar; senão, em **Reconfirmar**. Ela lembra a última escolha.
+Em **Propostas › Cobrar** ficam os orçamentos enviados que ainda não tiveram resposta, em três botões: **Cobrar agora**, **Aguardando** (enviadas há pouco e adiadas) e **Paradas** (sem resposta há muito tempo). Em **Propostas › Reconfirmar** fica quem recusou ou não respondeu mas o serviço está chegando.
 
-No botão **Reconfirmar** há um filtro de prazo: **Hoje**, **Até 3 dias** (padrão) e **Até 7 dias**, para chamar só quem está mais perto da data.
+Em **Reconfirmar** há um filtro de prazo: **Hoje**, **Até 3 dias** (padrão) e **Até 7 dias**, para chamar só quem está mais perto da data.
 
 | Grupo | O que entra |
 |---|---|
@@ -261,7 +259,7 @@ Ao lado de **Filtros** fica o **Ordenar**: toque e escolha a ordem da lista. Cad
 | Tela | Ordens |
 |---|---|
 | Propostas | Adicionadas recentemente, Serviço mais próximo, Maior valor, Menor valor, Tutor de A a Z, Situação (aguardando primeiro), Mais antigas |
-| Respostas | Serviço mais próximo (padrão), Enviada há mais tempo, Enviada mais recente, Maior valor, Tutor de A a Z |
+| Propostas › Cobrar e Reconfirmar | Serviço mais próximo (padrão), Enviada há mais tempo, Enviada mais recente, Maior valor, Tutor de A a Z |
 | Financeiro (A receber) | Vence primeiro, Maior valor, Serviço mais próximo, Tutor de A a Z |
 | Pets | Nome de A a Z, Adicionados recentemente, Próximo serviço, Tutor de A a Z |
 | Tutores | Nome de A a Z, Adicionados recentemente, Último serviço, Quem mais contratou, Mais orçamentos |
@@ -281,7 +279,6 @@ As abas Propostas, Pets, Tutores e Agenda têm o botão **⚙️ Filtros**. O Fi
 | Tutores | Cidade · bairro · situação (já fechou, tem orçamento sem resposta, nunca fechou) · data do último orçamento · com ou sem WhatsApp |
 | Agenda | Tipo de serviço · espécie · nome do tutor ou do pet. O aviso de capacidade continua contando todos os hóspedes. |
 
-Na visão **Por cliente** (em Propostas) os filtros não se aplicam.
 
 ## Diário do pet
 
@@ -394,7 +391,8 @@ O painel segue a **tabela v2.3**. A nota completa está no Obsidian ("Pet Lar - 
 |---|---|
 | **Proposta** | O documento que você monta e manda (PDF/imagem). Para o cliente, na área do tutor, aparece como **orçamento** |
 | **Tutor / cliente** | A pessoa dona do pet. Tutor é o cadastro; cliente é quem recebe a proposta |
-| **Respostas** | Aba para cobrar quem não respondeu e reconfirmar quem recusou |
+| **Cobrar / Reconfirmar** | Seções da aba Propostas: cobrar quem não respondeu e reconfirmar quem recusou |
+| **Clientes** | Aba com Tutores, Pets e Incompletos |
 | **Configurações** | Pix, contato, prazos e acessos (nos dois menus) |
 | **Como usar** | Este manual (nos dois menus) |
 
@@ -420,6 +418,7 @@ O painel segue a **tabela v2.3**. A nota completa está no Obsidian ("Pet Lar - 
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.16 | 01/12/2026 | **Menos abas**: Hoje, Propostas, Agenda, Clientes e Financeiro. Respostas virou as seções **Cobrar** e **Reconfirmar** dentro de Propostas; Tutores, Pets e Completar cadastros viraram **Clientes** (Tutores · Pets · Incompletos). "Por cliente" saiu de Propostas (o histórico fica na ficha do tutor) |
 | 2.15 | 30/11/2026 | **Cópia do banco** pelo próprio painel (Configurações › Cópia do banco, só administrador): baixa um arquivo com todos os dados; a tela Hoje lembra quando passar de 7 dias |
 | 2.14 | 30/11/2026 | **Ordenar** em todas as listas. Propostas abre em "Em aberto" com a quantidade em cada botão. Respostas pela data do serviço. Pets com Cães/Gatos e próximo serviço. Tutores com último serviço e total contratado. Completar cadastros por tipo e com "não sei". Proposta: passo 4 recolhível, total na barra do celular, nome do pet pode ficar para depois. Depois do aceite, mensagem de confirmação com o link da área do tutor. Configurações com atalhos |
 | 2.13 | 30/11/2026 | **Agenda** mais clara no celular: cor por serviço, ícone + número em cada dia e visão **Lista**. Pet da proposta é gravado mesmo sem nome. Configurações mostram os números padrão |

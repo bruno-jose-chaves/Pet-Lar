@@ -6,11 +6,12 @@ import * as F from "../filtros.js";
 
 export async function mount(root) {
   let q = "", items = [], mostrar = 30;
-  root.innerHTML = `<h1 class="pg">Tutores</h1>
+  root.innerHTML = `<h1 class="pg">Clientes</h1>${U.secoes(U.secCli(gestao()), "tutores")}
     <div class="toolbar"><div class="grow search"><input type="text" id="q" aria-label="Buscar tutor pelo nome" placeholder="Buscar tutor pelo nome" autocomplete="off"></div></div>
     <div id="fbar"></div>
     <div id="lista">${U.skeleton(5)}</div><div class="more" id="more"></div>
     ${gestao() ? `<a class="btn primary fab" href="#/tutor/novo">+ Novo tutor</a>` : ""}`;
+  if (gestao()) db.pendencias().then(x => U.contarSecao(root, "completar", db.totalPendencias(x))).catch(() => {});
   const G = gestao();
   const G0 = gestao();
   const aceitas = t => (t.propostas || []).filter(p => p.status === "aceita");

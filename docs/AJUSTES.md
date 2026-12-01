@@ -282,3 +282,9 @@ Origem: **Bruno** (pedido) ou **Claude** (observado durante o desenvolvimento, p
 - Hoje: lembrete "Fazer a cópia do banco" quando a última cópia neste aparelho tem 7 dias ou mais (ou nunca foi feita).
 - O backup automático pelo notebook (função `backup` + `configurar-backup.command`) continua disponível, mas depende de alguém criar o segredo `BACKUP_TOKEN` no painel do Supabase — o Claude não pode digitar segredos.
 - Conector Supabase do Claude: ainda só enxerga a organização "Acompanhamento de Metas"; o projeto `pet-lar` (organização "Pet Lar") responde "sem permissão".
+
+## v2.16 (01/12/2026) · menos abas (aprovado pelo Bruno)
+- Barra: **Hoje · Propostas · Agenda · Clientes · Financeiro** + Mais (Configurações, Como usar, Sair). Assistente: Hoje · Agenda · Clientes.
+- **Propostas** com seções (`U.secoes`, `A.SEC_PROP`): Em aberto (`#/propostas`), Cobrar (`#/cobrar`), Reconfirmar (`#/cobrar/reconfirmar`), Todas (`#/propostas/todas`, botões por situação, inclusive "Sem resposta"). Contagem em cada seção (`A.contarSecoesProp`). O número na aba Propostas = quantos cobrar agora. "Por cliente" removido (histórico na ficha do tutor; ordenar Tutores por quem mais contratou).
+- **Clientes** com seções (`U.secCli`): Tutores (`#/tutores`), Pets (`#/pets`), Incompletos (`#/completar`, só gestão, com contagem). `#/clientes` abre a última seção usada.
+- Teste do portal: horários do diário de exemplo ficaram a minutos do teste (falhava logo depois da meia-noite).

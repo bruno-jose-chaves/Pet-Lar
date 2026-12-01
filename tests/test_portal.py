@@ -43,7 +43,7 @@ BASE = {
     {"id": "q0", "numero": "PL-2026-000", "status": "aceita", "servico": "banho", "data_inicio": D(-20), "data_fim": D(-20), "valor_total": 120, "valor_cheio": 120, "resumo": "", "validade_ate": None, "pets": ["p1"], "opcoes": None, "pagamentos": [], "avaliacao": None},
   ],
   "diario": [{"id": f"d{i}", "pet_id": "p1", "proposta_id": "q1", "tipo": t, "nota": n, "foto": f, "criado_em": TS(h)} for i, (t, h, n, f) in enumerate([
-    ("comeu", -0.5, None, None), ("passeio", -0.4, "Passeio de 30 min na praia", None), ("foto", -0.3, "Olha ele no sofá", img), ("dormiu", -30, None, None), ("foto", -29, None, img), ("video", -28, "Correndo no quintal", "data:video/mp4;base64,AAAA")])],
+    ("comeu", -0.05, None, None), ("passeio", -0.04, "Passeio de 30 min na praia", None), ("foto", -0.03, "Olha ele no sofá", img), ("dormiu", -30, None, None), ("foto", -29, None, img), ("video", -28, "Correndo no quintal", "data:video/mp4;base64,AAAA")])],
 }
 
 def criar_estado():

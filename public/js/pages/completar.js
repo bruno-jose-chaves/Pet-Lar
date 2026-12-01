@@ -16,7 +16,8 @@ const SEC = [
 ];
 
 export async function mount(root) {
-  root.innerHTML = `<h1 class="pg">Completar cadastros</h1><div class="sk" style="height:120px"></div>`;
+  const topo = `<h1 class="pg">Clientes</h1>${U.secoes(U.secCli(true), "completar")}`;
+  root.innerHTML = `${topo}<div class="sk" style="height:120px"></div>`;
   const x = await db.pendencias();
   let total = db.totalPendencias(x);
   const nomeTutor = p => p.tutores?.nome ? ` <span class="muted">· ${U.esc(p.tutores.nome)}</span>` : "";
@@ -38,7 +39,7 @@ export async function mount(root) {
   const pintarCp = () => {
     total = db.totalPendencias(x);
     const ign = Object.values(db.ignorados()).reduce((a, l) => a + l.length, 0);
-    root.innerHTML = `<h1 class="pg">Completar cadastros</h1>
+    root.innerHTML = `${topo}
     <p class="muted" style="margin-top:-4px">${total ? `Faltam <b>${total}</b> informações. Preencha aqui mesmo: some da lista assim que salva.` : "Tudo completo."}</p>
     ${total ? `<div class="chips cp-abas" role="tablist">${SEC.filter(([k]) => x[k].length).map(([k]) => `<button class="chip ${k === aba ? "on" : ""}" role="tab" aria-selected="${k === aba}" data-cpaba="${k}">${CURTO[k]} <b>${x[k].length}</b></button>`).join("")}</div>` : ""}
     ${SEC.filter(([k]) => k === aba && x[k].length).map(([k, t, d]) => `<h2 class="sec">${t} <span class="count">${x[k].length}</span></h2>${d ? `<p class="muted" style="margin:-6px 0 8px">${d}</p>` : ""}
@@ -46,6 +47,7 @@ export async function mount(root) {
     ${total ? "" : `<div class="empty">${ic("check")} Nenhum cadastro incompleto.</div>`}
     ${ign ? `<p class="muted" style="margin-top:16px">${U.plural(ign, "item marcado", "itens marcados")} como “não sei”. <button class="btn soft small" id="cpVolta">Mostrar de novo</button></p>` : ""}
     <input type="file" id="cpFile" accept="image/*" hidden>`;
+    U.contarSecao(root, "completar", total);
   };
   pintarCp();
   root.addEventListener("click", e => {

@@ -58,7 +58,7 @@ for i, (tipo, h, nota, fp) in enumerate([("chegou", -26, None, None), ("comeu", 
 
 INIT = "window.__FAKE_DB = " + json.dumps(db) + "; window.__FAKE_STORE = " + json.dumps(store) + ";"
 
-TELAS = [("hoje", "#/hoje"), ("propostas", "#/propostas"), ("propostas-cliente", "#/propostas", "#fil [data-v=cliente]"), ("cobrar", "#/cobrar"),
+TELAS = [("hoje", "#/hoje"), ("propostas", "#/propostas"), ("propostas-todas", "#/propostas/todas"), ("reconfirmar", "#/cobrar/reconfirmar"), ("cobrar", "#/cobrar"),
          ("pets", "#/pets"), ("pet", "#/pet/p1"), ("tutores", "#/tutores"), ("tutor", "#/tutor/t1"), ("agenda", "#/agenda"),
          ("financeiro", "#/financeiro"), ("config", "#/config"), ("ajuda", "#/ajuda"), ("diario", "#/diario/q1"), ("servico", "#/proposta/q2"),
          ("proposta", "#/proposta/q3"), ("proposta-nova", "#/proposta/nova")]

@@ -6,13 +6,14 @@ import * as F from "../filtros.js";
 
 export async function mount(root) {
   let aba = sessionStorage.getItem("petlar_aba_pets") || "ativos", q = "", items = [], mostrar = 30, esp = sessionStorage.getItem("petlar_pets_esp") || "";
-  root.innerHTML = `<h1 class="pg">Pets</h1>
+  root.innerHTML = `<h1 class="pg">Clientes</h1>${U.secoes(U.secCli(gestao()), "pets")}
     <div class="chips" id="abas"><button class="chip" data-v="ativos">Com a Lari agora</button><button class="chip" data-v="proximos">Próximos</button><button class="chip" data-v="todos">Todos</button></div>
     <div id="fbar"></div>
     <div class="toolbar hide" id="tb"><div class="grow search"><input type="text" id="q" aria-label="Buscar pet pelo nome" placeholder="Buscar pet pelo nome" autocomplete="off"></div></div>
     <div class="chips hide" id="esp" aria-label="Espécie"><button class="chip" data-e="">Cães e gatos</button><button class="chip" data-e="cao">${"Cães"}</button><button class="chip" data-e="gato">Gatos</button></div>
     <div id="lista">${U.skeleton(4)}</div><div class="more" id="more"></div>
     ${gestao() ? `<a class="btn primary fab" href="#/pet/novo">+ Novo pet</a>` : ""}`;
+  if (gestao()) db.pendencias().then(x => U.contarSecao(root, "completar", db.totalPendencias(x))).catch(() => {});
   const hojeS = U.today();
   const proxServ = p => (p.proposta_pets || []).map(x => x.propostas).filter(x => x && x.status === "aceita" && (x.data_fim || x.data_inicio || "") >= hojeS).sort((a, b) => String(a.data_inicio).localeCompare(String(b.data_inicio)))[0] || null;
   const filtros = F.criar(U.$("#fbar", root), { chave: "pets", aoMudar: () => load(), ordens: [

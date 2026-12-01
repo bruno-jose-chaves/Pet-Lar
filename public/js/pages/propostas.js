@@ -5,7 +5,9 @@ import * as A from "../acoes.js";
 import * as F from "../filtros.js";
 import { ic } from "../icones.js";
 
-const FILTROS = [["aberto", "Em aberto"], ["", "Todas"], ["rascunho", "Rascunho"], ["enviada", "Enviadas"], ["aceita", "Aceitas"], ["recusada", "Recusadas"], ["cliente", "Por cliente"]];
+// v2.16: "Em aberto" e "Todas" são seções da aba (com Cobrar e Reconfirmar); em Todas, os botões filtram por situação.
+// "Por cliente" saiu: o histórico de cada cliente fica na ficha do tutor (Clientes).
+const FILTROS = [["", "Todas"], ["rascunho", "Rascunho"], ["enviada", "Enviadas"], ["aceita", "Aceitas"], ["recusada", "Recusadas"], ["expirada", "Sem resposta"]];
 const ST_ORD = { rascunho: 0, enviada: 1, aceita: 2, recusada: 3, expirada: 4 };
 const ORDENS = [
   { k: "recentes", t: "Adicionadas recentemente" },
@@ -16,13 +18,15 @@ const ORDENS = [
   { k: "antigas", t: "Mais antigas primeiro" },
 ];
 
-export async function mount(root) {
+export async function mount(root, ctx = {}) {
   const equipe = await db.nomesEquipe().catch(() => ({}));
-  let st = sessionStorage.getItem("petlar_filtro_prop") ?? "aberto", q = "", page = 0, total = 0, items = [];
-  root.innerHTML = `<h1 class="pg">Propostas</h1>
+  const secao = ctx.params?.[0] === "todas" ? "todas" : "aberto";
+  let st = secao === "aberto" ? "aberto" : (sessionStorage.getItem("petlar_filtro_todas") || ""), q = "", page = 0, total = 0, items = [];
+  if (!FILTROS.some(([k]) => k === st) && secao === "todas") st = "";
+  root.innerHTML = `<h1 class="pg">Propostas</h1>${U.secoes(A.SEC_PROP, secao)}
     <div class="toolbar"><div class="grow search"><input type="text" id="q" aria-label="Buscar por tutor ou número" placeholder="Buscar por tutor ou número" autocomplete="off"></div><button class="btn soft small" id="bSel">Selecionar</button></div>
     <div id="fbar"></div>
-    <div class="chips" id="fil">${FILTROS.map(([k, t]) => `<button class="chip" data-v="${k}">${t}</button>`).join("")}</div>
+    <div class="chips ${secao === "aberto" ? "hide" : ""}" id="fil">${FILTROS.map(([k, t]) => `<button class="chip" data-v="${k}">${t}</button>`).join("")}</div>
     <div id="funil" class="muted" style="margin:-4px 0 10px"></div>
     <div id="rascB"></div>
     <div id="lista">${U.skeleton(5)}</div><div class="more" id="more"></div>
@@ -30,6 +34,7 @@ export async function mount(root) {
     <div class="lote hide" id="lote"><span id="loteN">0 selecionadas</span>
       <button class="btn small primary" data-lote="aceita">${ic("check")} Aceitaram</button><button class="btn small soft" data-lote="recusada">${ic("x")} Recusaram</button>
       <button class="btn small soft" data-lote="expirada">${ic("relogio")} Sem resposta</button><button class="btn small soft" data-lote="sair">Cancelar</button></div>`;
+  A.contarSecoesProp(root);
   let modoSel = false; const sel = new Set();
   const filtros = F.criar(U.$("#fbar", root), { chave: "propostas", ordens: ORDENS, aoMudar: () => { load(); funil(); }, campos: [
     { k: "criado", rotulo: "Feita em", tipo: "periodo", presets: ["hoje", "ult7", "mes", "mesPassado", "ult30", "ano"], dica: "Data em que o orçamento foi criado" },
@@ -93,7 +98,7 @@ export async function mount(root) {
     U.$$("#fil .chip", root).forEach(c => { const k = c.dataset.v; const t = FILTROS.find(x => x[0] === k)[1]; c.innerHTML = k in n ? `${t} <b>${n[k]}</b>` : t; });
     U.$("#funil", root).innerHTML = resp ? `${filtros.ativos() ? "Com os filtros, " : ""}${Math.round(a / resp * 100)}% das respondidas foram aceitas.` : "";
   }
-  U.$("#fil", root).addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; st = c.dataset.v; sessionStorage.setItem("petlar_filtro_prop", st); syncChips(); load(); funil(); });
+  U.$("#fil", root).addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; st = c.dataset.v; sessionStorage.setItem("petlar_filtro_todas", st); syncChips(); load(); funil(); });
   U.$("#lista", root).addEventListener("click", e => { const a = e.target.closest("[data-busca]"); if (!a) return; e.preventDefault(); st = ""; sessionStorage.setItem("petlar_filtro_prop", st); syncChips(); q = a.dataset.busca; U.$("#q", root).value = q; load(); });
   // ações rápidas em cada linha
   A.ligar(U.$("#lista", root), id => items.find(x => x.id === id), () => { pintar(); funil(); });

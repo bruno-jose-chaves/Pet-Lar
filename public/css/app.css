@@ -417,7 +417,7 @@ button.x{min-height:var(--h-m);padding:8px 10px;font-size:var(--fs-2)}
   .manual td:first-child{font-weight:700}
 }
 /* Respostas: quatro botões de seção numa linha (nome em cima, contagem embaixo) */
-.resp-abas{display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.resp-abas{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
 .resp-abas .chip{display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px;font-size:var(--fs-2);line-height:1.2;white-space:nowrap;min-width:0}
 .resp-abas .chip b{font-size:var(--fs-4);margin:0}
 #jan{flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:4px;scrollbar-width:none}
@@ -570,3 +570,13 @@ h2.sec.alerta{color:var(--erro)}
 .cf-atalhos{margin:-4px 0 12px}.cf-atalhos .chip{text-decoration:none;color:var(--char)} [id^=cf]{scroll-margin-top:70px}
 @media (max-width:900px){ #fil{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px} #fil::-webkit-scrollbar{display:none} #fil .chip{flex:0 0 auto} }
 .copia-card{background:var(--sage-t);border-color:var(--sage-c)}
+
+/* v2.16 · seções dentro das abas (Propostas, Clientes) */
+.secoes{display:flex;gap:4px;margin:0 0 14px;border-bottom:1.5px solid var(--line);overflow-x:auto;scrollbar-width:none}
+.secoes::-webkit-scrollbar{display:none}
+.sec-b{flex:0 0 auto;display:inline-flex;align-items:center;gap:6px;padding:10px 12px;min-height:var(--h-m);text-decoration:none;color:var(--muted);font-weight:700;font-size:var(--fs-3);border-bottom:3px solid transparent;margin-bottom:-1.5px}
+.sec-b.on{color:var(--char);border-bottom-color:var(--terra)}
+.sec-b:focus-visible{outline:2px solid var(--terra);outline-offset:-2px;border-radius:6px}
+.sec-n{font-size:var(--fs-1);background:var(--sand);color:var(--char);border-radius:var(--r-pill);padding:1px 7px;font-weight:900}
+.sec-b.on .sec-n{background:var(--terra);color:#fff}
+@media (max-width:480px){ .secoes{gap:0;justify-content:space-between} .sec-b{padding:10px 6px;font-size:var(--fs-2);gap:4px} .sec-n{padding:1px 5px} }
