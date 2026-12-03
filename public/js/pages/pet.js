@@ -20,7 +20,7 @@ export async function mount(root, { params }) {
   const hoje = U.today();
   const prox = props.filter(p => p.status === "aceita" && (p.data_fim || p.data_inicio || "") >= hoje).sort((a, b) => String(a.data_inicio).localeCompare(String(b.data_inicio)))[0];
   const cuidado = (t, v, forte) => v ? `<div class="pf-c ${forte ? "forte" : ""}"><span>${t}</span><p>${U.esc(v)}</p></div>` : "";
-  const resumoPet = [pet.especie === "gato" ? "Gato" : "Cão " + (U.PORTE_TXT[pet.porte] || "").toLowerCase(), pet.raca, pet.idade, pet.aniversario ? "aniversário " + U.anivTexto(pet.aniversario) : ""].filter(Boolean).join(" · ");
+  const resumoPet = [U.descPet(pet), pet.idade, pet.aniversario ? "aniversário " + U.anivTexto(pet.aniversario) : ""].filter(Boolean).join(" · ");
   const perfilHtml = id ? `<section class="pf">
       <div class="pf-top"><div class="pf-foto">${fotoUrl ? `<img src="${fotoUrl}" alt="Foto de ${U.esc(pet.nome || "pet")}">` : U.PAW}</div>
         <div class="pf-id"><p>${U.esc(resumoPet)}</p>
@@ -45,8 +45,8 @@ export async function mount(root, { params }) {
           </div>
         </div>
         ${f("nome", "Nome", "text", "Ex.: Bento")}
-        <div class="chips"><button type="button" class="chip" data-esp="cao">${ic("cao")} Cão</button><button type="button" class="chip" data-esp="gato">${ic("gato")} Gato</button></div>
-        <div class="row">${f("raca", "Raça", "text", "Ex.: SRD")}${f("idade", "Idade", "text", "Ex.: 4 anos")}</div>
+        <div class="chips"><button type="button" class="chip" data-esp="cao">${ic("cao")} Cão</button><button type="button" class="chip" data-esp="gato">${ic("gato")} Gato</button><button type="button" class="chip" data-esp="outro">${ic("exotico")} Exótico</button></div>
+        <div class="row"><label class="f" id="lblRaca">${pet.especie === "outro" ? "Qual bicho? " : "Raça "}<input type="text" name="raca" value="${U.esc(pet.raca || "")}" placeholder="Ex.: SRD · ou calopsita, peixe, hamster"></label>${f("idade", "Idade", "text", "Ex.: 4 anos")}</div>
         <label class="f">Aniversário <span class="muted" style="font-weight:400">(se souber)</span>${U.anivCampos(pet.aniversario)}</label>
         <label class="f" id="wPorte">Porte<select name="porte">${Object.entries({ P: "Pequeno (até 10 kg)", M: "Médio (10–25 kg)", G: "Grande (25–40 kg)", GG: "Gigante (40 kg+)" }).map(([k, v]) => `<option value="${k}" ${pet.porte === k ? "selected" : ""}>${v}</option>`).join("")}</select></label>
         <label class="check" id="wPasseia"><input type="checkbox" name="passeia" ${pet.passeia ? "checked" : ""}> Vai passear nas visitas</label>
@@ -74,7 +74,7 @@ export async function mount(root, { params }) {
   U.$("#bEditar", root)?.addEventListener("click", () => { form.classList.remove("hide"); U.$("#bEditar", root).closest(".row-actions").classList.add("hide"); form.scrollIntoView({ behavior: U.suave(), block: "start" }); form.querySelector("input[name=nome]")?.focus({ preventScroll: true }); });
   U.$("#bProp2", root)?.addEventListener("click", () => { if (tutor) sessionStorage.setItem("petlar_nova_tutor", tutor.id); });
   let esp = pet.especie;
-  const syncEsp = () => { U.$$("[data-esp]", root).forEach(c => c.classList.toggle("on", c.dataset.esp === esp)); U.$("#wPorte", root).classList.toggle("hide", esp === "gato"); U.$("#wPasseia", root).classList.toggle("hide", esp === "gato"); };
+  const syncEsp = () => { U.$$("[data-esp]", root).forEach(c => c.classList.toggle("on", c.dataset.esp === esp)); U.$("#wPorte", root).classList.toggle("hide", esp !== "cao"); U.$("#wPasseia", root).classList.toggle("hide", esp !== "cao"); const lr = U.$("#lblRaca", root); if (lr) lr.firstChild.textContent = esp === "outro" ? "Qual bicho? " : "Raça "; };
   syncEsp();
   U.$$("[data-esp]", root).forEach(c => c.addEventListener("click", () => { esp = c.dataset.esp; syncEsp(); }));
 
@@ -97,7 +97,7 @@ export async function mount(root, { params }) {
   form.addEventListener("submit", async e => {
     e.preventDefault(); const fd = new FormData(form); const b = form.querySelector("[type=submit]"); b.disabled = true;
     const v = { nome: fd.get("nome").trim() || null, especie: esp, raca: fd.get("raca") || null, idade: fd.get("idade") || null, porte: fd.get("porte") || "P",
-      passeia: !!fd.get("passeia"), alimentacao: fd.get("alimentacao") || null, medicacao: fd.get("medicacao") || null, comportamento: fd.get("comportamento") || null,
+      passeia: esp === "cao" && !!fd.get("passeia"), alimentacao: fd.get("alimentacao") || null, medicacao: fd.get("medicacao") || null, comportamento: fd.get("comportamento") || null,
       limitacoes: fd.get("limitacoes") || null, veterinario: fd.get("veterinario") || null, observacoes: fd.get("observacoes") || null,
       reativo: !!fd.get("reativo"), ativo: !!fd.get("ativo"), tutor_id: tutor ? tutor.id : null, aniversario: U.anivDoForm(fd) };
     try { const r = await db.savePet(id ? { id, ...v } : v); U.toast("Pet salvo"); if (!id) location.hash = "#/pet/" + r.id; else { pet = { ...pet, ...r }; U.$("h1.pg", root).textContent = r.nome || "Pet sem nome"; } }

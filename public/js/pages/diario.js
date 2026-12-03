@@ -36,7 +36,7 @@ export function agrupar(regs, petsById) {
   }
   return out;
 }
-const nomePet = p => p?.nome || (p?.especie === "gato" ? "o gatinho" : "o pet");
+const nomePet = p => p?.nome || (p?.especie === "gato" ? "o gatinho" : p?.especie === "outro" && p?.raca ? "o " + p.raca.toLowerCase() : "o pet");
 const juntar = arr => arr.length <= 1 ? (arr[0] || "") : arr.slice(0, -1).join(", ") + " e " + arr[arr.length - 1];
 
 export function relatorio(serv, pets, grupos, dia) {
@@ -69,7 +69,7 @@ export async function mount(root, { params }) {
       <div class="muted">${U.svcPill(serv.servico)} ${U.esc(U.periodo(serv.data_inicio, serv.data_fim))}${serv.tutor_nome ? " · " + U.esc(serv.tutor_nome) : ""}</div></div></div>
     <div class="cal-head" style="margin:12px 0 6px"><button class="btn soft small" id="dPrev" aria-label="Dia anterior">‹</button><b id="dNome"></b><button class="btn soft small" id="dNext" aria-label="Próximo dia">›</button></div>
     ${pets.length > 1 ? `<div class="chips" id="dPets"><span class="muted" style="align-self:center">Registrar para:</span>${pets.map(p => `<button class="chip on" data-pet="${p.id}">${U.esc(p.nome || "pet")}</button>`).join("")}</div>` : ""}
-    <div class="dbtns" id="dBtns">${BOTOES.map(t => `<button class="dbtn" data-t="${t}"><span>${TIPOS[t][0]}</span>${t === "foto" ? (midiaNoPainel() ? "Foto ou vídeo" : "Fotos no WhatsApp") : TIPOS[t][1]}</button>`).join("")}</div>
+    <div class="dbtns" id="dBtns">${BOTOES.filter(t => t !== "passeio" || pets.some(p => p.especie === "cao")).filter(t => !["xixi", "coco"].includes(t) || pets.some(p => p.especie !== "outro")).map(t => `<button class="dbtn" data-t="${t}"><span>${TIPOS[t][0]}</span>${t === "foto" ? (midiaNoPainel() ? "Foto ou vídeo" : "Fotos no WhatsApp") : TIPOS[t][1]}</button>`).join("")}</div>
     <input type="file" accept="image/*,video/*" id="dFoto" class="hide">
     <h2 class="sec">Linha do tempo <span class="count" id="dCount"></span></h2>
     <div id="dLista">${U.skeleton(3)}</div>

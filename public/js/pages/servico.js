@@ -32,7 +32,7 @@ export async function mount(root, { params }) {
         <h2 class="sec" style="margin-top:0">Pets</h2>
         <div class="list">${pets.map(x => `<a class="item" href="#/pet/${x.id}"><div class="av">${x.foto_path && fotos[x.foto_path] ? `<img src="${fotos[x.foto_path]}" alt="" loading="lazy">` : U.PAW}</div>
           <div class="main"><div class="t">${U.esc(x.nome || "Sem nome")}${x.reativo ? ' <span class="pill recusada">reativo</span>' : ""}</div>
-          <div class="s" style="white-space:normal">${U.esc([x.especie === "gato" ? "Gato" : "Cão " + (U.PORTE_TXT[x.porte] || "").toLowerCase(), x.raca].filter(Boolean).join(" · "))}
+          <div class="s" style="white-space:normal">${U.esc(U.descPet(x))}
           ${x.alimentacao ? "<br><b>Alimentação:</b> " + U.esc(x.alimentacao) : ""}${x.medicacao ? "<br><b>Remédio:</b> " + U.esc(x.medicacao) : ""}${x.limitacoes ? "<br><b>Atenção:</b> " + U.esc(x.limitacoes) : ""}${x.comportamento ? "<br><b>Comportamento:</b> " + U.esc(x.comportamento) : ""}</div></div></a>`).join("") || `<div class="empty">Sem pets ligados.</div>`}</div>
       </div>
       <div class="panel">

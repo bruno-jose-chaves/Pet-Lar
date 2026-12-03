@@ -10,7 +10,7 @@ export async function mount(root) {
     <div class="chips" id="abas"><button class="chip" data-v="ativos">Com a Lari agora</button><button class="chip" data-v="proximos">Próximos</button><button class="chip" data-v="todos">Todos</button></div>
     <div id="fbar"></div>
     <div class="toolbar hide" id="tb"><div class="grow search"><input type="text" id="q" aria-label="Buscar pet pelo nome" placeholder="Buscar pet pelo nome" autocomplete="off"></div></div>
-    <div class="chips hide" id="esp" aria-label="Espécie"><button class="chip" data-e="">Cães e gatos</button><button class="chip" data-e="cao">${"Cães"}</button><button class="chip" data-e="gato">Gatos</button></div>
+    <div class="chips hide" id="esp" aria-label="Espécie"><button class="chip" data-e="">Todos</button><button class="chip" data-e="cao">${"Cães"}</button><button class="chip" data-e="gato">Gatos</button><button class="chip" data-e="outro">Exóticos</button></div>
     <div id="lista">${U.skeleton(4)}</div><div class="more" id="more"></div>
     ${gestao() ? `<a class="btn primary fab" href="#/pet/novo">+ Novo pet</a>` : ""}`;
   if (gestao()) db.pendencias().then(x => U.contarSecao(root, "completar", db.totalPendencias(x))).catch(() => {});
@@ -22,7 +22,7 @@ export async function mount(root) {
     { k: "servico", t: "Próximo serviço", v: p => proxServ(p)?.data_inicio || null },
     { k: "tutor", t: "Tutor de A a Z", v: p => p.tutores?.nome || p.tutor_nome || null },
   ], campos: [
-    { k: "especie", rotulo: "Espécie", tipo: "opcoes", opcoes: [["cao", "Cão"], ["gato", "Gato"]] },
+    { k: "especie", rotulo: "Espécie", tipo: "opcoes", opcoes: [["cao", "Cão"], ["gato", "Gato"], ["outro", "Exótico"]] },
     { k: "porte", rotulo: "Porte", tipo: "opcoes", opcoes: [["P", "Pequeno"], ["M", "Médio"], ["G", "Grande"], ["GG", "Gigante"]] },
     { k: "situacao", rotulo: "Situação", tipo: "opcoes", opcoes: [["ativo", "Ativos"], ["inativo", "Inativos"]] },
     { k: "foto", rotulo: "Foto", tipo: "opcoes", opcoes: [["com", "Com foto"], ["sem", "Sem foto"]] },
@@ -31,7 +31,7 @@ export async function mount(root) {
   ] });
   const passa = (p, tutorNome) => { const v = filtros.valores;
     if (v.especie?.length && !v.especie.includes(p.especie)) return false;
-    if (v.porte?.length && (p.especie === "gato" || !v.porte.includes(p.porte))) return false;
+    if (v.porte?.length && (p.especie !== "cao" || !v.porte.includes(p.porte))) return false;
     if (v.situacao?.length === 1 && (v.situacao[0] === "ativo") !== (p.ativo !== false)) return false;
     if (v.foto?.length === 1 && (v.foto[0] === "com") !== !!p.foto_path) return false;
     if (v.cuidados?.length && !v.cuidados.some(c => c === "reativo" ? p.reativo : !!(p[c] || "").trim())) return false;
@@ -42,7 +42,7 @@ export async function mount(root) {
 
   const petRow = (p, fotos, sub, extra = "") => `<a class="item" href="#/pet/${p.id}">
     <div class="av">${p.foto_path && fotos[p.foto_path] ? `<img src="${fotos[p.foto_path]}" alt="" loading="lazy">` : U.PAW}</div>
-    <div class="main"><div class="t">${U.esc(p.nome || (p.especie === "gato" ? "Gato sem nome" : "Cão sem nome"))}</div><div class="s">${sub}</div></div><div class="r">${extra}</div></a>`;
+    <div class="main"><div class="t">${U.esc(p.nome || U.semNomePet(p))}</div><div class="s">${sub}</div></div><div class="r">${extra}</div></a>`;
 
   async function loadServicos(tipo) {
     const hoje = U.today();
@@ -62,7 +62,7 @@ export async function mount(root) {
     const vis = items.slice(0, mostrar);
     const fotos = await db.fotoUrls(vis.map(p => p.foto_path)).catch(() => ({}));
     U.$("#lista", root).innerHTML = items.length ? `<p class="muted lista-n">${U.plural(items.length, "pet", "pets")}</p><div class="list">${vis.map(p => { const sv = proxServ(p);
-      return petRow(p, fotos, `${p.especie === "gato" ? "Gato" : "Cão " + (U.PORTE_TXT[p.porte] || "").toLowerCase()}${p.raca ? " · " + U.esc(p.raca) : ""}${p.tutores?.nome ? " · " + U.esc(p.tutores.nome) : ""}`,
+      return petRow(p, fotos, `${U.esc(U.descPet(p))}${p.tutores?.nome ? " · " + U.esc(p.tutores.nome) : ""}`,
         `${sv ? `<span class="pill ${sv.servico}" title="Próximo serviço">${sv.data_inicio <= hojeS ? "agora" : U.fmt(sv.data_inicio)}</span>` : ""}${p.ativo === false ? '<span class="pill">inativo</span>' : ""}`); }).join("")}</div>`
       : `<div class="empty">${q || filtros.ativos() || esp ? "Nenhum pet com essa busca ou filtro." : "Nenhum pet cadastrado ainda."}</div>`;
     U.$("#more", root).innerHTML = items.length > mostrar ? `<button class="btn soft" id="bMore">Carregar mais (${items.length - mostrar})</button>` : "";

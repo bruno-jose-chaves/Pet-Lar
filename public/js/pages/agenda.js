@@ -23,7 +23,7 @@ export async function mount(root) {
   let props = [], fotos = {};
   const filtros = F.criar(U.$("#fbar", root), { chave: "agenda", aoMudar: () => render(), campos: [
     { k: "servicos", rotulo: "Serviço", tipo: "opcoes", opcoes: Object.entries(U.SERVICOS) },
-    { k: "especie", rotulo: "Espécie", tipo: "opcoes", opcoes: [["cao", "Cão"], ["gato", "Gato"]] },
+    { k: "especie", rotulo: "Espécie", tipo: "opcoes", opcoes: [["cao", "Cão"], ["gato", "Gato"], ["outro", "Exótico"]] },
     { k: "tutor", rotulo: "Tutor ou pet", tipo: "texto", dica: "Parte do nome" },
   ] });
   const passa = p => { const v = filtros.valores; const pets = (p.proposta_pets || []).map(x => x.pets).filter(Boolean);

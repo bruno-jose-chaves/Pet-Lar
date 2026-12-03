@@ -49,7 +49,7 @@ export async function mount(root, { params }) {
       </form>
       <div>${id ? `
         <h2 class="sec" style="margin-top:0">Pets <span class="count">${pets.length}</span></h2>
-        <div class="list">${pets.map(p => `<a class="item" href="#/pet/${p.id}"><div class="av">${p.foto_path && fotos[p.foto_path] ? `<img src="${fotos[p.foto_path]}" alt="" loading="lazy">` : U.PAW}</div><div class="main"><div class="t">${U.esc(p.nome || "Sem nome")}${p.ativo === false ? ' <span class="muted">(inativo)</span>' : ""}</div><div class="s">${p.especie === "gato" ? "Gato" : "Cão " + U.PORTE_TXT[p.porte].toLowerCase()}${p.raca ? " · " + U.esc(p.raca) : ""}</div></div><div class="r muted">editar ›</div></a>`).join("") || `<div class="empty">Nenhum pet ainda.</div>`}</div>
+        <div class="list">${pets.map(p => `<a class="item" href="#/pet/${p.id}"><div class="av">${p.foto_path && fotos[p.foto_path] ? `<img src="${fotos[p.foto_path]}" alt="" loading="lazy">` : U.PAW}</div><div class="main"><div class="t">${U.esc(p.nome || "Sem nome")}${p.ativo === false ? ' <span class="muted">(inativo)</span>' : ""}</div><div class="s">${U.esc(U.descPet(p))}</div></div><div class="r muted">editar ›</div></a>`).join("") || `<div class="empty">Nenhum pet ainda.</div>`}</div>
         ${g ? `<div class="row-actions" style="margin-top:8px"><button class="btn soft small" id="bNovoPet">+ Adicionar pet</button><button class="btn primary small" id="bNovaProp">+ Nova proposta</button></div>` : ""}
         ${g ? `<h2 class="sec">Área do tutor</h2><div class="panel portal-box" id="portalBox"><div class="sk" style="height:60px"></div></div>` : ""}
         <h2 class="sec">${g ? "Histórico de orçamentos" : "Serviços confirmados"} <span class="count">${props.length}</span></h2>

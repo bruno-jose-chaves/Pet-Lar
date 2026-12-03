@@ -27,6 +27,12 @@ export function relTime(ts) {
 export const SERVICOS = { visitas: "Visitas", pacote: "Pacote mensal", estendida: "Visita estendida", hosp: "Hospedagem", banho: "Banho em casa" };
 export const STATUS = { rascunho: "Rascunho", enviada: "Enviada", aceita: "Aceita", recusada: "Recusada", expirada: "Expirada", cancelada: "Cancelada" };
 export const PORTE_TXT = { P: "Pequeno", M: "Médio", G: "Grande", GG: "Gigante" };
+export const ESPECIE = { cao: "Cão", gato: "Gato", outro: "Exótico" };
+// "Cão médio" · "Gato" · "Calopsita" (exótico mostra o bicho, que fica no campo raça)
+export const tipoPet = p => p?.especie === "gato" ? "Gato" : p?.especie === "outro" ? (((p.raca || "").trim().replace(/^./, c => c.toUpperCase())) || "Exótico") : ("Cão " + (PORTE_TXT[p?.porte] || "").toLowerCase()).trim();
+export const iconePet = p => p?.especie === "gato" ? "gato" : p?.especie === "outro" ? "exotico" : "cao";
+export const descPet = p => [tipoPet(p), p?.especie === "outro" ? "" : p?.raca].filter(Boolean).join(" · ");
+export const semNomePet = p => p?.especie === "gato" ? "Gato sem nome" : p?.especie === "outro" ? "Exótico sem nome" : "Cão sem nome";
 export const pill = st => `<span class="pill ${st}">${STATUS[st] || st}</span>`;
 export const svcPill = sv => `<span class="pill ${sv}">${SERVICOS[sv] || sv}</span>`;
 

@@ -288,3 +288,11 @@ Origem: **Bruno** (pedido) ou **Claude** (observado durante o desenvolvimento, p
 - **Propostas** com seções (`U.secoes`, `A.SEC_PROP`): Em aberto (`#/propostas`), Cobrar (`#/cobrar`), Reconfirmar (`#/cobrar/reconfirmar`), Todas (`#/propostas/todas`, botões por situação, inclusive "Sem resposta"). Contagem em cada seção (`A.contarSecoesProp`). O número na aba Propostas = quantos cobrar agora. "Por cliente" removido (histórico na ficha do tutor; ordenar Tutores por quem mais contratou).
 - **Clientes** com seções (`U.secCli`): Tutores (`#/tutores`), Pets (`#/pets`), Incompletos (`#/completar`, só gestão, com contagem). `#/clientes` abre a última seção usada.
 - Teste do portal: horários do diário de exemplo ficaram a minutos do teste (falhava logo depois da meia-noite).
+
+## v2.17 (03/12/2026) · gato sem passeio e pets exóticos
+- **Gato sem passeio:** o texto de abertura da hospedagem e do pacote só fala de passeio quando há cão que passeia (`walkers()`); "sem passeio" no pet adicional só aparece para cão.
+- **Exótico:** nova espécie `outro` (o bicho fica em `raca`, rotulado "Qual bicho?"). Sem porte e sem passeio. Visitas: preço normal, 2º pet em diante +R$ 15. Hospedagem: linha de gato da tabela + aviso para conferir. Banho: fora (aviso; se só houver exótico, a proposta pede Visitas). Itens inclusos falam de limpeza de gaiola/aquário.
+- Ajudantes novos em `ui.js`: `ESPECIE`, `tipoPet`, `descPet`, `iconePet`, `semNomePet`; ícone `exotico`. Filtros de Pets e Agenda com Exótico.
+- Diário (painel) e área do tutor: botão/rotina de passeio só com cão; xixi e cocô somem para exótico.
+- **Banco:** migração `20261203120000_petlar_especie_exotico.sql` (libera `especie = 'outro'`). **Precisa ser aplicada** antes de salvar um exótico.
+

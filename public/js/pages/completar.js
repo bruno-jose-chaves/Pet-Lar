@@ -25,10 +25,10 @@ export async function mount(root) {
     semCliente: p => `<a class="item" href="#/proposta/${p.id}"><div class="main"><div class="t">${U.esc(p.numero || "Proposta")} · ${U.esc(U.SERVICOS[p.servico] || "")}</div><div class="s">${U.esc(p.tutor_nome || "sem nome")} · ${U.brl(p.valor_total)}</div></div><span class="btn soft small">Abrir</span></a>`,
     semWhats: t => `<form class="item cp-f" data-tutor="${t.id}"><div class="main"><div class="t"><a href="#/tutor/${t.id}">${U.esc(t.nome)}</a></div>
       <input name="whatsapp" inputmode="tel" placeholder="(47) 9 9999-9999" aria-label="WhatsApp de ${U.esc(t.nome)}"></div><button class="btn primary small">Salvar</button></form>`,
-    semNome: p => `<form class="item cp-f" data-pet="${p.id}" data-campo="nome"><div class="main"><div class="t">${p.especie === "gato" ? "Gato" : "Cão"}${p.raca ? " · " + U.esc(p.raca) : ""}${nomeTutor(p)}</div>
+    semNome: p => `<form class="item cp-f" data-pet="${p.id}" data-campo="nome"><div class="main"><div class="t">${U.esc(U.descPet(p))}${nomeTutor(p)}</div>
       <input name="nome" placeholder="Nome do pet" aria-label="Nome do pet"></div><button class="btn primary small">Salvar</button></form>`,
     semRaca: p => `<form class="item cp-f" data-pet="${p.id}" data-campo="raca"><div class="main"><div class="t"><a href="#/pet/${p.id}">${U.esc(p.nome)}</a>${nomeTutor(p)}</div>
-      <input name="raca" placeholder="${p.especie === "gato" ? "Ex.: SRD, Siamês" : "Ex.: SRD, Shih-tzu"}" aria-label="Raça de ${U.esc(p.nome)}"></div><button class="btn primary small">Salvar</button></form>`,
+      <input name="raca" placeholder="${p.especie === "gato" ? "Ex.: SRD, Siamês" : p.especie === "outro" ? "Ex.: calopsita, peixe, hamster" : "Ex.: SRD, Shih-tzu"}" aria-label="Raça de ${U.esc(p.nome)}"></div><button class="btn primary small">Salvar</button></form>`,
     semFoto: p => `<div class="item"><div class="av">${U.PAW}</div><div class="main"><div class="t"><a href="#/pet/${p.id}">${U.esc(p.nome || "Pet sem nome")}</a>${nomeTutor(p)}</div></div>
       <button class="btn soft small" data-foto="${p.id}">${ic("camera")} Pôr foto</button></div>`,
     semData: p => `<a class="item" href="#/proposta/${p.id}"><div class="main"><div class="t">${U.esc(p.tutor_nome || "")} · ${U.esc(U.SERVICOS[p.servico] || "")}</div><div class="s">${U.esc(p.numero || "")} · ${U.pill(p.status)}</div></div><span class="btn soft small">Pôr datas</span></a>`,

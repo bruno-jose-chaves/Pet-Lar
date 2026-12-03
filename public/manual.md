@@ -75,6 +75,8 @@ Toque em **+ Nova proposta** (na tela Hoje, em Propostas ou na ficha do tutor).
 
 1. **Cliente.** Comece a digitar o nome. Se o tutor já existe, ele aparece na lista: toque e os pets dele entram sozinhos. Se é novo, continue digitando. Ele é cadastrado ao salvar. Escolha a cidade do atendimento: fora de Balneário Camboriú entra o deslocamento.
 2. **Pets.** Nome, espécie, raça, idade, porte e foto. Toque em **+ pet** para incluir outro. Sem foto, a proposta usa uma patinha.
+   - **Espécie:** Cão, Gato ou **Exótico** (pássaro, peixe, hamster, coelho…). No exótico, o campo Raça vira **Qual bicho?** (ex.: calopsita) e não tem porte nem passeio.
+   - **Passeio** só aparece para cães que passeiam. Com gato ou exótico, a proposta não fala de passeio.
 3. **Serviço.** Visitas, pacote mensal, visita estendida (3h), hospedagem ou banho em casa. Preencha as datas. O valor é calculado na hora pela tabela. Para mandar duas alternativas, veja [Proposta com duas opções](#proposta-com-duas-opcoes).
 4. **Ajustes.** Desconto especial (%), adicionais (cuidado especial, pet reativo, outro) e **Valor final combinado**. Use este último quando fechar um valor diferente da tabela: a proposta mostra a diferença como "Condição especial combinada".
 5. **Recado.** Texto livre que aparece no PDF.
@@ -380,6 +382,7 @@ O painel segue a **tabela v2.3**. A nota completa está no Obsidian ("Pet Lar - 
 | Hospedagem | P, M e gato R$ 100 · G e GG R$ 120. Conta o dia de entrada e o de saída. 7–20 diárias −10% · 21+ −15% |
 | Pet adicional | Visita: +R$ 42 se passeia, +R$ 15 se não passeia. Hospedagem: 60% da diária |
 | Banho em casa | P R$ 90 · M R$ 120 · G R$ 160 · GG R$ 200 · gato R$ 100. Quinzenal −10% · semanal −15% · 2º pet −10% |
+| Exótico | Visitas: igual a qualquer pet (o 2º pet em diante +R$ 15, como pet que não passeia). Hospedagem: valor de gato, com aviso para conferir. Banho: não tem (só cães e gatos) |
 | Deslocamento | Itajaí e Camboriú R$ 30 por deslocamento. Outra cidade: valor digitado |
 | Feriados | +20% (24/12, 25/12, 31/12, 01/01 e Carnaval). Não aparece para o cliente |
 | Pagamento | 50% para confirmar, 50% no fim |
@@ -418,6 +421,7 @@ O painel segue a **tabela v2.3**. A nota completa está no Obsidian ("Pet Lar - 
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.17 | 03/12/2026 | **Gato não ganha passeio** no texto da proposta (hospedagem e pacote). Nova espécie **Exótico** (pássaro, peixe, hamster…) na proposta, na ficha do pet e nos filtros. Diário e área do tutor sem "passeio" para gato e exótico, e sem xixi/cocô para exótico |
 | 2.16 | 01/12/2026 | **Menos abas**: Hoje, Propostas, Agenda, Clientes e Financeiro. Respostas virou as seções **Cobrar** e **Reconfirmar** dentro de Propostas; Tutores, Pets e Completar cadastros viraram **Clientes** (Tutores · Pets · Incompletos). "Por cliente" saiu de Propostas (o histórico fica na ficha do tutor) |
 | 2.15 | 30/11/2026 | **Cópia do banco** pelo próprio painel (Configurações › Cópia do banco, só administrador): baixa um arquivo com todos os dados; a tela Hoje lembra quando passar de 7 dias |
 | 2.14 | 30/11/2026 | **Ordenar** em todas as listas. Propostas abre em "Em aberto" com a quantidade em cada botão. Respostas pela data do serviço. Pets com Cães/Gatos e próximo serviço. Tutores com último serviço e total contratado. Completar cadastros por tipo e com "não sei". Proposta: passo 4 recolhível, total na barra do celular, nome do pet pode ficar para depois. Depois do aceite, mensagem de confirmação com o link da área do tutor. Configurações com atalhos |

@@ -204,34 +204,36 @@ export async function mount(root, ctx) {
     if((m===12&&(day===24||day===25||day===31))||(m===1&&day===1)) return true;
     const e=easter(d.getFullYear()); const seg=addDays(e,-48), ter=addDays(e,-47);
     return [seg,ter].some(x=>x.getMonth()===d.getMonth()&&x.getDate()===day); }
-  const petKey = p => p.especie==="gato" ? "gato" : p.porte;
+  const petKey = p => p.especie==="cao" ? p.porte : "gato"; // exótico usa a linha de gato da tabela
+  const exo = p => p.especie==="outro";
+  const bicho = p => p.especie==="gato" ? "gato" : exo(p) ? ((p.raca||"").trim().toLowerCase() || "pet") : "cão";
   const PORTE_TXT={P:"pequeno",M:"médio",G:"grande",GG:"gigante"};
   function unnamedIdx(p){ const un=S.pets.filter(x=>!(x.nome||"").trim()&&x.especie===p.especie); return un.length>1? " "+(un.indexOf(p)+1):""; }
   // título do card do pet (PDF)
   function petTitle(p){ if((p.nome||"").trim()) return (p.nome||"").trim();
-    return (p.especie==="gato"?"Seu gatinho":"Seu cãozinho")+unnamedIdx(p); }
+    return (p.especie==="gato"?"Seu gatinho":exo(p)?"Seu "+bicho(p):"Seu cãozinho")+unnamedIdx(p); }
   // referência curta nas linhas de preço
   function petName(p){ if((p.nome||"").trim()) return (p.nome||"").trim();
-    const same=S.pets.filter(x=>!(x.nome||"").trim()&&x.especie===p.especie&&(p.especie==="gato"||x.porte===p.porte));
-    const base = p.especie==="gato" ? "gato" : "cão porte "+p.porte; return base+(same.length>1?" "+(same.indexOf(p)+1):""); }
+    const same=S.pets.filter(x=>!(x.nome||"").trim()&&x.especie===p.especie&&(p.especie!=="cao"||x.porte===p.porte));
+    const base = p.especie==="cao" ? "cão porte "+p.porte : bicho(p); return base+(same.length>1?" "+(same.indexOf(p)+1):""); }
   function namesList(arr){
     if(arr.every(p=>(p.nome||"").trim())){ const n=arr.map(p=>(p.nome||"").trim()); return n.length===1? n[0] : n.slice(0,-1).join(", ")+" e "+n[n.length-1]; }
-    if(arr.length===1) return arr[0].especie==="gato"?"seu gatinho":"seu cãozinho";
-    const g=arr.filter(p=>p.especie==="gato").length, c=arr.length-g;
-    if(!g) return `seus ${c} cãezinhos`; if(!c) return `seus ${g} gatinhos`; return `seus ${arr.length} pets`; }
-  function fileNames(arr){ return arr.every(p=>(p.nome||"").trim()) ? namesList(arr) : (arr.length>1? arr.length+" pets" : (arr[0].especie==="gato"?"gato":"cão")); }
+    if(arr.length===1) return arr[0].especie==="gato"?"seu gatinho":exo(arr[0])?"seu "+bicho(arr[0]):"seu cãozinho";
+    const g=arr.filter(p=>p.especie==="gato").length, c=arr.filter(p=>p.especie==="cao").length;
+    if(c===arr.length) return `seus ${c} cãezinhos`; if(g===arr.length) return `seus ${g} gatinhos`; return `seus ${arr.length} pets`; }
+  function fileNames(arr){ return arr.every(p=>(p.nome||"").trim()) ? namesList(arr) : (arr.length>1? arr.length+" pets" : bicho(arr[0])); }
 
   /* ================= PRICING ================= */
-  function walkers(){ return S.pets.filter(p=>p.especie!=="gato" && p.passeia); }
+  function walkers(){ return S.pets.filter(p=>p.especie==="cao" && p.passeia); }
   function visitUnit(base){ // base value for the 1st pet; returns {unit, extras:[{pet,val}]}
-    const pets=[...S.pets]; let first = pets.findIndex(p=>p.especie!=="gato"&&p.passeia); if(first<0) first=0;
+    const pets=[...S.pets]; let first = pets.findIndex(p=>p.especie==="cao"&&p.passeia); if(first<0) first=0;
     const extras=[]; pets.forEach((p,i)=>{ if(i===first) return;
-      const v = (p.especie!=="gato"&&p.passeia) ? base*T.extraPasseio : T.extraSemPasseio; extras.push({pet:p,val:v}); });
+      const v = (p.especie==="cao"&&p.passeia) ? base*T.extraPasseio : T.extraSemPasseio; extras.push({pet:p,val:v}); });
     return {unit: base + extras.reduce((a,e)=>a+e.val,0), extras, firstPet:pets[first]};
   }
   function pushExtras(R, extras, mult, suffix){
     if(!extras.length) return;
-    if(extras.length===1){ const e=extras[0]; R.lines.push({l:`${petName(e.pet)} (pet adicional${e.val===T.extraSemPasseio?", sem passeio":""})${suffix?" · + "+brl2(e.val)+suffix:""}`, v:e.val*mult}); return; }
+    if(extras.length===1){ const e=extras[0]; R.lines.push({l:`${petName(e.pet)} (pet adicional${e.val===T.extraSemPasseio&&e.pet.especie==="cao"?", sem passeio":""})${suffix?" · + "+brl2(e.val)+suffix:""}`, v:e.val*mult}); return; }
     const tot=extras.reduce((a,e)=>a+e.val,0);
     R.lines.push({l:`${extras.length} pets adicionais (${extras.map(petName).join(", ")})${suffix?" · + "+brl2(tot)+suffix:""}`, v:tot*mult});
   }
@@ -266,11 +268,12 @@ export async function mount(root, ctx) {
       if(mult2){ const dv=unit*mult2*T.segundaVisita; R.extraOff=dv; R.lines.push({l:`Desconto na 2ª visita do dia (${Math.round(T.segundaVisita*100)}%) · ${days} ${days>1?"visitas":"visita"}`, v:-dv, neg:true}); R.discountable-=dv; }
       R.discAuto=travelDisc(days); R.count=n; R.unitLabel="visita";
       R.when=[`<b>${fmtY(a)}</b> a <b>${fmtY(b)}</b>`, `${days} ${days>1?"dias":"dia"} · ${porDia} ${porDia>1?"visitas":"visita"} por dia · <b>${n} visitas</b>`];
-      if(S.v_combo){ let v=0; S.pets.forEach((p,i)=>{ v+= T.combo[petKey(p)]*(i>0?1-T.banho2pet:1); });
-        const np=S.pets.length; R.lines.push({l: np>1?`Banho no último dia · ${np} pets (2º em diante −10%)`:`Banho no último dia · ${petName(S.pets[0])}`, v}); R.fixed+=v;
+      const cb=S.pets.filter(p=>!exo(p)); if(S.v_combo && cb.length<S.pets.length) R.warnExoBanho=true;
+      if(S.v_combo && cb.length){ let v=0; cb.forEach((p,i)=>{ v+= T.combo[petKey(p)]*(i>0?1-T.banho2pet:1); });
+        const np=cb.length; R.lines.push({l: np>1?`Banho no último dia · ${np} pets (2º em diante −10%)`:`Banho no último dia · ${petName(cb[0])}`, v}); R.fixed+=v;
         R.when.push(`Banho em casa no último dia (<b>${fmt(b)}</b>)`); }
       if(fora){ R.deslocN=n; }
-      R.inc = incVisita().concat(S.v_combo?[["banho","Banho no último dia","Com tosa higiênica, sem sair de casa"]]:[]);
+      R.inc = incVisita().concat(S.v_combo&&cb.length?[["banho","Banho no último dia","Com tosa higiênica, sem sair de casa"]]:[]);
     }
     else if(S.servico==="pacote"){
       const nSem = S.p_plano==="outro" ? Math.min(14,Math.max(0,Math.round(Number(S.p_outro)||0))) : Number(S.p_plano)||3;
@@ -312,6 +315,7 @@ export async function mount(root, ctx) {
       R.discountable=daily*mult; R.discAuto=hospDisc(n); R.count=n; R.unitLabel="dia";
       R.when=[`Entrada <b>${fmtY(a)}</b> · Saída <b>${fmtY(b)}</b>`, `<b>${n} ${n>1?"diárias":"diária"}</b> em casa, com a gente`];
       if(fora && S.h_leva) R.deslocN=2;
+      if(S.pets.some(exo)) R.warnExoHosp=true;
       R.inc=incHosp();
     }
     else if(S.servico==="banho"){
@@ -319,11 +323,13 @@ export async function mount(root, ctx) {
       const f = P.n===1 && d && isFeriado(d); if(f) R.holidays=1; const m=f?1+T.feriado:1;
       const planName={avulso:"Banho em Casa",quinzenal:"Banho em Casa · Plano quinzenal",semanal:"Banho em Casa · Plano semanal"}[S.b_plano];
       R.title=planName;
-      let second=0;
-      S.pets.forEach((p,i)=>{ const v=T.banho[petKey(p)]*P.n*m;
+      let second=0; const bp=S.pets.filter(p=>!exo(p));
+      if(!bp.length){ R.ok=false; R.msg="Banho em casa é só para cães e gatos. Para exóticos, use Visitas."; return R; }
+      if(bp.length<S.pets.length) R.warnExoBanho=true;
+      bp.forEach((p,i)=>{ const v=T.banho[petKey(p)]*P.n*m;
         R.lines.push({l:`${P.n>1?P.n+" banhos":"Banho"} · ${petName(p)}${(p.nome||"").trim()?` (${p.especie==="gato"?"gato":"porte "+p.porte})`:""}`, v});
         if(i>0) second+=v; });
-      R.discountable=R.lines.reduce((a,x)=>a+x.v,0); R.discAuto=P.d; R.count=P.n*S.pets.length; R.unitLabel="banho";
+      R.discountable=R.lines.reduce((a,x)=>a+x.v,0); R.discAuto=P.d; R.count=P.n*bp.length; R.unitLabel="banho";
       R.second2=second;
       R.when=[ P.n===1? (d?`<b>${fmtY(d)}</b>`:"Data a combinar") : `<b>${P.n} banhos por mês</b>${d?" · começa em <b>"+fmtY(d)+"</b>":""}`, "Na casa do tutor, sem levar o pet a lugar nenhum"];
       if(S.b_plano==="semanal" && S.pets.some(p=>p.especie==="gato")) R.warnGato=true;
@@ -423,11 +429,11 @@ export async function mount(root, ctx) {
     shield:'<path d="M12 3l7 3v5c0 5-3.5 8-7 10-3.5-2-7-5-7-10V6z"/>',
     quiet:'<path d="M5 10v4h3l4 4V6L8 10zM16 9l5 6M21 9l-5 6"/>',
   };
-  function incVisita(){ const w=walkers().length>0; return [
+  function incVisita(){ const w=walkers().length>0, soExo=S.pets.every(exo); return [
     ...(w?[["walk","Passeio","Para gastar energia e voltar tranquilo"]]:[]),
-    ["heart","Brincadeira e carinho","Atenção de verdade, no ritmo do pet"],
+    soExo?["heart","Atenção e observação","A gente confere se ele está comendo e se está tudo bem"]:["heart","Brincadeira e carinho","Atenção de verdade, no ritmo do pet"],
     ["bowl","Alimentação e água fresca","No horário que ele já está acostumado"],
-    ["broom","Limpeza do ambiente","A casa fica do jeito que você deixou"],
+    (S.pets.some(exo)?["broom","Limpeza da gaiola, aquário ou caixinha","E a casa fica do jeito que você deixou"]:["broom","Limpeza do ambiente","A casa fica do jeito que você deixou"]),
     ["phone","Foto e relatório no WhatsApp","Você acompanha tudo de onde estiver"]]; }
   function incHosp(){ return [
     ["house","Dentro de casa, com a gente","Sem baias e sem gaiola: ele fica com a gente, como da família"],
@@ -479,9 +485,10 @@ export async function mount(root, ctx) {
         <div class="chips" style="margin-bottom:10px">
           <button class="chip ${p.especie==="cao"?"on":""}" data-pc="especie" data-v="cao">${ic("cao")} Cão</button>
           <button class="chip ${p.especie==="gato"?"on":""}" data-pc="especie" data-v="gato">${ic("gato")} Gato</button>
+          <button class="chip ${p.especie==="outro"?"on":""}" data-pc="especie" data-v="outro">${ic("exotico")} Exótico</button>
         </div>
         <div class="row">
-          <label class="f">Raça<input type="text" data-pk="raca" value="${esc(p.raca)}" placeholder="Ex.: SRD"></label>
+          <label class="f">${exo(p)?"Qual bicho?":"Raça"}<input type="text" data-pk="raca" value="${esc(p.raca)}" placeholder="${exo(p)?"Ex.: calopsita, peixe, hamster":"Ex.: SRD"}"></label>
           <label class="f">Idade<input type="text" data-pk="idade" value="${esc(p.idade)}" placeholder="Ex.: 4 anos"></label>
         </div>
         ${p.especie==="cao"?`
@@ -563,6 +570,8 @@ export async function mount(root, ctx) {
     const notes=[]; if(R.holidays) notes.push(`Inclui +20% de feriado em ${R.holidays} ${S.servico==="hosp"?"diária(s)":"atendimento(s)"} (não aparece no PDF).`);
     if(S.servico==="hosp" && daysBetween(pd(S.h_in),pd(S.h_out))+1>=21) notes.push("21+ diárias: sem adicional de feriado.");
     if(R.warnGato) notes.push("Banho de gato não tem plano semanal na tabela. Confira antes de mandar.");
+    if(R.warnExoHosp) notes.push("Exótico na hospedagem: usei o valor de gato. Confira se faz sentido e ajuste no passo 4 se precisar.");
+    if(R.warnExoBanho) notes.push("O exótico ficou fora do banho (o banho é só para cães e gatos).");
     notes.push(R.ajuste ? "Valor final combinado à mão (campo do passo 4)." : "Valor arredondado para múltiplo de R$ 5.");
     $("#calcInt").innerHTML=notes.join("<br>");
   }
@@ -574,12 +583,12 @@ export async function mount(root, ctx) {
     const num = META.numero || "Rascunho";
     const n=S.pets.length;
     const petsHTML = S.pets.map(p=>{
-      const tags=[]; if(p.especie==="gato") tags.push("Gato"); else tags.push("Porte "+PORTE_TXT[p.porte]);
+      const tags=[]; if(p.especie==="gato") tags.push("Gato"); else if(exo(p)) tags.push("Exótico"); else tags.push("Porte "+PORTE_TXT[p.porte]);
       const det=[p.raca, U.idadeTxt(p.idade) && "Idade: "+U.idadeTxt(p.idade)].filter(Boolean).join(" · ");
       return `<div class="pcard"><div class="pimg">${p.foto?`<img src="${p.foto}">`:PAW}</div>
         <div><div class="pn">${esc(petTitle(p))}</div>${det?`<div class="pd">${esc(det)}</div>`:""}<div>${tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div></div></div>`; }).join("");
     const p0=S.pets[0];
-    const ficha=[["Raça",p0.raca],["Idade",U.idadeTxt(p0.idade)],["Porte",p0.especie==="gato"?"":PORTE_TXT[p0.porte][0].toUpperCase()+PORTE_TXT[p0.porte].slice(1)]].filter(x=>x[1]&&String(x[1]).trim());
+    const ficha=[[exo(p0)?"Espécie":"Raça",p0.raca],["Idade",U.idadeTxt(p0.idade)],["Porte",p0.especie!=="cao"?"":PORTE_TXT[p0.porte][0].toUpperCase()+PORTE_TXT[p0.porte].slice(1)]].filter(x=>x[1]&&String(x[1]).trim());
     const soloHTML = `<div class="pcard solo"><div class="pimg">${p0.foto?`<img src="${p0.foto}">`:PAW}</div>
       <div class="pinfo"><div class="pk">Quem vamos cuidar</div><div class="pn">${esc(petTitle(p0))}</div>
       <div class="ficha">${ficha.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join("")}</div></div></div>`;
@@ -650,9 +659,9 @@ export async function mount(root, ctx) {
   function discName(){ return {visitas:"pacote viagem",pacote:"do plano",hosp:"estadia longa",banho:"do plano",estendida:""}[S.servico]||""; }
   function introText(R){
     const nomes=namesList(S.pets); const s=S.servico;
-    if(s==="hosp") return `Preparei esta proposta com carinho para a estadia de <b>${esc(nomes)}</b>. Enquanto você estiver fora, ${S.pets.length>1?"eles ficam":"fica"} dentro de casa com a gente, como da família, com rotina, passeios e muito carinho, e você recebe notícias todos os dias.`;
+    if(s==="hosp") return `Preparei esta proposta com carinho para a estadia de <b>${esc(nomes)}</b>. Enquanto você estiver fora, ${S.pets.length>1?"eles ficam":"fica"} dentro de casa com a gente, como da família, com rotina${walkers().length?", passeios":""} e muito carinho, e você recebe notícias todos os dias.`;
     if(s==="banho") return `Preparei esta proposta para o banho de <b>${esc(nomes)}</b> sem sair de casa. Eu levo todo o equipamento, o pet fica no ambiente dele, sem barulho e sem estresse, e você não perde tempo levando e buscando.`;
-    if(s==="pacote") return `Preparei esta proposta para cuidar de <b>${esc(nomes)}</b> na rotina da semana. Enquanto você trabalha, eu passo aí para passear, brincar e cuidar, e você recebe foto e relatório a cada visita.`;
+    if(s==="pacote") return `Preparei esta proposta para cuidar de <b>${esc(nomes)}</b> na rotina da semana. Enquanto você trabalha, eu passo aí para ${walkers().length?"passear, brincar e cuidar":"alimentar, dar atenção e cuidar"}, e você recebe foto e relatório a cada visita.`;
     return `Preparei esta proposta com carinho para cuidar de <b>${esc(nomes)}</b> enquanto você estiver fora. ${S.pets.length>1?"Eles continuam":"Continua"} em casa, na rotina de sempre, e você acompanha tudo pelo WhatsApp.`;
   }
   function fitPreview(){ const w=$("#stage").clientWidth; const k=w/794; $("#scaler").style.transform=`scale(${k})`; $("#stage").style.height=($("#page").offsetHeight*k)+"px"; }

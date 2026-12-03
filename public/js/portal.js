@@ -73,7 +73,7 @@ const diaNome = d => { if (d === D.hoje) return "Hoje"; if (d === U.addDays(D.ho
   return U.pd(d).toLocaleDateString("pt-BR", { weekday: "short", day: "numeric", month: "short" }).replace(/\./g, "").replace(/^./, c => c.toUpperCase()); };
 const diaLongo = d => U.pd(d).toLocaleDateString("pt-BR", { weekday: "long", day: "numeric", month: "long" }).replace(/^./, c => c.toUpperCase());
 const zap = (txt = "") => U.waLink(D?.contato?.whatsapp || LARI_WHATS, txt);
-const fotoPet = p => p?.foto ? `<img src="${U.esc(p.foto)}" alt="">` : `<span class="pt-semfoto">${ic(p?.especie === "gato" ? "gato" : "cao")}</span>`;
+const fotoPet = p => p?.foto ? `<img src="${U.esc(p.foto)}" alt="">` : `<span class="pt-semfoto">${ic(U.iconePet(p))}</span>`;
 const ehVideo = r => r.tipo === "video";
 const midia = (r, cls = "") => ehVideo(r) ? `<video class="${cls}" src="${U.esc(r.foto)}#t=0.1" controls playsinline preload="metadata"></video>` : `<img class="${cls}" src="${U.esc(r.foto)}" alt="" loading="lazy">`;
 const sinalDe = p => (p.pagamentos || []).find(g => /sinal/i.test(g.descricao)) || (p.pagamentos || [])[0];
@@ -161,7 +161,7 @@ function inicio() {
   const saud = (n => n < 12 ? "Bom dia" : n < 18 ? "Boa tarde" : "Boa noite")(new Date().getHours());
   const status = servAgora ? `<span class="pt-vivo" aria-hidden="true"></span>Com a Lari agora, até ${U.fmt(servAgora.data_fim || servAgora.data_inicio)}`
     : prox ? `Próximo cuidado em ${U.fmt(prox.data_inicio)}` : "Nenhum cuidado marcado";
-  const rotina = ROTINA.filter(([k]) => k !== "remedio" || p?.medicacao || regsHoje.some(r => r.tipo === "remedio")).map(([k, l]) => {
+  const rotina = ROTINA.filter(([k]) => regsHoje.some(r => r.tipo === k) || (k !== "remedio" || p?.medicacao) && (k !== "passeio" || !p?.especie || p.especie === "cao") && (!["xixi", "coco"].includes(k) || p?.especie !== "outro")).map(([k, l]) => {
     const r = [...regsHoje].reverse().find(x => x.tipo === k);
     return `<li class="${r ? "feito" : ""}"><span class="pt-rot-ic">${ic(r ? "check" : k)}</span><b>${l}</b><span>${r ? hora(r.criado_em) : "ainda não"}</span></li>`; }).join("");
   const ult = regsHoje.at(-1);
@@ -254,7 +254,7 @@ function pets() {
   return `<header class="pt-tit"><h1>${D.pets.length > 1 ? "Seus pets" : "Seu pet"}</h1><p>Conte para a Lari o que souber. Nada é obrigatório.</p></header>
     <div class="pt-corpo">${D.pets.length ? `<div class="pt-pets">${D.pets.map(p => { const f = faltaPet(p);
       return `<button class="pt-petcard" data-pet="${p.id}"><span class="pt-petcard-f">${fotoPet(p)}</span>
-        <span class="pt-petcard-t"><b>${U.esc(p.nome)}</b><small>${[p.especie === "gato" ? "Gato" : "Cão", p.raca, U.anivTexto(p.aniversario).replace(/^.*\((.*)\)$/, "$1") || U.idadeTxt(p.idade)].filter(Boolean).map(U.esc).join(", ")}</small>
+        <span class="pt-petcard-t"><b>${U.esc(p.nome)}</b><small>${[p.especie === "gato" ? "Gato" : p.especie === "outro" ? "" : "Cão", p.raca, U.anivTexto(p.aniversario).replace(/^.*\((.*)\)$/, "$1") || U.idadeTxt(p.idade)].filter(Boolean).map(U.esc).join(", ")}</small>
         <em class="${f.length ? "falta" : "ok"}">${f.length ? `Ajude a Lari: ${f.map(c => c.l.toLowerCase()).join(", ")}` : "Ficha em dia"}</em></span>${ic("seta")}</button>`; }).join("")}</div>`
       : `<section class="pt-bloco pt-vazio"><p>Seus pets ainda não estão cadastrados. Fale com a Lari.</p></section>`}</div>`;
 }
