@@ -631,3 +631,8 @@ h2.sec.alerta{color:var(--erro)}
 @media (max-width:900px){.vis-barra{bottom:calc(64px + env(safe-area-inset-bottom))}}
 .vis-fim{width:100%;justify-content:center;min-height:56px;font-size:var(--fs-4)}
 .btn.primary.vis-fim.enviado{background:var(--ok);border-color:var(--ok);box-shadow:none}
+.vis-link{font:inherit;font-weight:700;color:var(--terra-d,#A4523A);background:none;border:0;display:inline-flex;align-items:center;gap:6px;padding:10px 2px;min-height:44px;cursor:pointer}
+.vis-link .ic{width:18px;height:18px}
+/* v2.18 · alvo de toque maior para nomes clicáveis em listas (celular) */
+#view .t > a[href^="#/"]{display:inline-block;padding:8px 0;margin:-8px 0}
+.dobra-b{min-height:44px}

@@ -306,6 +306,8 @@ A partir das 17h, o cartão de quem ainda não recebeu o resumo fica terracota, 
 5. Errou? **Desfazer** no aviso. Para mudar hora ou texto, ou apagar, toque no registro em **O dia até agora**.
 6. As setas mudam o dia. Registro feito em outro dia entra ao meio-dia (dá para ajustar a hora).
 
+**Mandar só o link da página** (logo abaixo de Foto e Recado): manda o link sem resumo, a qualquer hora.
+
 **Terminar e avisar o tutor** (botão fixo embaixo): abre o resumo pronto, com o link da página do pet no fim. Dá para mudar o texto. Toque em **Mandar no WhatsApp**. O link é criado (ou renovado) sozinho, sem precisar ir na ficha do tutor.
 
 A ficha de cada pet continua mostrando o diário de todos os serviços.
@@ -329,6 +331,15 @@ Fotos e vídeos ficam no armazenamento privado do Supabase (plano grátis: **1 G
 ## Área do tutor
 
 Cada cliente tem uma **página só dele**, sem senha e sem código. Desde a v2.18 o link vai **sozinho no fim de cada resumo da visita**, então o tutor recebe todo dia que tiver cuidado. Não precisa mais criar e mandar o link à parte (mas ainda dá, pela ficha do tutor).
+
+### Onde fica o link
+
+| Onde | Como |
+|---|---|
+| **Fim de cada resumo** | Automático: **Terminar e avisar** já põe o link no fim da mensagem |
+| **Tela da visita** | **Mandar só o link da página do Bento**: manda o link sozinho, a qualquer hora (ex.: no 1º dia) |
+| **Depois do aceite** | A mensagem de confirmação já vai com o link |
+| **Ficha do tutor › Área do tutor** | Copiar, mandar no WhatsApp, ver como o tutor vê, trocar ou desativar |
 
 ### O que o cliente vê
 

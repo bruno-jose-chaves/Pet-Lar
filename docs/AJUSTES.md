@@ -304,4 +304,5 @@ Motivo: área do tutor sem uso real (só 7 registros de teste no diário, 1 link
 - **Tutor** (`portal.js`): página única, sem abas nem aceite. Topo com os pets e status; avisos; Hoje (tira de fotos, rotina, recados, ver tudo); Fotos (6 + ver todas); Dias anteriores (`details`); Próximos; Ficha dos pets; Pagamentos; Anteriores; Seus dados; rodapé com privacidade; botão fixo do WhatsApp. Detalhes (`?ver=pet|orc|fotos&id=`) com voltar que devolve a rolagem.
 - **Função `portal`** (v16, publicada): abrir o link registra o aceite sozinho; contador de 1 visita por hora (D-04) também foi junto.
 - Despesas no Financeiro: **descartado** (Bruno, 04/12).
+- **v2.18.1 (04/12):** botão "Mandar só o link da página" na visita (`#dLink`). Teste de todas as telas no celular (390 px, dados reais, sem gravar): sem rolagem lateral e sem erros; alvos de toque maiores (nomes em Incompletos, "Ajustes e recado", "Seus dados" e "Privacidade" na página do tutor).
 

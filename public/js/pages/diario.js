@@ -101,6 +101,7 @@ export async function mount(root, { params }) {
       <button class="vis-larga" data-t="foto">${ic("camera")}<span><b>Foto ou vídeo</b><small>Aparece na página do tutor</small></span></button>
       <button class="vis-larga" data-t="nota">${ic("nota")}<span><b>Escrever um recado</b><small>Ex.: comeu tudo e dormiu no sofá</small></span></button>
     </div>
+    <button class="vis-link" id="dLink">${ic("link")} Mandar só o link da página ${pets.length > 1 ? "dos pets" : /a$/i.test(pets[0]?.nome || "") ? "da " + U.esc(pets[0].nome) : pets[0]?.nome ? "do " + U.esc(pets[0].nome) : "do pet"}</button>
     <input type="file" accept="image/*,video/*" id="dFoto" class="hide">
     <h2 class="sec">O dia até agora <span class="count" id="dCount"></span></h2>
     <div id="dLista">${U.skeleton(3)}</div>
@@ -216,6 +217,19 @@ export async function mount(root, { params }) {
   if (dp) dp.addEventListener("click", e => { const c = e.target.closest("[data-pet]"); if (!c) return; selPets.has(c.dataset.pet) ? selPets.delete(c.dataset.pet) : selPets.add(c.dataset.pet); c.classList.toggle("on"); });
   U.$("#dPrev", root).onclick = () => { dia = U.addDays(dia, -1); carregar(); };
   U.$("#dNext", root).onclick = () => { dia = U.addDays(dia, 1); carregar(); };
+  // o link sozinho, a qualquer hora (ex.: no 1º dia, antes de ter o que contar)
+  U.$("#dLink", root).onclick = async e => {
+    const btn = e.currentTarget; btn.disabled = true;
+    const link = await db.linkTutorGarantido(serv.tutor_id).catch(() => ""); btn.disabled = false;
+    if (!link) { U.toast("Não consegui criar o link agora."); return; }
+    const quem = juntar(pets.map(nomeCurto)) || "seu pet";
+    const msg = `Oi${tutor1 ? ", " + tutor1 : ""}! 🐾 Aqui você acompanha ${quem} comigo: fotos, o que ${pets.length > 1 ? "eles fizeram" : "fez"} em cada dia e os recados. É só tocar, não precisa de senha:\n${link}\n\nEsse link é só seu 💛`;
+    const whats = serv.tutores?.whatsapp;
+    const m = U.modal(`<h3>Link da página</h3><pre class="msg-prev">${U.esc(msg)}</pre>
+      <div class="acts">${whats ? `<a class="btn wa" href="${U.waLink(whats, msg)}" target="_blank" rel="noopener" data-close>${ic("conversa")} Mandar no WhatsApp</a>` : ""}
+      <button class="btn soft" data-copiar>${ic("copiar")} Copiar link</button><a class="btn soft" href="${U.esc(link)}" target="_blank" rel="noopener">${ic("olho")} Ver como o tutor vê</a><button class="btn soft" data-close>Fechar</button></div>`);
+    m.el.querySelector("[data-copiar]").onclick = async () => { await U.copyText(link); U.toast("Link copiado"); };
+  };
   U.$("#dRel", root).onclick = async () => {
     const gs = agrupar(regs, petsById); if (!gs.length) { U.toast("Marque pelo menos uma coisa antes de avisar o tutor."); return; }
     const btn = U.$("#dRel", root); btn.disabled = true;

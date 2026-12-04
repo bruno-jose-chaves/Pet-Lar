@@ -316,3 +316,6 @@ body.portal.com-abas{padding-bottom:calc(76px + env(safe-area-inset-bottom))}
 .pt-fab{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;display:inline-flex;align-items:center;gap:8px;background:#25D366;color:#073B1E;font-weight:900;text-decoration:none;padding:14px 22px;border-radius:var(--r-pill);box-shadow:0 10px 24px rgba(48,37,31,.22);white-space:nowrap}
 .pt-fab .ic{width:20px;height:20px}
 .pt-detalhe .pt-fab{display:none}
+/* v2.18 · alvos de toque no celular */
+.pt-mais summary{min-height:44px;align-items:center}
+.pt-rodape .pt-link-a{padding:10px 2px;margin:-10px 0}
