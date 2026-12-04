@@ -36,6 +36,7 @@ export function agrupar(regs, petsById) {
   return out;
 }
 const nomePet = p => p?.nome || (p?.especie === "gato" ? "o gatinho" : p?.especie === "outro" && p?.raca ? "o " + p.raca.toLowerCase() : "o pet");
+const nomeCurto = p => p?.nome || (p?.especie === "gato" ? "gatinho" : p?.especie === "outro" ? (p?.raca || "pet").toLowerCase() : "cãozinho");
 const juntar = arr => arr.length <= 1 ? (arr[0] || "") : arr.slice(0, -1).join(", ") + " e " + arr[arr.length - 1];
 
 export function relatorio(serv, pets, grupos, dia, link = "") {
@@ -89,11 +90,11 @@ export async function mount(root, { params }) {
   root.innerHTML = `<a class="backlink" href="#/hoje">‹ Hoje</a>
     <header class="vis-head">
       <div class="vis-avs">${pets.map(p => `<span class="vis-av">${p.foto_path && fotosPet[p.foto_path] ? `<img src="${fotosPet[p.foto_path]}" alt="">` : ic(U.iconePet(p))}</span>`).join("")}</div>
-      <div><h1 class="pg vis-tit">${U.esc(juntar(pets.map(p => p.nome || "pet")) || serv.tutor_nome || "Visita")}</h1>
+      <div><h1 class="pg vis-tit">${U.esc(juntar(pets.map(p => nomeCurto(p))) || serv.tutor_nome || "Visita")}</h1>
       <div class="muted">${U.svcPill(serv.servico)} ${U.esc(U.periodo(serv.data_inicio, serv.data_fim))}${serv.tutor_nome ? " · " + U.esc(serv.tutor_nome) : ""}</div></div>
     </header>
     <div class="vis-dia"><button class="btn soft small" id="dPrev" aria-label="Dia anterior">‹</button><b id="dNome"></b><button class="btn soft small" id="dNext" aria-label="Próximo dia">›</button></div>
-    ${pets.length > 1 ? `<div class="chips vis-pets" id="dPets"><span class="muted">Marcar para:</span>${pets.map(p => `<button class="chip on" data-pet="${p.id}">${U.esc(p.nome || "pet")}</button>`).join("")}</div>` : ""}
+    ${pets.length > 1 ? `<div class="chips vis-pets" id="dPets"><span class="muted">Marcar para:</span>${pets.map(p => `<button class="chip on" data-pet="${p.id}">${U.esc(nomeCurto(p))}</button>`).join("")}</div>` : ""}
     <p class="vis-dica" id="dDica"></p>
     <div class="vis-grade" id="dBtns"></div>
     <div class="vis-mais">
@@ -137,7 +138,7 @@ export async function mount(root, { params }) {
     U.$("#dLista", root).innerHTML = gs.length ? `<div class="tl">${gs.map(g => { const [ic, txt] = TIPOS[g.tipo] || ["", g.tipo];
       const tag = g.tipo === "video" ? "div" : "button"; // vídeo tem controles próprios: não pode ficar dentro de um botão
       return `<${tag} class="tl-i" data-ids="${g.ids.join(",")}"${tag === "div" ? ' role="button" tabindex="0"' : ""}><span class="tl-h">${hora(g.criado_em)}</span><span class="tl-ic">${ic}</span>
-        <span class="tl-t"><b>${g.tipo === "nota" ? "Recado" : txt}</b>${pets.length > 1 ? ` <span class="muted">· ${U.esc(juntar(g.pets.map(p => p?.nome || "pet")))}</span>` : ""}${g.nota ? `<br><span>${U.esc(g.nota)}</span>` : ""}
+        <span class="tl-t"><b>${g.tipo === "nota" ? "Recado" : txt}</b>${pets.length > 1 ? ` <span class="muted">· ${U.esc(juntar(g.pets.map(p => nomeCurto(p))))}</span>` : ""}${g.nota ? `<br><span>${U.esc(g.nota)}</span>` : ""}
         ${g.foto_path && fotos[g.foto_path] ? (g.tipo === "video" ? `<video src="${fotos[g.foto_path]}#t=0.1" controls playsinline preload="metadata"></video>` : `<img src="${fotos[g.foto_path]}" alt="" loading="lazy">`) : ""}</span></${tag}>`; }).join("")}</div>`
       : `<div class="empty">Nada marcado ${dia === hoje ? "hoje" : "neste dia"} ainda.</div>`;
   }
