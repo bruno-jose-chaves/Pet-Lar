@@ -248,6 +248,13 @@ export async function diarioDoServico(propostaId, dia) {
   const [a, b] = limitesDia(dia);
   return chk(await sb.from("diario").select(DIA_COLS).eq("proposta_id", propostaId).gte("criado_em", a).lte("criado_em", b).order("criado_em"));
 }
+// v2.18 · tela Hoje: quantos registros (e fotos) cada serviço de hoje já tem
+export async function diarioHoje(propostaIds, dia) {
+  if (!propostaIds.length) return {};
+  const [a, b] = limitesDia(dia);
+  const rs = chk(await sb.from("diario").select("proposta_id,tipo,foto_path").in("proposta_id", propostaIds).gte("criado_em", a).lte("criado_em", b));
+  const out = {}; for (const r of rs) { const o = out[r.proposta_id] ||= { n: 0, fotos: 0 }; o.n++; if (r.foto_path) o.fotos++; } return out;
+}
 export async function diarioDoPet(petId, limit = 60) {
   return chk(await sb.from("diario").select(DIA_COLS).eq("pet_id", petId).order("criado_em", { ascending: false }).limit(limit));
 }
@@ -262,7 +269,7 @@ export async function uploadFotoDiario(petId, blob) {
 export async function statusProposta(id) { const r = chk(await sb.from("propostas").select("status").eq("id", id).maybeSingle()); return r?.status || null; }
 export async function valoresProposta(id) { return chk(await sb.from("propostas").select("valor_total,valor_cheio,enviada_em,respondida_em").eq("id", id).single()); }
 export async function getServicoBasico(id) {
-  return chk(await sb.from("propostas").select("id,numero,servico,status,data_inicio,data_fim,tutor_id,tutor_nome,tutores(whatsapp),proposta_pets(pets(id,nome,especie,foto_path))").eq("id", id).single());
+  return chk(await sb.from("propostas").select("id,numero,servico,status,data_inicio,data_fim,tutor_id,tutor_nome,tutores(whatsapp),proposta_pets(pets(id,nome,especie,foto_path,medicacao))").eq("id", id).single());
 }
 export async function fotoBlob(path) { const { data, error } = await sb.storage.from("pets").download(path); if (error) throw error; return data; }
 
@@ -276,6 +283,14 @@ export async function acessoTutor(tutorId) {
 }
 export async function criarAcessoTutor(tutorId) {
   return chk(await sb.from("tutor_acessos").insert({ tutor_id: tutorId, token: novoToken() }).select(ACESSO_COLS).single());
+}
+// v2.18 · link do tutor sempre válido: cria se não existir e renova se estiver vencendo (usado no resumo da visita)
+export async function linkTutorGarantido(tutorId) {
+  if (!tutorId) return "";
+  let a = await acessoTutor(tutorId).catch(() => null);
+  if (!a) a = await criarAcessoTutor(tutorId).catch(() => null);
+  else if (a.expira_em && new Date(a.expira_em) < new Date(Date.now() + 30 * 864e5)) await renovarAcessoTutor(a.id, 180).catch(() => {});
+  return a?.token ? linkPortal(a.token) : "";
 }
 export async function renovarAcessoTutor(id, dias = 90) { return chk(await sb.from("tutor_acessos").update({ expira_em: new Date(Date.now() + dias * 86400000).toISOString() }).eq("id", id)); }
 export async function revogarAcessoTutor(id) { return chk(await sb.from("tutor_acessos").update({ revogado_em: new Date().toISOString() }).eq("id", id)); }

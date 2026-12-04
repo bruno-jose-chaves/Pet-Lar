@@ -1,17 +1,16 @@
-// Diário do pet: a Lari registra com um toque o que aconteceu (comeu, passeou, dormiu…), com foto e recado,
-// e manda o resumo do dia para o tutor pelo WhatsApp.
+// Visita (diário do pet): a Lari marca com um toque o que aconteceu (comeu, passeou, dormiu…), com foto e recado.
+// No fim, "Terminar e avisar" monta o resumo com o link da página do tutor e abre o WhatsApp.
+// Registrar vira parte do que ela já fazia (avisar o tutor), não uma tarefa a mais.
 import * as U from "../ui.js";
 import * as db from "../db.js";
 import { ic } from "../icones.js";
 import { prepararVideo } from "../video.js";
-import { midiaNoPainel } from "../config.js";
 
 export const TIPOS = {
   comeu: [ic("comeu"), "Comeu", "🍽️"], agua: [ic("agua"), "Bebeu água", "💧"], passeio: [ic("passeio"), "Passeou", "🦮"], xixi: [ic("xixi"), "Fez xixi", "✅"], coco: [ic("coco"), "Fez cocô", "✅"],
   remedio: [ic("remedio"), "Tomou remédio", "💊"], dormiu: [ic("dormiu"), "Dormiu", "😴"], brincou: [ic("brincou"), "Brincou", "🎾"], banho: [ic("banho"), "Banho", "🛁"],
   chegou: [ic("chegou"), "Chegou", "🏠"], saiu: [ic("saiu"), "Foi para casa", "👋"], foto: [ic("foto"), "Foto", "📸"], video: [ic("video"), "Vídeo", "🎥"], nota: [ic("nota"), "Recado", "📝"],
 };
-const BOTOES = ["comeu", "agua", "passeio", "xixi", "coco", "remedio", "dormiu", "brincou", "foto", "nota"];
 const hora = iso => new Date(iso).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
 function reduzir(file, max = 1280) {
@@ -39,7 +38,7 @@ export function agrupar(regs, petsById) {
 const nomePet = p => p?.nome || (p?.especie === "gato" ? "o gatinho" : p?.especie === "outro" && p?.raca ? "o " + p.raca.toLowerCase() : "o pet");
 const juntar = arr => arr.length <= 1 ? (arr[0] || "") : arr.slice(0, -1).join(", ") + " e " + arr[arr.length - 1];
 
-export function relatorio(serv, pets, grupos, dia) {
+export function relatorio(serv, pets, grupos, dia, link = "") {
   const oi = serv.tutor_nome ? `Oi, ${serv.tutor_nome.trim().split(/\s+/)[0]}!` : "Oi!";
   const quem = juntar(pets.map(nomePet));
   let t = `${oi} 🐾 Resumo de hoje ${pets.length > 1 ? "da turma" : "de " + quem} (${U.fmt(dia)}):\n`;
@@ -48,7 +47,28 @@ export function relatorio(serv, pets, grupos, dia) {
     const p = pets.length > 1 ? ` · ${juntar(g.pets.map(nomePet))}` : "";
     t += `\n${hora(g.criado_em)} ${ic} ${g.tipo === "nota" ? "" : txt}${p}${g.nota ? (g.tipo === "nota" ? g.nota : ` (${g.nota})`) : ""}`;
   }
+  const nf = grupos.filter(g => g.foto_path).length;
+  if (link) t += `\n\n${nf ? `📸 ${nf > 1 ? `As ${nf} fotos` : "A foto"} e o dia completo` : "O dia completo"} ${pets.length > 1 ? "deles" : /a$/i.test(pets[0]?.nome || "") ? "dela" : "dele"} estão aqui:\n${link}`;
   return t + `\n\nCom carinho, Lari 💛`;
+}
+
+// v2.18 · quando o resumo do dia foi mandado (fica no aparelho; a tela Hoje usa para lembrar)
+const chaveResumo = (id, dia) => `petlar_resumo:${id}:${dia}`;
+export const resumoEnviadoEm = (id, dia) => { try { return localStorage.getItem(chaveResumo(id, dia)); } catch { return null; } };
+const marcarResumo = (id, dia) => { try { localStorage.setItem(chaveResumo(id, dia), new Date().toISOString()); } catch { } };
+
+// botões da visita, na ordem em que as coisas costumam acontecer
+function botoesDoDia(serv, pets, dia) {
+  const tem = f => pets.some(f);
+  const b = [];
+  if (serv.servico === "hosp" && dia === serv.data_inicio) b.push("chegou");
+  b.push("comeu", "agua");
+  if (tem(p => p.especie === "cao")) b.push("passeio");
+  if (tem(p => p.especie !== "outro")) b.push("xixi", "coco");
+  b.push("brincou", "dormiu");
+  if (tem(p => p.medicacao) || serv.servico === "hosp") b.push("remedio");
+  if (serv.servico === "hosp" && dia === serv.data_fim) b.push("saiu");
+  return b;
 }
 
 export async function mount(root, { params }) {
@@ -62,20 +82,30 @@ export async function mount(root, { params }) {
   let dia = serv.data_inicio && hoje < serv.data_inicio ? serv.data_inicio : serv.data_fim && hoje > serv.data_fim ? serv.data_fim : hoje;
   let selPets = new Set(pets.map(p => p.id)); let regs = []; let fotos = {};
   const fotosPet = await db.fotoUrls(pets.map(p => p.foto_path)).catch(() => ({}));
+  const tutor1 = (serv.tutor_nome || "").trim().split(/\s+/)[0];
+  const hosp = serv.servico === "hosp";
 
+  root.classList.add("visita-pg");
   root.innerHTML = `<a class="backlink" href="#/hoje">‹ Hoje</a>
-    <div class="dhead">${pets.map(p => `<div class="av">${p.foto_path && fotosPet[p.foto_path] ? `<img src="${fotosPet[p.foto_path]}" alt="">` : U.PAW}</div>`).join("")}
-      <div><h1 class="pg" style="margin:0">Diário · ${U.esc(juntar(pets.map(p => p.nome || "pet")) || serv.tutor_nome || "")}</h1>
-      <div class="muted">${U.svcPill(serv.servico)} ${U.esc(U.periodo(serv.data_inicio, serv.data_fim))}${serv.tutor_nome ? " · " + U.esc(serv.tutor_nome) : ""}</div></div></div>
-    <div class="cal-head" style="margin:12px 0 6px"><button class="btn soft small" id="dPrev" aria-label="Dia anterior">‹</button><b id="dNome"></b><button class="btn soft small" id="dNext" aria-label="Próximo dia">›</button></div>
-    ${pets.length > 1 ? `<div class="chips" id="dPets"><span class="muted" style="align-self:center">Registrar para:</span>${pets.map(p => `<button class="chip on" data-pet="${p.id}">${U.esc(p.nome || "pet")}</button>`).join("")}</div>` : ""}
-    <div class="dbtns" id="dBtns">${BOTOES.filter(t => t !== "passeio" || pets.some(p => p.especie === "cao")).filter(t => !["xixi", "coco"].includes(t) || pets.some(p => p.especie !== "outro")).map(t => `<button class="dbtn" data-t="${t}"><span>${TIPOS[t][0]}</span>${t === "foto" ? (midiaNoPainel() ? "Foto ou vídeo" : "Fotos no WhatsApp") : TIPOS[t][1]}</button>`).join("")}</div>
+    <header class="vis-head">
+      <div class="vis-avs">${pets.map(p => `<span class="vis-av">${p.foto_path && fotosPet[p.foto_path] ? `<img src="${fotosPet[p.foto_path]}" alt="">` : ic(U.iconePet(p))}</span>`).join("")}</div>
+      <div><h1 class="pg vis-tit">${U.esc(juntar(pets.map(p => p.nome || "pet")) || serv.tutor_nome || "Visita")}</h1>
+      <div class="muted">${U.svcPill(serv.servico)} ${U.esc(U.periodo(serv.data_inicio, serv.data_fim))}${serv.tutor_nome ? " · " + U.esc(serv.tutor_nome) : ""}</div></div>
+    </header>
+    <div class="vis-dia"><button class="btn soft small" id="dPrev" aria-label="Dia anterior">‹</button><b id="dNome"></b><button class="btn soft small" id="dNext" aria-label="Próximo dia">›</button></div>
+    ${pets.length > 1 ? `<div class="chips vis-pets" id="dPets"><span class="muted">Marcar para:</span>${pets.map(p => `<button class="chip on" data-pet="${p.id}">${U.esc(p.nome || "pet")}</button>`).join("")}</div>` : ""}
+    <p class="vis-dica" id="dDica"></p>
+    <div class="vis-grade" id="dBtns"></div>
+    <div class="vis-mais">
+      <button class="vis-larga" data-t="foto">${ic("camera")}<span><b>Foto ou vídeo</b><small>Aparece na página do tutor</small></span></button>
+      <button class="vis-larga" data-t="nota">${ic("nota")}<span><b>Escrever um recado</b><small>Ex.: comeu tudo e dormiu no sofá</small></span></button>
+    </div>
     <input type="file" accept="image/*,video/*" id="dFoto" class="hide">
-    <h2 class="sec">Linha do tempo <span class="count" id="dCount"></span></h2>
+    <h2 class="sec">O dia até agora <span class="count" id="dCount"></span></h2>
     <div id="dLista">${U.skeleton(3)}</div>
-    <div class="row-actions" style="margin-top:14px"><button class="btn primary" id="dRel">${ic("enviar")} Mandar resumo do dia</button></div>`;
+    <div class="vis-barra"><button class="btn primary vis-fim" id="dRel">${ic("enviar")} <span id="dRelTxt">Terminar e avisar ${U.esc(tutor1 || "o tutor")}</span></button></div>`;
 
-  const nomeDia = () => { const d = U.pd(dia); const t = d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }); return (dia === hoje ? "Hoje, " : "") + t; };
+  const nomeDia = () => { const d = U.pd(dia); const t = d.toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "long" }); return dia === hoje ? "Hoje, " + t : t.replace(/^./, c => c.toUpperCase()); };
   function quandoRegistrar() { // hoje = agora; outro dia = meio-dia daquele dia (dá para ajustar a hora depois)
     if (dia === hoje) return new Date().toISOString();
     return new Date(dia + "T12:00:00").toISOString();
@@ -89,15 +119,27 @@ export async function mount(root, { params }) {
     fotos = await db.fotoUrls(regs.map(r => r.foto_path)).catch(() => ({}));
     pintar();
   }
+  function pintarBotoes() {
+    const bs = botoesDoDia(serv, pets, dia);
+    U.$("#dBtns", root).innerHTML = bs.map(t => { const r = [...regs].reverse().find(x => x.tipo === t);
+      return `<button class="vis-b${r ? " feito" : ""}" data-t="${t}" aria-pressed="${!!r}"><span class="vis-b-ic">${r ? ic("check") : TIPOS[t][0]}</span><b>${TIPOS[t][1]}</b><small>${r ? hora(r.criado_em) : "toque quando fizer"}</small></button>`; }).join("");
+    const feitos = bs.filter(t => regs.some(r => r.tipo === t)).length;
+    U.$("#dDica", root).textContent = !regs.length ? (dia === hoje ? "Toque em cada coisa assim que acontecer. No fim, um botão manda tudo para o tutor." : "Registre o que aconteceu neste dia.")
+      : `${feitos} de ${bs.length} marcados${regs.some(r => r.foto_path) ? " · com foto" : ""}`;
+    const env = resumoEnviadoEm(id, dia);
+    U.$("#dRelTxt", root).textContent = env ? `Resumo enviado às ${hora(env)} · mandar de novo` : `Terminar e avisar ${tutor1 || "o tutor"}`;
+    U.$("#dRel", root).classList.toggle("enviado", !!env);
+  }
   function pintar() {
+    pintarBotoes();
     const gs = agrupar(regs, petsById);
-    U.$("#dCount", root).textContent = gs.length;
+    U.$("#dCount", root).textContent = gs.length || "";
     U.$("#dLista", root).innerHTML = gs.length ? `<div class="tl">${gs.map(g => { const [ic, txt] = TIPOS[g.tipo] || ["", g.tipo];
       const tag = g.tipo === "video" ? "div" : "button"; // vídeo tem controles próprios: não pode ficar dentro de um botão
       return `<${tag} class="tl-i" data-ids="${g.ids.join(",")}"${tag === "div" ? ' role="button" tabindex="0"' : ""}><span class="tl-h">${hora(g.criado_em)}</span><span class="tl-ic">${ic}</span>
         <span class="tl-t"><b>${g.tipo === "nota" ? "Recado" : txt}</b>${pets.length > 1 ? ` <span class="muted">· ${U.esc(juntar(g.pets.map(p => p?.nome || "pet")))}</span>` : ""}${g.nota ? `<br><span>${U.esc(g.nota)}</span>` : ""}
         ${g.foto_path && fotos[g.foto_path] ? (g.tipo === "video" ? `<video src="${fotos[g.foto_path]}#t=0.1" controls playsinline preload="metadata"></video>` : `<img src="${fotos[g.foto_path]}" alt="" loading="lazy">`) : ""}</span></${tag}>`; }).join("")}</div>`
-      : `<div class="empty">Nada registrado ${dia === hoje ? "hoje" : "neste dia"} ainda. Toque nos botões acima conforme as coisas acontecem.</div>`;
+      : `<div class="empty">Nada marcado ${dia === hoje ? "hoje" : "neste dia"} ainda.</div>`;
   }
   async function registrar(tipo, extra = {}) {
     const alvos = [...selPets]; if (!alvos.length) { U.toast("Escolha pelo menos um pet."); return; }
@@ -118,23 +160,15 @@ export async function mount(root, { params }) {
       m.el.querySelector("[data-ok]").onclick = () => { const v = m.el.querySelector("#dTxt").value.trim(); res(v); m.close(); };
     });
   }
-
-  U.$("#dBtns", root).addEventListener("click", async e => {
-    const b = e.target.closest("[data-t]"); if (!b) return; const t = b.dataset.t;
-    if (t === "foto") {
-      if (midiaNoPainel()) { U.$("#dFoto", root).click(); return; }
-      // por enquanto fotos e vídeos vão pelo WhatsApp: abre a conversa e marca no diário que foram enviados
-      const nomesPets = juntar(pets.filter(p => selPets.has(p.id)).map(p => p.nome || "seu pet")) || "seu pet";
-      const oi = serv.tutor_nome ? `Oi, ${serv.tutor_nome.trim().split(/\s+/)[0]}!` : "Oi!";
-      window.open(U.waLink(serv.tutores?.whatsapp, `${oi} Olha ${nomesPets} agora 📸`), "_blank", "noopener");
-      await registrar("foto", { nota: "Fotos e vídeos enviados no seu WhatsApp" });
-      return;
-    }
+  async function tocar(b) {
+    const t = b.dataset.t;
+    if (t === "foto") { U.$("#dFoto", root).click(); return; }
     if (t === "nota") { const v = await pedirTexto("Recado", "Ex.: Comeu tudo e dormiu no sofá"); if (v) registrar("nota", { nota: v }); return; }
     if (t === "remedio") { const v = await pedirTexto("Remédio", "Qual remédio e dose (opcional)"); if (v !== null) registrar("remedio", { nota: v || null }); return; }
     b.classList.add("pulse"); setTimeout(() => b.classList.remove("pulse"), 400);
     registrar(t);
-  });
+  }
+  root.addEventListener("click", e => { const b = e.target.closest("#dBtns [data-t], .vis-mais [data-t]"); if (b) tocar(b); });
   U.$("#dFoto", root).addEventListener("change", async e => {
     const f = e.target.files[0]; e.target.value = ""; if (!f) return;
     if (/^video\//.test(f.type) || /\.(mov|mp4|m4v|webm)$/i.test(f.name)) return enviarVideo(f);
@@ -181,22 +215,22 @@ export async function mount(root, { params }) {
   if (dp) dp.addEventListener("click", e => { const c = e.target.closest("[data-pet]"); if (!c) return; selPets.has(c.dataset.pet) ? selPets.delete(c.dataset.pet) : selPets.add(c.dataset.pet); c.classList.toggle("on"); });
   U.$("#dPrev", root).onclick = () => { dia = U.addDays(dia, -1); carregar(); };
   U.$("#dNext", root).onclick = () => { dia = U.addDays(dia, 1); carregar(); };
-  U.$("#dRel", root).onclick = () => {
-    const gs = agrupar(regs, petsById); if (!gs.length) { U.toast("Registre alguma coisa antes de mandar o resumo."); return; }
-    const txt = relatorio(serv, pets, gs, dia); const comFoto = regs.filter(r => r.foto_path);
-    const m = U.modal(`<h3>Resumo do dia</h3><pre>${U.esc(txt)}</pre>
-      <div class="acts"><a class="btn wa" href="${U.waLink(serv.tutores?.whatsapp, txt)}" target="_blank" rel="noopener">${ic("conversa")} Mandar no WhatsApp</a>
-      ${comFoto.length ? `<button class="btn soft" data-fotos>${ic("foto")} Compartilhar ${comFoto.length > 1 ? `as ${comFoto.length} fotos` : "a foto"}</button>` : ""}
+  U.$("#dRel", root).onclick = async () => {
+    const gs = agrupar(regs, petsById); if (!gs.length) { U.toast("Marque pelo menos uma coisa antes de avisar o tutor."); return; }
+    const btn = U.$("#dRel", root); btn.disabled = true;
+    const link = await db.linkTutorGarantido(serv.tutor_id).catch(() => "");
+    btn.disabled = false;
+    const txt = relatorio(serv, pets, gs, dia, link);
+    const whats = serv.tutores?.whatsapp;
+    const m = U.modal(`<h3>Avisar ${U.esc(tutor1 || "o tutor")}</h3>
+      <p class="muted" style="margin:-4px 0 8px">Dá para mudar o texto antes de mandar.${link ? " O link leva para a página com as fotos." : ""}</p>
+      <label class="f"><textarea id="dMsg" rows="10">${U.esc(txt)}</textarea></label>
+      <div class="acts">${whats ? `<button class="btn wa" data-zap>${ic("conversa")} Mandar no WhatsApp</button>` : `<span class="muted">Este tutor está sem WhatsApp no cadastro.</span>`}
       <button class="btn soft" data-copiar>${ic("copiar")} Copiar texto</button><button class="btn soft" data-close>Fechar</button></div>`);
     m.el.addEventListener("click", async ev => {
-      if (ev.target.closest("[data-copiar]")) { await U.copyText(txt); U.toast("Texto copiado"); }
-      if (ev.target.closest("[data-fotos]")) {
-        try {
-          const files = await Promise.all(comFoto.map(async (r, i) => new File([await db.fotoBlob(r.foto_path)], `pet-lar-${dia}-${i + 1}.jpg`, { type: "image/jpeg" })));
-          if (navigator.canShare && navigator.canShare({ files })) await navigator.share({ files });
-          else { for (const f of files) await U.shareOrDownload(f, f.name, "image/jpeg"); }
-        } catch (err) { if (err?.name !== "AbortError") U.toast("Não consegui compartilhar as fotos."); }
-      }
+      const msg = () => m.el.querySelector("#dMsg").value;
+      if (ev.target.closest("[data-zap]")) { window.open(U.waLink(whats, msg()), "_blank", "noopener"); marcarResumo(id, dia); pintarBotoes(); m.close(); U.toast("Pronto! Resumo marcado como enviado."); }
+      if (ev.target.closest("[data-copiar]")) { await U.copyText(msg()); marcarResumo(id, dia); pintarBotoes(); U.toast("Texto copiado"); }
     });
   };
   carregar();

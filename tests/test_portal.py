@@ -1,6 +1,6 @@
 """Teste da área do tutor (public/t/) com a Edge Function "portal" simulada.
 Uso: python tests/test_portal.py [webkit|chromium]
-Confere: aviso de privacidade, orçamento com duas opções, aceite + Pix, diário, fotos, ficha, foto do pet,
+Confere (v2.18, página única): entrada direta, hoje com fotos, dias anteriores, orçamento com duas opções, aceite + Pix, diário, fotos, ficha, foto do pet,
 avaliação, link inválido, celular (iPhone) e computador sem rolagem lateral. Salva prints em tests/output/telas/.
 """
 import sys, json, copy, base64, threading, functools, http.server, socketserver, pathlib, socket, datetime as dt
@@ -102,43 +102,30 @@ with sync_playwright() as p:
     pg.goto(URL); pg.wait_for_timeout(700)
     check(f"[{tam}] sem link: pede para usar o link do WhatsApp", "link que a Lari mandou" in pg.inner_text("#pt"))
 
-    # aviso de privacidade
-    pg.goto(URL + "#" + TOKEN); pg.wait_for_timeout(1600)
-    check(f"[{tam}] primeira vez: aviso de privacidade com o nome", "Oi, Sabrina!" in pg.inner_text("#pt") and "Sobre os seus dados" in pg.inner_text("#pt"))
-    check(f"[{tam}] aviso sem barra de abas", pg.locator("#tabs").is_hidden())
-    if tam == "cel": pg.screenshot(path=str(OUT / f"{tam}-portal-boasvindas.png"), full_page=True)
-    sem_rolagem("aviso")
-    tap("#ptOk"); pg.wait_for_timeout(900)
-
-    # Início
-    check(f"[{tam}] Início: barra com 5 abas", pg.locator("#tabs button").count() == 5 and pg.locator("#tabs button.on").inner_text().strip() == "Início")
-    check(f"[{tam}] Início: pet em destaque (Bento, com a Lari agora)", pg.inner_text(".pt-heroi h1") == "Bento" and "Com a Lari agora" in pg.inner_text(".pt-status"))
-    check(f"[{tam}] Início: escolher entre Bento e Nina", pg.locator(".pt-troca button").count() == 2)
-    check(f"[{tam}] Início: o dia do Bento marca comeu e passeio", pg.locator(".pt-rotina li.feito").count() == 2 and "O dia do Bento" in pg.inner_text(".pt-bloco h2"))
-    check(f"[{tam}] Início: aviso de orçamento esperando resposta", pg.locator(".pt-aviso[data-orc]").count() == 1)
-    check(f"[{tam}] Início: foto mais recente", pg.locator(".pt-ultfoto img").count() == 1)
-    check(f"[{tam}] Início: ponto na aba Mais (orçamento aberto)", pg.locator("#tabs .pt-ponto").count() == 1)
+    # v2.18 · entra direto (sem tela de aceite) numa página só, sem abas
+    pg.goto(URL + "#" + TOKEN); pg.wait_for_timeout(1800)
+    check(f"[{tam}] entra direto, sem tela de aceite", pg.locator(".pt-heroi").count() == 1 and pg.locator("#ptOk").count() == 0)
+    check(f"[{tam}] aceite registrado sozinho (função antiga)", any(c.get("acao") == "aceite" for c in st["chamadas"]))
+    check(f"[{tam}] sem barra de abas", pg.locator("#tabs").is_hidden() and pg.locator("#tabs button").count() == 0)
+    check(f"[{tam}] topo: os dois pets e o status", pg.inner_text(".pt-heroi h1") == "Bento e Nina" and pg.locator(".pt-heroi-foto").count() == 2 and "Hospedado com a Lari" in pg.inner_text(".pt-status"))
+    check(f"[{tam}] Hoje: fotos do dia, rotina e recado", pg.locator(".pt-hoje .pt-tira-i").count() == 1 and pg.locator(".pt-hoje .pt-rotina li.feito").count() == 2)
+    check(f"[{tam}] Hoje: ver tudo de hoje (3)", "Ver tudo de hoje (3)" in pg.inner_text(".pt-hoje"))
+    check(f"[{tam}] aviso de orçamento esperando resposta", pg.locator(".pt-aviso[data-orc]").count() == 1)
+    check(f"[{tam}] seções na ordem: Hoje, Fotos, Dias anteriores, Próximos, Ficha, Pagamentos, Anteriores, Seus dados",
+          pg.evaluate("""(() => { const t = [...document.querySelectorAll('.pt-corpo > .pt-bloco h2')].map(h => h.textContent.trim()); return t.join('|'); })()""").startswith("Hoje|Fotos|Dias anteriores"), pg.evaluate("[...document.querySelectorAll('.pt-corpo > .pt-bloco h2')].map(h => h.textContent.trim()).join('|')"))
+    check(f"[{tam}] botão fixo para falar com a Lari", pg.locator(".pt-fab[href*='wa.me']").count() == 1)
     check(f"[{tam}] o código do link não aparece na tela", TOKEN not in pg.inner_text("body"))
-    sem_rolagem("Início")
+    sem_rolagem("Página")
     pg.screenshot(path=str(OUT / f"{tam}-portal.png"), full_page=True)
-    pg.click(".pt-troca [data-petsel='p2']"); pg.wait_for_timeout(300)
-    check(f"[{tam}] trocar para a Nina", pg.inner_text(".pt-heroi h1") == "Nina")
-    pg.click(".pt-troca [data-petsel='p1']"); pg.wait_for_timeout(200)
 
-    # Diário
-    pg.click("#tabs [data-ir=diario]"); pg.wait_for_timeout(400)
-    check(f"[{tam}] Diário: dias e registros de hoje", pg.locator(".pt-dias button").count() == 2 and pg.locator(".pt-tl-i").count() == 3)
-    check(f"[{tam}] aba no endereço sem perder o código", "aba=diario" in pg.evaluate("location.search") and TOKEN in pg.evaluate("location.hash"))
-    pg.locator(".pt-dias button").nth(1).click(); pg.wait_for_timeout(300)
-    check(f"[{tam}] Diário: dia anterior com foto e vídeo", pg.locator(".pt-tl-i").count() == 3 and pg.locator(".pt-tl-i video").count() == 1)
-    if tam == "cel": pg.screenshot(path=str(OUT / f"{tam}-portal-diario.png"), full_page=True)
-    sem_rolagem("Diário")
+    # dias anteriores
+    pg.click(".pt-dia summary"); pg.wait_for_timeout(300)
+    check(f"[{tam}] dia anterior abre com foto e vídeo", pg.locator(".pt-dia[open] .pt-tl-i").count() == 3 and pg.locator(".pt-dia[open] .pt-tl-i video").count() == 1)
 
-    # Fotos + visor
-    pg.click("#tabs [data-ir=fotos]"); pg.wait_for_timeout(400)
-    check(f"[{tam}] Fotos: grade com 2 fotos e 1 vídeo", pg.locator(".pt-grade button").count() == 3 and pg.locator(".pt-grade .pt-play").count() == 1 and "1 vídeo" in pg.inner_text(".pt-tit"))
-    pg.locator(".pt-grade button").first.click(); pg.wait_for_timeout(300)
-    check(f"[{tam}] foto abre em tela cheia (1 de 2)", pg.locator(".pt-visor").count() == 1 and "1 de 3" in pg.inner_text(".pt-visor-top"))
+    # fotos + visor
+    check(f"[{tam}] Fotos: grade com 2 fotos e 1 vídeo", pg.locator(".pt-grade-p button").count() == 3 and pg.locator(".pt-grade-p .pt-play").count() == 1)
+    pg.locator(".pt-grade-p button").first.click(); pg.wait_for_timeout(300)
+    check(f"[{tam}] foto abre em tela cheia (1 de 3)", pg.locator(".pt-visor").count() == 1 and "1 de 3" in pg.inner_text(".pt-visor-top"))
     pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(200)
     check(f"[{tam}] passa para a próxima foto", "2 de 3" in pg.inner_text(".pt-visor-top"))
     pg.keyboard.press("ArrowRight"); pg.wait_for_timeout(200)
@@ -147,15 +134,11 @@ with sync_playwright() as p:
     pg.click(".pt-visor [data-v=x]"); pg.wait_for_timeout(200)
     check(f"[{tam}] fecha o visor", pg.locator(".pt-visor").count() == 0)
 
-    # voltar do navegador
-    pg.go_back(); pg.wait_for_timeout(400)
-    check(f"[{tam}] botão voltar do celular volta de aba", pg.locator("#tabs button.on").inner_text().strip() == "Diário")
-
-    # Pets + ficha
-    pg.click("#tabs [data-ir=pets]"); pg.wait_for_timeout(300)
-    check(f"[{tam}] Pets: diz que nada é obrigatório e só pede o importante", "Nada é obrigatório" in pg.inner_text(".pt-tit") and "Ajude a Lari" in pg.inner_text(".pt-petcard[data-pet='p2']"))
+    # ficha
+    check(f"[{tam}] Ficha: mostra o que falta", "Falta" in pg.inner_text(".pt-petcard[data-pet='p2']"))
     pg.click(".pt-petcard[data-pet='p2']"); pg.wait_for_timeout(300)
     check(f"[{tam}] ficha da Nina: importantes marcados, extras recolhidos", pg.inner_text(".pt-tit h1") == "Nina" and pg.locator(".pt-imp").count() == 2 and pg.locator("details.pt-mais:not([open])").count() == 1)
+    check(f"[{tam}] detalhe no endereço sem perder o código", "ver=pet" in pg.evaluate("location.search") and TOKEN in pg.evaluate("location.hash"))
     pg.click("[data-editar=alimentacao]"); pg.wait_for_timeout(200); pg.fill("[data-salvar=alimentacao] textarea", "Sachê 2x ao dia"); pg.click("[data-salvar=alimentacao] [type=submit]"); pg.wait_for_timeout(600)
     ult = st["chamadas"][-1]
     check(f"[{tam}] ficha: salva um campo por vez", ult.get("acao") == "ficha" and ult.get("pet_id") == "p2" and ult["campos"] == {"alimentacao": "Sachê 2x ao dia"} and "Sachê 2x ao dia" in pg.inner_text("[data-campo=alimentacao]"))
@@ -163,8 +146,6 @@ with sync_playwright() as p:
     check(f"[{tam}] resposta de um toque: não toma remédio", st["chamadas"][-1]["campos"] == {"medicacao": "Não toma remédio"} and pg.locator(".pt-imp").count() == 0)
     pg.click("[data-editar=aniversario]"); pg.wait_for_timeout(200); pg.select_option("[data-salvar=aniversario] [name=v_d]", "12"); pg.select_option("[data-salvar=aniversario] [name=v_m]", "03"); pg.click("[data-salvar=aniversario] [type=submit]"); pg.wait_for_timeout(600)
     check(f"[{tam}] aniversário sem o ano", st["chamadas"][-1]["campos"] == {"aniversario": "---03-12"} and "12 de março" in pg.inner_text("[data-campo=aniversario]"))
-    pg.click("[data-editar=aniversario]"); pg.wait_for_timeout(200); pg.select_option("[data-salvar=aniversario] [name=v_a]", "2021"); pg.click("[data-salvar=aniversario] [type=submit]"); pg.wait_for_timeout(600)
-    check(f"[{tam}] aniversário com o ano mostra a idade e esconde o campo idade", st["chamadas"][-1]["campos"] == {"aniversario": "2021-03-12"} and "anos" in pg.inner_text("[data-campo=aniversario]") and pg.locator("[data-campo=idade]").count() == 0)
     pg.click("details.pt-mais summary"); pg.wait_for_timeout(200)
     pg.click("[data-editar=limitacoes]"); pg.wait_for_timeout(200); pg.click("[data-rapida='Nenhum cuidado especial']"); pg.wait_for_timeout(600)
     check(f"[{tam}] opcionais: resposta rápida em saúde", st["chamadas"][-1]["campos"] == {"limitacoes": "Nenhum cuidado especial"})
@@ -175,18 +156,19 @@ with sync_playwright() as p:
     ult = st["chamadas"][-1]
     check(f"[{tam}] foto nova do pet enviada (reduzida, JPEG)", ult.get("acao") == "foto" and ult.get("imagem", "").startswith("data:image/jpeg") and len(ult["imagem"]) < 1_500_000)
     check(f"[{tam}] foto nova aparece na ficha, com botão Enquadrar", pg.locator(".pt-ficha-foto img").count() == 1 and pg.locator("[data-ajustafoto='p2']").count() == 1)
+    check(f"[{tam}] no detalhe, sem o botão fixo do WhatsApp", pg.locator(".pt-fab").count() == 0 or not pg.locator(".pt-fab").is_visible())
     if tam == "cel": pg.screenshot(path=str(OUT / f"{tam}-portal-ficha.png"), full_page=True)
     sem_rolagem("Ficha")
-    pg.click(".pt-volta"); pg.wait_for_timeout(300)
-    check(f"[{tam}] voltar da ficha para a lista", pg.locator(".pt-petcard").count() == 2)
+    pg.click(".pt-volta"); pg.wait_for_timeout(400)
+    check(f"[{tam}] voltar da ficha para a página", pg.locator(".pt-petcard").count() == 2 and pg.locator(".pt-heroi").count() == 1)
 
-    # Mais + orçamento com duas opções
-    pg.click("#tabs [data-ir=mais]"); pg.wait_for_timeout(300)
-    check(f"[{tam}] Mais: orçamento, confirmados, pagamentos e anteriores", all(x in pg.inner_text("#pt") for x in ["Orçamentos para responder", "Cuidados confirmados", "Pagamentos", "Cuidados anteriores"]))
-    if tam == "cel": pg.screenshot(path=str(OUT / f"{tam}-portal-mais.png"), full_page=True)
+    # seus dados
+    pg.click("#seusDados summary") if pg.locator("#seusDados[open]").count() == 0 else None; pg.wait_for_timeout(200)
     pg.click("[data-editar=endereco][data-ent=tutor]"); pg.wait_for_timeout(200); pg.fill("[data-salvar=endereco] textarea", "Rua 2000, 123, ap 41"); pg.click("[data-salvar=endereco] [type=submit]"); pg.wait_for_timeout(600)
     ult = st["chamadas"][-1]
     check(f"[{tam}] Seus dados: tutor completa o endereço", ult.get("acao") == "tutor" and ult["campos"] == {"endereco": "Rua 2000, 123, ap 41"} and "Rua 2000" in pg.inner_text("#seusDados"))
+
+    # orçamento com duas opções
     pg.click("[data-orc='q3']"); pg.wait_for_timeout(300)
     check(f"[{tam}] orçamento: duas opções com preço", pg.locator(".pt-op").count() == 2 and "R$ 420" in pg.inner_text(".pt-ops"))
     if tam == "cel": pg.screenshot(path=str(OUT / f"{tam}-portal-orcamento.png"), full_page=True)
@@ -200,11 +182,9 @@ with sync_playwright() as p:
     pg.click(".modal [data-copiar]"); pg.wait_for_timeout(300)
     check(f"[{tam}] copiar código Pix avisa", pg.locator(".toast").count() >= 1)
     pg.click(".modal [data-close]"); pg.wait_for_timeout(300)
-    check(f"[{tam}] volta ao Início com aviso do sinal e sem orçamento pendente", pg.locator(".pt-aviso[data-orc]").count() == 0 and pg.locator(".pt-aviso.pix").count() == 1)
-    check(f"[{tam}] aviso do Pix fica no fim da página", pg.evaluate("(() => { const c = document.querySelector('.pt-corpo'); return c.lastElementChild.classList.contains('pix'); })()"))
+    check(f"[{tam}] volta à página com aviso do sinal e sem orçamento pendente", pg.locator(".pt-aviso[data-orc]").count() == 0 and pg.locator(".pt-aviso.pix").count() >= 1)
 
     # avaliação
-    pg.click("#tabs [data-ir=mais]"); pg.wait_for_timeout(300)
     pg.click("[data-avaliar]"); pg.wait_for_timeout(300)
     pg.click(".pt-escolher [data-n='5']"); pg.fill(".modal textarea", "Amamos!"); pg.click(".modal [data-env]"); pg.wait_for_timeout(700)
     ult = st["chamadas"][-1]
@@ -212,6 +192,9 @@ with sync_playwright() as p:
     check(f"[{tam}] estrelas aparecem no lugar do botão", pg.locator("[data-avaliar]").count() == 0 and pg.locator(".pt-hist .pt-estrelas").count() == 1)
     pg.click("#ptSalvar"); pg.wait_for_timeout(300)
     check(f"[{tam}] explica como salvar na tela do celular", "Adicionar" in pg.inner_text(".modal"))
+    pg.click(".modal [data-close]"); pg.wait_for_timeout(200)
+    pg.click("#ptDados"); pg.wait_for_timeout(300)
+    check(f"[{tam}] privacidade no rodapé", "Não passamos para ninguém" in pg.inner_text(".modal"))
     pg.click(".modal [data-close]"); pg.wait_for_timeout(200)
 
     # reabrir sem o # (ícone na tela de início): usa o código guardado

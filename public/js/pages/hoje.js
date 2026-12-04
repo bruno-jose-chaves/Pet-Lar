@@ -4,6 +4,7 @@ import * as db from "../db.js";
 import { gestao, admin } from "../perfil.js";
 import * as A from "../acoes.js";
 import { ic } from "../icones.js";
+import { resumoEnviadoEm } from "./diario.js";
 
 export function itemProposta(p, fotos = {}, extra = "") {
   const pets = (p.proposta_pets || []).map(x => x.pets).filter(Boolean);
@@ -16,15 +17,32 @@ export function itemProposta(p, fotos = {}, extra = "") {
     <div class="r">${extra}</div></a>`;
 }
 
+// v2.18 · cartão do atendimento de hoje: o botão grande leva direto para a visita (diário)
+function cardVisita(p, fotos, r, svc, hoje, tarde) {
+  const pets = (p.proposta_pets || []).map(x => x.pets).filter(Boolean);
+  const nomes = pets.map(x => x.nome).filter(Boolean).join(" e ") || p.tutor_nome || "Sem nome";
+  const env = resumoEnviadoEm(p.id, hoje), n = r?.n || 0, tutor1 = (p.tutor_nome || "").split(" ")[0];
+  const st = env ? `${ic("check")} Resumo enviado às ${new Date(env).toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
+    : n ? `${n} ${n > 1 ? "coisas marcadas" : "coisa marcada"}${r.fotos ? ` · ${r.fotos} foto${r.fotos > 1 ? "s" : ""}` : ""} · falta avisar ${U.esc(tutor1 || "o tutor")}`
+    : "Nada marcado ainda";
+  const acao = env ? "Abrir o dia" : n ? "Continuar e avisar" : p.servico === "hosp" ? "Registrar o dia" : "Começar visita";
+  return `<div class="vis-card${!env && tarde ? " pendente" : ""}${env ? " ok" : ""}">
+    <a class="vis-card-top" href="#/proposta/${p.id}">
+      <span class="vis-card-avs">${pets.slice(0, 3).map(x => `<span class="vis-av">${x.foto_path && fotos[x.foto_path] ? `<img src="${fotos[x.foto_path]}" alt="" loading="lazy">` : ic(U.iconePet(x))}</span>`).join("") || `<span class="vis-av">${U.PAW}</span>`}</span>
+      <span class="vis-card-t"><b>${U.esc(nomes)}</b><small>${U.svcPill(p.servico)} ${U.esc(svc)}${p.tutor_nome ? " · " + U.esc(p.tutor_nome) : ""}</small></span></a>
+    <p class="vis-card-st">${st}</p>
+    <a class="btn ${env ? "soft" : "primary"} vis-card-b" href="#/diario/${p.id}">${ic(env ? "diario" : "check")} ${acao}</a></div>`;
+}
+
 export async function mount(root) {
   const hoje = U.today();
   const g = gestao();
   const h = new Date().getHours(); const saud = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
   root.innerHTML = `<h1 class="pg">${saud}!</h1>
+    <h2 class="sec">Hoje · ${U.fmtY(hoje)} <span class="count" id="cHoje"></span></h2><div id="hoje">${U.skeleton(2)}</div>
     <div class="kpis" id="kpis">${'<div class="sk sk-kpi"></div>'.repeat(4)}</div>
     <div id="anivs"></div>
     ${g ? `<div id="fu"></div><div id="rasc"></div><div id="pend"></div>` : ""}
-    <h2 class="sec">Hoje · ${U.fmtY(hoje)} <span class="count" id="cHoje"></span></h2><div id="hoje">${U.skeleton(2)}</div>
     <h2 class="sec">Próximos 7 dias <span class="count" id="cProx"></span></h2><div id="prox">${U.skeleton(2)}</div>
     ${g ? `<a class="btn primary fab" href="#/proposta/nova">+ Nova proposta</a>` : ""}`;
 
@@ -45,7 +63,9 @@ export async function mount(root) {
   const fotos = await db.fotoUrls(paths).catch(() => ({}));
   const svcHoje = p => p.servico === "hosp" ? (p.data_inicio === hoje ? "chega hoje" : p.data_fim === hoje ? "vai embora hoje" : "hospedado") : p.servico === "visitas" ? "visita hoje" : p.servico === "banho" ? "banho" : "rotina";
   U.$("#cHoje", root).textContent = ativos.length;
-  U.$("#hoje", root).innerHTML = ativos.length ? `<div class="list">${ativos.map(p => `<div class="pwrap">${itemProposta(p, fotos, `<span class="pill aceita">${svcHoje(p)}</span>`)}<div class="qa"><a class="qa-b diario" href="#/diario/${p.id}">${ic("diario")} Diário de hoje</a></div></div>`).join("")}</div>` : `<div class="empty">Nenhum serviço hoje. Dia de descanso? 😌</div>`;
+  const reg = await db.diarioHoje(ativos.map(p => p.id), hoje).catch(() => ({}));
+  const tarde = new Date().getHours() >= 17;
+  U.$("#hoje", root).innerHTML = ativos.length ? `<div class="vis-cards">${ativos.map(p => cardVisita(p, fotos, reg[p.id], svcHoje(p), hoje, tarde)).join("")}</div>` : `<div class="empty">Nenhum serviço hoje. Dia de descanso? 😌</div>`;
   U.$("#cProx", root).textContent = prox.length;
   U.$("#prox", root).innerHTML = prox.length ? `<div class="list">${prox.map(p => itemProposta(p, fotos, `<b style="font-size:13px">${U.fmt(p.data_inicio)}</b>`)).join("")}</div>` : `<div class="empty">Nada confirmado para a próxima semana.</div>`;
   if (!g) return;

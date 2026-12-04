@@ -296,3 +296,12 @@ Origem: **Bruno** (pedido) ou **Claude** (observado durante o desenvolvimento, p
 - Diário (painel) e área do tutor: botão/rotina de passeio só com cão; xixi e cocô somem para exótico.
 - **Banco:** migração `20261203120000_petlar_especie_exotico.sql` (libera `especie = 'outro'`). **Precisa ser aplicada** antes de salvar um exótico.
 
+## v2.18 (04/12/2026) · visita guiada e área do tutor nova (aprovado pelo Bruno)
+Motivo: área do tutor sem uso real (só 7 registros de teste no diário, 1 link). A Lari achava difícil achar o botão e lembrar de alimentar.
+- **Lado da Lari:** Hoje abre com `cardVisita` (antes dos números): fotos, status ("Nada marcado ainda" / "N coisas marcadas · falta avisar" / "Resumo enviado às HH:MM") e botão grande (Começar visita / Registrar o dia / Continuar e avisar / Abrir o dia). Depois das 17h, sem resumo, o cartão fica terracota.
+- **Visita** (`pages/diario.js`): botões grandes (`botoesDoDia`: chegou/saiu na hospedagem, passeio só com cão, xixi/cocô fora para exótico, remédio quando há medicação ou hospedagem) que ficam verdes com a hora; foto/vídeo e recado como botões largos; barra fixa **Terminar e avisar {tutor}** com texto editável e o link da página (`db.linkTutorGarantido`: cria ou renova o link). Envio marcado no aparelho (`petlar_resumo:{id}:{dia}`).
+- Fotos e vídeos voltam para o painel (`MIDIA_NO_PAINEL = true`).
+- **Tutor** (`portal.js`): página única, sem abas nem aceite. Topo com os pets e status; avisos; Hoje (tira de fotos, rotina, recados, ver tudo); Fotos (6 + ver todas); Dias anteriores (`details`); Próximos; Ficha dos pets; Pagamentos; Anteriores; Seus dados; rodapé com privacidade; botão fixo do WhatsApp. Detalhes (`?ver=pet|orc|fotos&id=`) com voltar que devolve a rolagem.
+- **Função `portal`** (v16, publicada): abrir o link registra o aceite sozinho; contador de 1 visita por hora (D-04) também foi junto.
+- Despesas no Financeiro: **descartado** (Bruno, 04/12).
+

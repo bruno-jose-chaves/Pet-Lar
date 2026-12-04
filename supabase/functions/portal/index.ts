@@ -94,8 +94,12 @@ Deno.serve(async req => {
     if (acao === "dados") {
       // D-04: conta no máximo 1 visita por hora (recarregar a página não infla o número)
       const novaVisita = !a.ultimo_acesso || Date.now() - new Date(a.ultimo_acesso).getTime() > 3600e3;
-      await sb.from("tutor_acessos").update(novaVisita ? { ultimo_acesso: new Date().toISOString(), acessos: (a.acessos || 0) + 1 } : { ultimo_acesso: new Date().toISOString() }).eq("id", a.id);
-      return json(await dados(a));
+      // v2.18: sem tela de aceite. Abrir o link já vale como ciência do aviso de privacidade (que fica no rodapé da página)
+      const agora = new Date().toISOString();
+      const row: Record<string, unknown> = novaVisita ? { ultimo_acesso: agora, acessos: (a.acessos || 0) + 1 } : { ultimo_acesso: agora };
+      if (!a.aceite_em) row.aceite_em = agora;
+      await sb.from("tutor_acessos").update(row).eq("id", a.id);
+      return json(await dados({ ...a, aceite_em: a.aceite_em || agora }));
     }
     if (acao === "aceite") {
       if (!a.aceite_em) await chk(sb.from("tutor_acessos").update({ aceite_em: new Date().toISOString() }).eq("id", a.id));

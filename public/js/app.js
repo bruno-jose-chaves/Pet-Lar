@@ -199,7 +199,7 @@ async function start() {
   if (!session) loginView();
 }
 
-export const VERSAO = "2.17";
+export const VERSAO = "2.18";
 
 // L-39 · no celular, o nome da tela na barra de cima só aparece quando o título grande da página sai da tela.
 let obsTit = null, obsMut = null;

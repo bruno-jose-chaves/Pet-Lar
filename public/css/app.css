@@ -580,3 +580,54 @@ h2.sec.alerta{color:var(--erro)}
 .sec-n{font-size:var(--fs-1);background:var(--sand);color:var(--char);border-radius:var(--r-pill);padding:1px 7px;font-weight:900}
 .sec-b.on .sec-n{background:var(--terra);color:#fff}
 @media (max-width:480px){ .secoes{gap:0;justify-content:space-between} .sec-b{padding:10px 6px;font-size:var(--fs-2);gap:4px} .sec-n{padding:1px 5px} }
+
+/* ===== v2.18 · visita guiada (lado da Lari) ===== */
+.vis-cards{display:flex;flex-direction:column;gap:12px;margin-bottom:18px}
+.vis-card{background:var(--card,#fff);border:1px solid var(--line);border-left:5px solid var(--svc-vis);border-radius:var(--r-g);padding:14px;display:flex;flex-direction:column;gap:10px}
+.vis-card.pendente{border-left-color:var(--terra);background:#FFF6F0}
+.vis-card.ok{border-left-color:var(--ok)}
+.vis-card-top{display:flex;gap:12px;align-items:center;color:inherit;text-decoration:none}
+.vis-card-avs{display:flex}
+.vis-card-avs .vis-av+.vis-av{margin-left:-14px}
+.vis-av{width:52px;height:52px;border-radius:50%;overflow:hidden;background:var(--cream2);display:inline-grid;place-items:center;border:3px solid #fff;flex:none;color:var(--brown)}
+.vis-av img{width:100%;height:100%;object-fit:cover}
+.vis-av .ic{width:24px;height:24px}
+.vis-card-t{display:flex;flex-direction:column;gap:3px;min-width:0}
+.vis-card-t b{font-size:var(--fs-5);line-height:1.15}
+.vis-card-t small{color:var(--muted);font-size:var(--fs-2)}
+.vis-card-st{margin:0;font-size:var(--fs-3);color:var(--muted);display:flex;align-items:center;gap:6px}
+.vis-card.ok .vis-card-st{color:var(--ok);font-weight:700}
+.vis-card.pendente .vis-card-st{color:var(--terra-d,#A4523A);font-weight:700}
+.vis-card-st .ic{width:16px;height:16px}
+.vis-card-b{width:100%;justify-content:center;min-height:52px;font-size:var(--fs-4)}
+
+.vis-head{display:flex;gap:14px;align-items:center;margin:6px 0 4px}
+.vis-avs{display:flex}
+.vis-avs .vis-av{width:64px;height:64px}
+.vis-avs .vis-av+.vis-av{margin-left:-18px}
+.vis-tit{margin:0!important}
+.vis-dia{display:flex;align-items:center;justify-content:space-between;gap:8px;background:var(--cream2);border-radius:var(--r-pill);padding:4px;margin:12px 0 8px}
+.vis-dia b{font-size:var(--fs-3);text-align:center;flex:1}
+.vis-pets{align-items:center;margin-bottom:6px}
+.vis-dica{margin:6px 0 10px;color:var(--muted);font-size:var(--fs-3)}
+.vis-grade{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+@media (max-width:640px){.vis-grade{grid-template-columns:repeat(2,1fr)}}
+.vis-b{font:inherit;display:flex;flex-direction:column;align-items:flex-start;gap:4px;text-align:left;background:#fff;border:2px solid var(--line);border-radius:var(--r-g);padding:14px;min-height:104px;cursor:pointer;color:var(--char)}
+.vis-b-ic{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--cream2);font-size:22px;line-height:1}
+.vis-b-ic .ic{width:22px;height:22px}
+.vis-b b{font-size:var(--fs-4)}
+.vis-b small{font-size:var(--fs-2);color:var(--muted)}
+.vis-b.feito{border-color:var(--ok);background:#F1F6EF}
+.vis-b.feito .vis-b-ic{background:var(--ok);color:#fff}
+.vis-b.feito small{color:var(--ok);font-weight:700}
+.vis-b:active,.vis-b.pulse{transform:scale(.96)}
+.vis-mais{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 6px}
+@media (max-width:640px){.vis-mais{grid-template-columns:1fr}}
+.vis-larga{font:inherit;display:flex;gap:12px;align-items:center;text-align:left;background:#fff;border:2px dashed var(--line);border-radius:var(--r-g);padding:14px;cursor:pointer;color:var(--char);min-height:64px}
+.vis-larga .ic{width:26px;height:26px;color:var(--terra);flex:none}
+.vis-larga span{display:flex;flex-direction:column;gap:2px}
+.vis-larga small{color:var(--muted);font-size:var(--fs-2)}
+.vis-barra{position:sticky;bottom:0;z-index:20;padding:12px 0 calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--page,var(--cream)) 30%);margin-top:16px}
+@media (max-width:900px){.vis-barra{bottom:calc(64px + env(safe-area-inset-bottom))}}
+.vis-fim{width:100%;justify-content:center;min-height:56px;font-size:var(--fs-4)}
+.btn.primary.vis-fim.enviado{background:var(--ok);border-color:var(--ok);box-shadow:none}

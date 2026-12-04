@@ -1,4 +1,5 @@
-// Pet Lar · área do tutor. Um app simples, em abas: Início, Diário, Fotos, Pets e Mais.
+// Pet Lar · área do tutor (v2.18). Uma página só, sem abas e sem tela de aceite: o pet e o status no topo,
+// o dia de hoje com as fotos, os dias anteriores, a ficha e os pagamentos. Abre pelo link que vai em cada resumo.
 // O tutor entra pelo link pessoal que a Lari manda no WhatsApp (o código fica depois do #).
 // Tudo passa pela Edge Function "portal", que só mostra o que é deste tutor.
 import * as U from "./ui.js";
@@ -37,7 +38,6 @@ const campoPet = k => CAMPOS_PET.find(c => c.k === k);
 // dados de contato do tutor
 const CONTATO = [["whatsapp", "WhatsApp", "(47) 9 9999-9999", "tel", true], ["endereco", "Endereço", "Rua, número e complemento", "text", true], ["bairro", "Bairro", "", "text"], ["cidade", "Cidade", "Ex.: Balneário Camboriú", "text"], ["email", "E-mail", "seu@email.com", "email"]];
 const PORTES = [["P", "Pequeno"], ["M", "Médio"], ["G", "Grande"], ["GG", "Gigante"]];
-const ABAS = [["inicio", "casa", "Início"], ["diario", "diario", "Diário"], ["fotos", "foto", "Fotos"], ["pets", "pets", "Pets"], ["mais", "mais", "Mais"]];
 
 // ---------- link (código) ----------
 const ehToken = h => /^[A-Za-z0-9_-]{20,80}$/.test(h);
@@ -62,8 +62,7 @@ async function api(acao, extra = {}) {
 
 // ---------- estado e utilidades ----------
 let D = null;                         // dados do tutor
-let V = { aba: "inicio", sub: null }; // tela atual (sub = pet, orçamento ou dia)
-let petSel = null;                    // pet em destaque no Início
+let V = { ver: null, id: null };      // null = a página; ou um detalhe: "pet", "orc" ou "fotos"
 const primeiro = n => String(n || "").trim().split(/\s+/)[0] || "";
 const pet = id => D.pets.find(p => p.id === id);
 const nomes = ids => { const ns = ids.map(id => pet(id)?.nome).filter(Boolean); return ns.length <= 1 ? (ns[0] || "seu pet") : ns.slice(0, -1).join(", ") + " e " + ns.at(-1); };
@@ -90,15 +89,18 @@ function grupos() {
   };
 }
 
-// ---------- navegação (o # guarda o código do link, então a aba vai no ?aba=) ----------
-function ir(aba, sub = null, { trocar = false } = {}) {
-  V = { aba, sub };
-  const q = new URLSearchParams(); if (aba !== "inicio") q.set("aba", aba); if (sub) q.set("ver", sub);
+// ---------- navegação (o # guarda o código do link, então o detalhe vai no ?ver=) ----------
+let dadosAberto = false; // "Seus dados" continua aberto depois de salvar
+let rolagem = 0; // volta para o mesmo ponto da página ao sair de um detalhe
+function ir(ver = null, id = null, { trocar = false } = {}) {
+  if (!V.ver && ver) rolagem = window.scrollY;
+  V = { ver, id };
+  const q = new URLSearchParams(); if (ver) q.set("ver", ver); if (id) q.set("id", id);
   history[trocar ? "replaceState" : "pushState"](V, "", location.pathname + (q.toString() ? "?" + q : "") + location.hash);
-  pintar(); window.scrollTo(0, 0);
+  pintar(); window.scrollTo(0, ver ? 0 : rolagem);
 }
-function lerUrl() { const q = new URLSearchParams(location.search); return { aba: q.get("aba") || "inicio", sub: q.get("ver") }; }
-window.addEventListener("popstate", e => { V = e.state || lerUrl(); if (D && !D.precisa_aceite) pintar(); });
+function lerUrl() { const q = new URLSearchParams(location.search); return { ver: q.get("ver"), id: q.get("id") }; }
+window.addEventListener("popstate", e => { V = e.state || lerUrl(); if (D) { pintar(); if (!V.ver) window.scrollTo(0, rolagem); } });
 
 // ---------- telas de entrada ----------
 function semBarra() { barra.hidden = true; barra.innerHTML = ""; document.body.classList.remove("com-abas"); }
@@ -111,27 +113,6 @@ function erro(msg, tentar = true) {
     <a class="pt-btn pt-btn-2" href="${U.waLink(LARI_WHATS, "Oi, Lari! Meu link da Pet Lar não está abrindo.")}" target="_blank" rel="noopener">${ic("conversa")} Falar com a Lari</a></section>`;
   $("#ptDeNovo")?.addEventListener("click", carregar);
 }
-function aceite() {
-  semBarra();
-  tela.className = "pt-main";
-  tela.innerHTML = `<section class="pt-entrada pt-boas">
-    <img class="pt-logo" src="/assets/logo-petlar.webp" alt="Pet Lar">
-    <h1>Oi, ${U.esc(primeiro(D.tutor.nome))}!</h1>
-    <p>Este é o cantinho dos seus pets na Pet Lar.</p>
-    <ul class="pt-lista">
-      <li>${ic("foto")}<span>Fotos e o dia a dia deles com a Lari</span></li>
-      <li>${ic("pdf")}<span>Orçamentos para confirmar e o Pix do sinal</span></li>
-      <li>${ic("pets")}<span>A ficha de cada pet, sempre atualizada</span></li>
-    </ul>
-    <div class="pt-priv"><b>Sobre os seus dados</b><p>Guardamos seus dados e os dos seus pets (ficha, fotos e registros dos serviços) só para cuidar deles e falar com você. Não passamos para ninguém. Quando quiser, peça para a Lari apagar tudo.</p></div>
-    <button class="pt-btn" id="ptOk">${ic("check")} Entendi, quero entrar</button>
-    <p class="pt-nota">Este link é só seu. Não encaminhe para outras pessoas.</p></section>`;
-  $("#ptOk").addEventListener("click", async e => {
-    e.currentTarget.disabled = true;
-    try { D = await api("aceite"); iniciar(); } catch (err) { erro(err.message); }
-  });
-}
-
 // ---------- pedaços reutilizados ----------
 function linhaTempo(regs) {
   const mostrarPet = D.pets.length > 1;
@@ -149,47 +130,90 @@ function cardServico(p) {
     ${falta && D.pix ? `<button class="pt-link-a" data-pix="${p.id}">${ic("pix")} Pagar o sinal de ${U.brl2(s.valor)}</button>` : ""}</div></article>`;
 }
 
-// ---------- Início ----------
-function inicio() {
+// ---------- a página ----------
+const juntarN = ns => ns.length <= 1 ? (ns[0] || "") : ns.slice(0, -1).join(", ") + " e " + ns.at(-1);
+function rotinaDe(regs, ps) {
+  const tem = f => ps.some(f);
+  return ROTINA.filter(([k]) => regs.some(r => r.tipo === k) || ((k !== "remedio" || tem(p => p.medicacao)) && (k !== "passeio" || tem(p => !p.especie || p.especie === "cao")) && (!["xixi", "coco"].includes(k) || tem(p => p.especie !== "outro"))))
+    .map(([k, l]) => { const r = [...regs].reverse().find(x => x.tipo === k);
+      return `<li class="${r ? "feito" : ""}"><span class="pt-rot-ic">${ic(r ? "check" : k)}</span><b>${l}</b><span>${r ? hora(r.criado_em) : "ainda não"}</span></li>`; }).join("");
+}
+const tiraFotos = regs => regs.filter(r => r.foto).map(r => ehVideo(r) ? `<button class="pt-tira-i" data-foto="${r.id}" aria-label="Abrir vídeo"><video src="${U.esc(r.foto)}#t=0.1" muted playsinline preload="metadata"></video><span class="pt-play">${ic("play")}</span></button>`
+  : `<button class="pt-tira-i" data-foto="${r.id}" aria-label="Abrir foto"><img src="${U.esc(r.foto)}" alt="" loading="lazy"></button>`).join("");
+
+function pagina() {
   const g = grupos(), h = D.hoje;
-  if (!petSel || !pet(petSel)) petSel = g.agora[0]?.pets?.[0] || D.pets[0]?.id || null;
-  const p = pet(petSel);
-  const servAgora = g.agora.find(x => x.pets.includes(petSel)) || null;
-  const prox = g.prox.find(x => x.pets.includes(petSel)) || null;
-  const regsHoje = D.diario.filter(r => diaLocal(r.criado_em) === h && (!petSel || r.pet_id === petSel)).sort((a, b) => a.criado_em.localeCompare(b.criado_em));
-  const ultFoto = D.diario.find(r => r.foto && (!petSel || r.pet_id === petSel));
+  const ps = D.pets;
+  const nomesPets = juntarN(ps.map(p => p.nome).filter(Boolean)) || "Seus pets";
+  const servAgora = g.agora[0] || null, prox = g.prox[0] || null;
+  const regsHoje = D.diario.filter(r => diaLocal(r.criado_em) === h).sort((a, b) => a.criado_em.localeCompare(b.criado_em));
   const saud = (n => n < 12 ? "Bom dia" : n < 18 ? "Boa tarde" : "Boa noite")(new Date().getHours());
-  const status = servAgora ? `<span class="pt-vivo" aria-hidden="true"></span>Com a Lari agora, até ${U.fmt(servAgora.data_fim || servAgora.data_inicio)}`
-    : prox ? `Próximo cuidado em ${U.fmt(prox.data_inicio)}` : "Nenhum cuidado marcado";
-  const rotina = ROTINA.filter(([k]) => regsHoje.some(r => r.tipo === k) || (k !== "remedio" || p?.medicacao) && (k !== "passeio" || !p?.especie || p.especie === "cao") && (!["xixi", "coco"].includes(k) || p?.especie !== "outro")).map(([k, l]) => {
-    const r = [...regsHoje].reverse().find(x => x.tipo === k);
-    return `<li class="${r ? "feito" : ""}"><span class="pt-rot-ic">${ic(r ? "check" : k)}</span><b>${l}</b><span>${r ? hora(r.criado_em) : "ainda não"}</span></li>`; }).join("");
-  const ult = regsHoje.at(-1);
+  const status = servAgora ? `<span class="pt-vivo" aria-hidden="true"></span>${servAgora.servico === "hosp" ? "Hospedado com a Lari" : "Com a Lari hoje"}${(servAgora.data_fim || servAgora.data_inicio) > h ? `, até ${U.fmt(servAgora.data_fim)}` : ""}`
+    : prox ? `Próximo cuidado: ${U.pd(prox.data_inicio).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "")}` : "Quando precisar, é só chamar a Lari";
+  const recados = regsHoje.filter(r => r.tipo === "nota");
+  const dias = [...new Set(D.diario.map(r => diaLocal(r.criado_em)))].filter(d => d !== h).sort().reverse();
+  const todasFotos = D.diario.filter(r => r.foto);
+  const pagos = D.propostas.filter(p => p.status === "aceita" && (p.pagamentos || []).length);
+  const fal = faltando();
 
   return `<header class="pt-casa">
       <div class="pt-casa-top"><img class="pt-wm" src="/assets/wordmark.webp" alt="Pet Lar" width="92" height="21"><span>${saud}, ${U.esc(primeiro(D.tutor.nome))}</span></div>
-      ${D.pets.length > 1 ? `<div class="pt-troca" role="tablist" aria-label="Escolher pet">${D.pets.map(x => `<button role="tab" aria-selected="${x.id === petSel}" class="${x.id === petSel ? "on" : ""}" data-petsel="${x.id}">${fotoPet(x)}<span>${U.esc(x.nome)}</span></button>`).join("")}</div>` : ""}
-      <div class="pt-heroi">
-        <div class="pt-heroi-foto">${fotoPet(p)}</div>
-        <h1>${U.esc(p?.nome || "Seus pets")}</h1>
+      <div class="pt-heroi${ps.length > 1 ? " varios" : ""}">
+        <div class="pt-heroi-fotos">${(ps.length ? ps : [null]).slice(0, 3).map(p => `<div class="pt-heroi-foto">${fotoPet(p)}</div>`).join("")}</div>
+        <h1>${U.esc(nomesPets)}</h1>
         <p class="pt-status${servAgora ? " agora" : ""}">${status}</p>
       </div>
     </header>
     <div class="pt-corpo">
     ${g.abertas.map(o => `<button class="pt-aviso" data-orc="${o.id}">${ic("pdf")}<span><b>Orçamento esperando sua resposta</b><small>${U.esc(o.resumo || U.SERVICOS[o.servico] || "")}</small></span>${ic("seta")}</button>`).join("")}
-    ${servAgora || regsHoje.length ? `<section class="pt-bloco">
-      <div class="pt-bloco-h"><h2>O dia ${doDa(p)} ${U.esc(p?.nome || "pet")}</h2><button class="pt-link-a" data-ir="diario">Ver o diário</button></div>
-      <ul class="pt-rotina">${rotina}</ul>
-      <p class="pt-ultimo">${ult ? `Último registro às ${hora(ult.criado_em)}: ${U.esc((TIPOS[ult.tipo] || ["", ult.tipo])[1].toLowerCase())}${ult.nota ? `. “${U.esc(ult.nota)}”` : "."}` : "A Lari ainda não registrou nada hoje. Aparece aqui assim que ela marcar."}</p>
-    </section>` : ""}
-    ${ultFoto ? `<section class="pt-bloco pt-ultfoto"><div class="pt-bloco-h"><h2>${ehVideo(ultFoto) ? "Vídeo" : "Foto"} mais recente</h2><button class="pt-link-a" data-ir="fotos">Ver todas</button></div>
-      ${ehVideo(ultFoto) ? `<div class="pt-foto-g">${midia(ultFoto)}</div>` : `<button class="pt-foto-g" data-foto="${ultFoto.id}"><img src="${U.esc(ultFoto.foto)}" alt="" loading="lazy"></button>`}
-      <p class="pt-legenda">${ultFoto.nota ? U.esc(ultFoto.nota) + ". " : ""}${diaNome(diaLocal(ultFoto.criado_em))}, ${hora(ultFoto.criado_em)}</p></section>` : ""}
-    ${g.prox.length ? `<section class="pt-bloco"><div class="pt-bloco-h"><h2>Próximos cuidados</h2></div>${g.prox.slice(0, 3).map(cardServico).join("")}</section>` : ""}
-    ${!g.agora.length && !g.prox.length && !g.abertas.length ? `<section class="pt-bloco pt-vazio"><p>Quando quiser marcar um cuidado, é só chamar a Lari.</p><a class="pt-btn" href="${zap("Oi, Lari! Queria ver uma data para ")}" target="_blank" rel="noopener">${ic("conversa")} Pedir um orçamento</a></section>` : ""}
-    ${(() => { const n = faltando(); return n.total ? `<button class="pt-aviso leve" data-ir="${n.contato && !n.pets ? "mais" : "pets"}">${ic("nota")}<span><b>Complete o cadastro</b><small>Falta${n.total > 1 ? "m" : ""} ${n.total} informaç${n.total > 1 ? "ões" : "ão"}${n.pets ? " dos pets" : ""}${n.pets && n.contato ? " e" : ""}${n.contato ? " de contato" : ""}</small></span>${ic("seta")}</button>` : ""; })()}
     ${g.pix.map(o => `<button class="pt-aviso pix" data-pix="${o.id}">${ic("pix")}<span><b>Falta o sinal de ${U.brl2(sinalDe(o).valor)}</b><small>${U.esc(U.SERVICOS[o.servico] || "")}, ${U.esc(U.periodo(o.data_inicio, o.data_fim))}</small></span>${ic("seta")}</button>`).join("")}
-    </div>`;
+
+    ${servAgora || regsHoje.length ? `<section class="pt-bloco pt-hoje" id="hoje">
+      <div class="pt-bloco-h"><h2>Hoje</h2><span class="pt-bloco-s">${U.esc(diaLongo(h))}</span></div>
+      ${regsHoje.some(r => r.foto) ? `<div class="pt-tira">${tiraFotos(regsHoje)}</div>` : ""}
+      <ul class="pt-rotina">${rotinaDe(regsHoje, servAgora ? ps.filter(p => servAgora.pets.includes(p.id)) : ps)}</ul>
+      ${recados.map(r => `<blockquote class="pt-recado-l">${ic("nota")}<p>${U.esc(r.nota)}</p><span>Lari, ${hora(r.criado_em)}</span></blockquote>`).join("")}
+      ${regsHoje.length ? `<details class="pt-tudo"><summary>Ver tudo de hoje (${regsHoje.length})</summary>${linhaTempo(regsHoje)}</details>`
+        : `<p class="pt-ultimo">A Lari ainda não marcou nada hoje. Aparece aqui assim que ela marcar.</p>`}
+    </section>` : ""}
+
+    ${todasFotos.length ? `<section class="pt-bloco"><div class="pt-bloco-h"><h2>Fotos</h2>${todasFotos.length > 6 ? `<button class="pt-link-a" data-ver="fotos">Ver as ${todasFotos.length}</button>` : ""}</div>
+      <div class="pt-grade pt-grade-p">${todasFotos.slice(0, 6).map(r => `<button data-foto="${r.id}" aria-label="Abrir ${ehVideo(r) ? "vídeo" : "foto"}">${ehVideo(r) ? `<video src="${U.esc(r.foto)}#t=0.1" muted playsinline preload="metadata"></video><span class="pt-play">${ic("play")}</span>` : `<img src="${U.esc(r.foto)}" alt="" loading="lazy">`}</button>`).join("")}</div></section>` : ""}
+
+    ${dias.length ? `<section class="pt-bloco"><div class="pt-bloco-h"><h2>Dias anteriores</h2></div>
+      ${dias.slice(0, 14).map(d => { const rs = D.diario.filter(r => diaLocal(r.criado_em) === d).sort((a, b) => a.criado_em.localeCompare(b.criado_em)); const nf = rs.filter(r => r.foto).length;
+        return `<details class="pt-dia"><summary><b>${diaNome(d)}</b><span>${rs.length} registro${rs.length > 1 ? "s" : ""}${nf ? ` · ${nf} foto${nf > 1 ? "s" : ""}` : ""}</span></summary>${linhaTempo(rs)}</details>`; }).join("")}</section>` : ""}
+
+    ${g.prox.length ? `<section class="pt-bloco"><div class="pt-bloco-h"><h2>Próximos cuidados</h2></div>${g.prox.slice(0, 4).map(cardServico).join("")}</section>` : ""}
+    ${!g.agora.length && !g.prox.length && !g.abertas.length ? `<section class="pt-bloco pt-vazio"><p>Quando quiser marcar um cuidado, é só chamar a Lari.</p><a class="pt-btn" href="${zap("Oi, Lari! Queria ver uma data para ")}" target="_blank" rel="noopener">${ic("conversa")} Pedir um orçamento</a></section>` : ""}
+
+    ${ps.length ? `<section class="pt-bloco" id="pets"><div class="pt-bloco-h"><h2>Ficha ${ps.length > 1 ? "dos pets" : doDa(ps[0]) + " " + U.esc(ps[0].nome || "pet")}</h2></div>
+      <p class="pt-bloco-txt">O que a Lari precisa saber para cuidar bem. Preencha só o que souber.</p>
+      <div class="pt-pets">${ps.map(p => { const f = faltaPet(p);
+        return `<button class="pt-petcard" data-pet="${p.id}"><span class="pt-petcard-f">${fotoPet(p)}</span>
+        <span class="pt-petcard-t"><b>${U.esc(p.nome || "Seu pet")}</b><small>${[p.especie === "gato" ? "Gato" : p.especie === "outro" ? "" : "Cão", p.raca, U.anivTexto(p.aniversario).replace(/^.*\((.*)\)$/, "$1") || U.idadeTxt(p.idade)].filter(Boolean).map(U.esc).join(", ")}</small>
+        <em class="${f.length ? "falta" : "ok"}">${f.length ? `Falta: ${f.map(c => c.l.toLowerCase()).join(", ")}` : "Ficha em dia"}</em></span>${ic("seta")}</button>`; }).join("")}</div></section>` : ""}
+
+    ${pagos.length ? `<section class="pt-bloco"><div class="pt-bloco-h"><h2>Pagamentos</h2></div>${pagos.slice(0, 6).map(o => `<div class="pt-pag"><b>${U.esc(U.SERVICOS[o.servico] || "")}, ${U.esc(U.periodo(o.data_inicio, o.data_fim))}</b>
+      ${o.pagamentos.map(x => `<div class="pt-pag-l${x.pago_em ? " pago" : ""}"><span>${U.esc(x.descricao)}</span><span>${U.brl2(x.valor)}</span><em>${x.pago_em ? `pago em ${U.fmt(x.pago_em)}` : `vence ${U.fmt(x.vencimento)}`}</em></div>`).join("")}
+      ${o.pagamentos.some(x => !x.pago_em) && D.pix ? `<button class="pt-link-a" data-pix="${o.id}">${ic("pix")} Pagar com Pix</button>` : ""}</div>`).join("")}</section>` : ""}
+
+    ${g.passadas.length ? `<section class="pt-bloco"><div class="pt-bloco-h"><h2>Cuidados anteriores</h2></div>${g.passadas.slice(0, 8).map(o => `<div class="pt-hist">
+      <span><b>${U.esc(U.SERVICOS[o.servico] || "")}</b><small>${U.esc(nomes(o.pets))}, ${U.esc(U.periodo(o.data_inicio, o.data_fim))}</small></span>
+      ${o.avaliacao ? `<span class="pt-estrelas" aria-label="Você deu ${o.avaliacao.nota} de 5">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= o.avaliacao.nota ? "s" : ""}">${ic("estrela")}</i>`).join("")}</span>`
+        : `<button class="pt-btn pt-btn-2 pt-btn-p" data-avaliar="${o.id}">${ic("estrela")} Avaliar</button>`}</div>`).join("")}</section>` : ""}
+
+    <details class="pt-bloco pt-ficha pt-mais" id="seusDados"${fal.contato || dadosAberto ? " open" : ""}><summary><h2>Seus dados</h2><span>${fal.contato ? `falta${fal.contato > 1 ? "m" : ""} ${fal.contato}` : "em dia"}</span></summary>${CONTATO.map(([k, l, ph, , imp]) => `<div class="pt-campo${imp && !D.tutor[k] ? " pede" : ""}" data-campo="${k}">
+      <div class="pt-campo-h"><b>${l}${imp && !D.tutor[k] ? ' <span class="pt-imp">importante</span>' : ""}</b><button class="pt-link-a" data-editar="${k}" data-ent="tutor">${D.tutor[k] ? "Mudar" : "Preencher"}</button></div>
+      <p class="${D.tutor[k] ? "" : "vazio"}">${D.tutor[k] ? U.esc(D.tutor[k]) : (ph || "Toque em Preencher")}</p></div>`).join("")}</details>
+
+    <footer class="pt-rodape">
+      ${D.contato?.instagram ? `<a class="pt-linha" href="https://instagram.com/${U.esc(D.contato.instagram.replace(/^@/, ""))}" target="_blank" rel="noopener">${ic("coracao")}<span><b>Instagram da Pet Lar</b><small>${U.esc(D.contato.instagram)}</small></span>${ic("seta")}</a>` : ""}
+      <button class="pt-linha" id="ptSalvar">${ic("casa")}<span><b>Deixar na tela do celular</b><small>Para abrir com um toque, como um app</small></span>${ic("seta")}</button>
+      <p class="pt-nota">Este link é só seu. Guardamos seus dados e os dos seus pets só para cuidar deles e falar com você. <button class="pt-link-a" id="ptDados">Privacidade</button></p>
+    </footer>
+    </div>
+    <a class="pt-fab" href="${zap("Oi, Lari! ")}" target="_blank" rel="noopener">${ic("conversa")} Falar com a Lari</a>`;
 }
 
 // o que ainda falta no cadastro (para o tutor completar)
@@ -202,22 +226,11 @@ function faltando() {
 const faltaPet = p => CAMPOS_PET.filter(c => c.imp && !p[c.k]);
 const valorPet = (p, c) => c.tipo === "porte" ? (PORTES.find(x => x[0] === p.porte) || [])[1] : c.tipo === "aniv" ? U.anivTexto(p.aniversario) : c.k === "idade" ? U.idadeTxt(p.idade) : p[c.k];
 
-// ---------- Diário ----------
-function diario() {
-  const dias = [...new Set(D.diario.map(r => diaLocal(r.criado_em)))].sort().reverse();
-  if (!dias.length) return `<header class="pt-tit"><h1>Diário</h1></header><div class="pt-corpo"><section class="pt-bloco pt-vazio"><p>Cada vez que seu pet estiver com a Lari, ela registra aqui o que ele comeu, os passeios, as fotos e os recados.</p></section></div>`;
-  const dia = dias.includes(V.sub) ? V.sub : dias[0];
-  const regs = D.diario.filter(r => diaLocal(r.criado_em) === dia).sort((a, b) => a.criado_em.localeCompare(b.criado_em));
-  return `<header class="pt-tit"><h1>Diário</h1></header>
-    <div class="pt-dias" role="tablist" aria-label="Dias">${dias.slice(0, 40).map(d => `<button role="tab" aria-selected="${d === dia}" class="${d === dia ? "on" : ""}" data-dia="${d}">${diaNome(d)}</button>`).join("")}</div>
-    <div class="pt-corpo"><section class="pt-bloco"><h2 class="pt-dia-t">${diaLongo(dia)}</h2>${linhaTempo(regs)}</section></div>`;
-}
-
 // ---------- Fotos ----------
 function fotos() {
   const fs = D.diario.filter(r => r.foto);
   const nv = fs.filter(ehVideo).length, nf = fs.length - nv;
-  return `<header class="pt-tit"><h1>Fotos</h1>${fs.length ? `<p>${[nf ? `${nf} foto${nf > 1 ? "s" : ""}` : "", nv ? `${nv} vídeo${nv > 1 ? "s" : ""}` : ""].filter(Boolean).join(" e ")} dos últimos 60 dias</p>` : ""}</header>
+  return `<header class="pt-tit pt-tit-volta"><button class="pt-volta" data-volta aria-label="Voltar">${ic("setaE")}</button><h1>Fotos</h1>${fs.length ? `<p>${[nf ? `${nf} foto${nf > 1 ? "s" : ""}` : "", nv ? `${nv} vídeo${nv > 1 ? "s" : ""}` : ""].filter(Boolean).join(" e ")} dos últimos 60 dias</p>` : ""}</header>
     <div class="pt-corpo">${fs.length ? `<div class="pt-grade">${fs.map(r => `<button data-foto="${r.id}" aria-label="Abrir ${ehVideo(r) ? "vídeo" : "foto"}">${ehVideo(r) ? `<video src="${U.esc(r.foto)}#t=0.1" muted playsinline preload="metadata"></video><span class="pt-play">${ic("play")}</span>` : `<img src="${U.esc(r.foto)}" alt="" loading="lazy">`}</button>`).join("")}</div>`
       : `<section class="pt-bloco pt-vazio"><p>As fotos que a Lari tirar dos seus pets aparecem aqui.</p></section>`}</div>`;
 }
@@ -248,16 +261,7 @@ async function compartilharFoto(r) {
   } catch (e) { if (e.name !== "AbortError") U.toast(ehVideo(r) ? "Não consegui salvar o vídeo. Abra o vídeo e use o botão de compartilhar dele." : "Não consegui salvar. Toque e segure a foto para salvar."); }
 }
 
-// ---------- Pets ----------
-function pets() {
-  if (V.sub && pet(V.sub)) return fichaPet(pet(V.sub));
-  return `<header class="pt-tit"><h1>${D.pets.length > 1 ? "Seus pets" : "Seu pet"}</h1><p>Conte para a Lari o que souber. Nada é obrigatório.</p></header>
-    <div class="pt-corpo">${D.pets.length ? `<div class="pt-pets">${D.pets.map(p => { const f = faltaPet(p);
-      return `<button class="pt-petcard" data-pet="${p.id}"><span class="pt-petcard-f">${fotoPet(p)}</span>
-        <span class="pt-petcard-t"><b>${U.esc(p.nome)}</b><small>${[p.especie === "gato" ? "Gato" : p.especie === "outro" ? "" : "Cão", p.raca, U.anivTexto(p.aniversario).replace(/^.*\((.*)\)$/, "$1") || U.idadeTxt(p.idade)].filter(Boolean).map(U.esc).join(", ")}</small>
-        <em class="${f.length ? "falta" : "ok"}">${f.length ? `Ajude a Lari: ${f.map(c => c.l.toLowerCase()).join(", ")}` : "Ficha em dia"}</em></span>${ic("seta")}</button>`; }).join("")}</div>`
-      : `<section class="pt-bloco pt-vazio"><p>Seus pets ainda não estão cadastrados. Fale com a Lari.</p></section>`}</div>`;
-}
+// ---------- ficha do pet ----------
 function linhaCampo(p, c) {
   const v = valorPet(p, c);
   return `<div class="pt-campo${c.imp && !v ? " pede" : ""}" data-campo="${c.k}">
@@ -266,7 +270,7 @@ function linhaCampo(p, c) {
 }
 function fichaPet(p) {
   const semNome = !String(p.nome || "").trim();
-  return `<header class="pt-tit pt-tit-volta"><button class="pt-volta" data-ir="pets" aria-label="Voltar para os pets">${ic("setaE")}</button><h1>${U.esc(p.nome || "Seu pet")}</h1></header>
+  return `<header class="pt-tit pt-tit-volta"><button class="pt-volta" data-volta aria-label="Voltar">${ic("setaE")}</button><h1>${U.esc(p.nome || "Seu pet")}</h1></header>
     <div class="pt-corpo">
     <div class="pt-ficha-foto">${fotoPet(p)}<div class="pt-ficha-fbtn">${p.foto ? `<button class="pt-btn pt-btn-2 pt-btn-p" data-ajustafoto="${p.id}">${ic("foto")} Enquadrar</button>` : ""}<button class="pt-btn pt-btn-2 pt-btn-p" data-trocafoto="${p.id}">${ic("camera")} ${p.foto ? "Trocar" : "Pôr uma foto"}</button></div></div>
     <p class="pt-ficha-sub">Preencha só o que souber. O que estiver marcado como <b>importante</b> ajuda a Lari a cuidar ${/a$/i.test(p.nome || "") ? "dela" : "dele"} no dia a dia.</p>
@@ -280,7 +284,7 @@ function editarCampo(ent, k) {
   const el = tela.querySelector(`[data-campo="${k}"]`);
   let l, ph, tipo, area = false, rapidas = [], atual;
   if (ent === "tutor") { const c = CONTATO.find(f => f[0] === k); [, l, ph, tipo] = c; area = k === "endereco"; atual = D.tutor[k]; }
-  else { const c = campoPet(k) || { k: "nome", l: "Nome", ph: "Como ele se chama" }; ({ l, ph = "", tipo, area = false, rapidas = [] } = c); atual = pet(V.sub)[k]; }
+  else { const c = campoPet(k) || { k: "nome", l: "Nome", ph: "Como ele se chama" }; ({ l, ph = "", tipo, area = false, rapidas = [] } = c); atual = pet(V.id)[k]; }
   const campo = tipo === "porte" ? `<div class="pt-portes" role="radiogroup">${PORTES.map(([v, t]) => `<label><input type="radio" name="v" value="${v}"${atual === v ? " checked" : ""}><span>${t}</span></label>`).join("")}</div>`
     : tipo === "aniv" ? `<div class="pt-aniv">${U.anivCampos(atual, "v")}</div>`
     : area ? `<textarea id="f_${k}" name="v" rows="3" maxlength="1000" placeholder="${ph}">${U.esc(atual || "")}</textarea>`
@@ -291,38 +295,13 @@ function editarCampo(ent, k) {
   const inp = el.querySelector("textarea, input[type=text], input[type=tel], input[type=email], input:not([type])"); if (inp) { inp.focus(); inp.setSelectionRange?.(inp.value.length, inp.value.length); }
 }
 
-// ---------- Mais (orçamentos, pagamentos, histórico, contato) ----------
-function mais() {
-  const sel = V.sub && D.propostas.find(p => p.id === V.sub); if (sel) return orcamento(sel);
-  const g = grupos();
-  const pagos = D.propostas.filter(p => p.status === "aceita" && (p.pagamentos || []).length);
-  return `<header class="pt-tit"><h1>Mais</h1></header><div class="pt-corpo">
-    ${g.abertas.length ? `<section class="pt-bloco"><h2>Orçamentos para responder</h2>${g.abertas.map(o => `<button class="pt-linha" data-orc="${o.id}">${ic("pdf")}<span><b>${U.esc(o.resumo || U.SERVICOS[o.servico] || "Orçamento")}</b><small>${o.opcoes?.length === 2 ? "Duas opções para escolher" : U.brl(o.valor_total)}</small></span>${ic("seta")}</button>`).join("")}</section>` : ""}
-    ${g.agora.length || g.prox.length ? `<section class="pt-bloco"><h2>Cuidados confirmados</h2>${[...g.agora, ...g.prox].map(cardServico).join("")}</section>` : ""}
-    ${pagos.length ? `<section class="pt-bloco"><h2>Pagamentos</h2>${pagos.slice(0, 8).map(o => `<div class="pt-pag"><b>${U.esc(U.SERVICOS[o.servico] || "")}, ${U.esc(U.periodo(o.data_inicio, o.data_fim))}</b>
-      ${o.pagamentos.map(x => `<div class="pt-pag-l${x.pago_em ? " pago" : ""}"><span>${U.esc(x.descricao)}</span><span>${U.brl2(x.valor)}</span><em>${x.pago_em ? `pago em ${U.fmt(x.pago_em)}` : `vence ${U.fmt(x.vencimento)}`}</em></div>`).join("")}
-      ${o.pagamentos.some(x => !x.pago_em) && D.pix ? `<button class="pt-link-a" data-pix="${o.id}">${ic("pix")} Pagar com Pix</button>` : ""}</div>`).join("")}</section>` : ""}
-    ${g.passadas.length ? `<section class="pt-bloco"><h2>Cuidados anteriores</h2>${g.passadas.slice(0, 12).map(o => `<div class="pt-hist">
-      <span><b>${U.esc(U.SERVICOS[o.servico] || "")}</b><small>${U.esc(nomes(o.pets))}, ${U.esc(U.periodo(o.data_inicio, o.data_fim))}</small></span>
-      ${o.avaliacao ? `<span class="pt-estrelas" aria-label="Você deu ${o.avaliacao.nota} de 5">${[1, 2, 3, 4, 5].map(n => `<i class="${n <= o.avaliacao.nota ? "s" : ""}">${ic("estrela")}</i>`).join("")}</span>`
-        : `<button class="pt-btn pt-btn-2 pt-btn-p" data-avaliar="${o.id}">${ic("estrela")} Avaliar</button>`}</div>`).join("")}</section>` : ""}
-    <section class="pt-bloco pt-ficha" id="seusDados"><h2>Seus dados</h2>${CONTATO.map(([k, l, ph, , imp]) => `<div class="pt-campo${imp && !D.tutor[k] ? " pede" : ""}" data-campo="${k}">
-      <div class="pt-campo-h"><b>${l}${imp && !D.tutor[k] ? ' <span class="pt-imp">importante</span>' : ""}</b><button class="pt-link-a" data-editar="${k}" data-ent="tutor">${D.tutor[k] ? "Mudar" : "Preencher"}</button></div>
-      <p class="${D.tutor[k] ? "" : "vazio"}">${D.tutor[k] ? U.esc(D.tutor[k]) : (ph || "Toque em Preencher")}</p></div>`).join("")}</section>
-    <section class="pt-bloco">
-      <a class="pt-linha" href="${zap("Oi, Lari! ")}" target="_blank" rel="noopener">${ic("conversa")}<span><b>Falar com a Lari</b><small>Pelo WhatsApp</small></span>${ic("seta")}</a>
-      ${D.contato?.instagram ? `<a class="pt-linha" href="https://instagram.com/${U.esc(D.contato.instagram.replace(/^@/, ""))}" target="_blank" rel="noopener">${ic("coracao")}<span><b>Instagram da Pet Lar</b><small>${U.esc(D.contato.instagram)}</small></span>${ic("seta")}</a>` : ""}
-      <button class="pt-linha" id="ptSalvar">${ic("casa")}<span><b>Deixar na tela do celular</b><small>Para abrir com um toque, como um app</small></span>${ic("seta")}</button>
-      <button class="pt-linha" id="ptDados">${ic("olho")}<span><b>Privacidade</b><small>Como cuidamos das suas informações</small></span>${ic("seta")}</button>
-    </section>
-    <p class="pt-nota">Este link é só seu. Não encaminhe para outras pessoas.</p></div>`;
-}
+// ---------- orçamento ----------
 function orcamento(p) {
   const ops = Array.isArray(p.opcoes) && p.opcoes.length === 2 ? p.opcoes : null;
   const aberto = p.status === "enviada";
   const vencida = aberto && p.validade_ate && p.validade_ate < D.hoje;
   const rec = Number(p.escolhida || p.recomendada) || 1;
-  return `<header class="pt-tit pt-tit-volta"><button class="pt-volta" data-ir="mais" aria-label="Voltar">${ic("setaE")}</button><h1>Orçamento</h1></header>
+  return `<header class="pt-tit pt-tit-volta"><button class="pt-volta" data-volta aria-label="Voltar">${ic("setaE")}</button><h1>Orçamento</h1></header>
     <div class="pt-corpo"><section class="pt-bloco pt-orc">
       <p class="pt-orc-num">${U.esc(p.numero || "")}${p.validade_ate && aberto ? `, vale até ${U.fmt(p.validade_ate)}` : ""}</p>
       <h2>${U.esc(p.resumo || U.SERVICOS[p.servico] || "Proposta")}</h2>
@@ -345,14 +324,11 @@ function orcamento(p) {
 
 // ---------- pintar ----------
 function pintar() {
-  if (D.precisa_aceite) return aceite();
-  barra.hidden = false; document.body.classList.add("com-abas");
-  const ab = ABAS.some(a => a[0] === V.aba) ? V.aba : "inicio";
-  const n = grupos().abertas.length;
-  const temMidia = D.diario.some(r => r.foto); // fotos e vídeos vão pelo WhatsApp por enquanto: sem mídia, a aba Fotos some
-  barra.innerHTML = ABAS.filter(([k]) => k !== "fotos" || temMidia || ab === "fotos").map(([k, i, l]) => `<button class="${k === ab ? "on" : ""}" data-ir="${k}"${k === ab ? ' aria-current="page"' : ""}>${ic(i)}<span>${l}</span>${k === "mais" && n ? `<i class="pt-ponto" aria-label="${n} orçamento para responder"></i>` : ""}</button>`).join("");
-  tela.className = "pt-main aba-" + ab;
-  tela.innerHTML = ({ inicio, diario, fotos, pets, mais })[ab]();
+  semBarra();
+  const p = V.ver === "pet" && V.id && pet(V.id), o = V.ver === "orc" && V.id && D.propostas.find(x => x.id === V.id);
+  const ver = p ? "pet" : o ? "orc" : V.ver === "fotos" ? "fotos" : null;
+  tela.className = "pt-main " + (ver ? "pt-detalhe" : "pt-pagina");
+  tela.innerHTML = p ? fichaPet(p) : o ? orcamento(o) : ver === "fotos" ? fotos() : pagina();
 }
 
 // ---------- ações ----------
@@ -362,7 +338,7 @@ async function confirmarProposta(id, op) {
   const ok = await U.confirmDialog(`Confirmar ${o ? `a opção ${o.n} (${o.titulo || U.SERVICOS[o.servico] || ""})` : "o orçamento"} de ${U.brl(valor)}? Depois é só pagar o sinal de ${U.brl2(valor / 2)} pelo Pix.`, { ok: "Sim, quero confirmar" });
   if (!ok) return;
   try {
-    D = await api("aceitar", { proposta_id: id, opcao: op || null }); ir("inicio", null, { trocar: true });
+    D = await api("aceitar", { proposta_id: id, opcao: op || null }); ir(null, null, { trocar: true });
     const novo = D.propostas.find(x => x.id === id);
     if (novo && D.pix) verPix(novo); else U.toast("Confirmado! Sua escolha ficou registrada. Se quiser, avise a Lari no WhatsApp.", 5000);
   } catch (e) { U.toast(e.message, 4500); }
@@ -420,13 +396,12 @@ function seusDados() {
 }
 
 document.addEventListener("click", e => {
-  if (!D || D.precisa_aceite || e.target.closest(".pt-visor, .modal-bg")) return;
+  if (!D || e.target.closest(".pt-visor, .modal-bg")) return;
   const t = e.target;
-  const irB = t.closest("[data-ir]"); if (irB) return ir(irB.dataset.ir);
-  const ps = t.closest("[data-petsel]"); if (ps) { petSel = ps.dataset.petsel; return pintar(); }
-  const dia = t.closest("[data-dia]"); if (dia) return ir("diario", dia.dataset.dia, { trocar: true });
-  const orc = t.closest("[data-orc]"); if (orc) return ir("mais", orc.dataset.orc);
-  const pc = t.closest("[data-pet]"); if (pc) return ir("pets", pc.dataset.pet);
+  if (t.closest("[data-volta]")) { if (history.state?.ver && history.length > 1) history.back(); else ir(null, null, { trocar: true }); return; }
+  const vr = t.closest("[data-ver]"); if (vr) return ir(vr.dataset.ver);
+  const orc = t.closest("[data-orc]"); if (orc) return ir("orc", orc.dataset.orc);
+  const pc = t.closest("[data-pet]"); if (pc) return ir("pet", pc.dataset.pet);
   const ac = t.closest("[data-aceitar]"); if (ac) return confirmarProposta(ac.dataset.aceitar, ac.dataset.op ? Number(ac.dataset.op) : null);
   const px = t.closest("[data-pix]"); if (px) return verPix(D.propostas.find(x => x.id === px.dataset.pix));
   const fo = t.closest("[data-foto]"); if (fo) return verFoto(fo.dataset.foto);
@@ -446,8 +421,8 @@ async function salvarCampo(f, v) {
   const k = f.dataset.salvar, ent = f.dataset.ent;
   const b = f.querySelector("[type=submit]"); b.disabled = true;
   try {
-    if (ent === "tutor") { await api("tutor", { campos: { [k]: v } }); D.tutor[k] = v || null; }
-    else { const id = V.sub; await api("ficha", { pet_id: id, campos: { [k]: v } }); Object.assign(pet(id), { [k]: v || null, atualizado_tutor_em: new Date().toISOString() }); }
+    if (ent === "tutor") { await api("tutor", { campos: { [k]: v } }); D.tutor[k] = v || null; dadosAberto = true; }
+    else { const id = V.id; await api("ficha", { pet_id: id, campos: { [k]: v } }); Object.assign(pet(id), { [k]: v || null, atualizado_tutor_em: new Date().toISOString() }); }
     pintar(); U.toast(v ? "Salvo. A Lari já vê a novidade." : "Apagado.");
   } catch (err) { b.disabled = false; U.toast(err.message); }
 }
@@ -469,7 +444,7 @@ function iniciar() { V = lerUrl(); history.replaceState(V, "", location.href); p
 async function carregar() {
   if (!TOKEN) return erro("Para entrar, use o link que a Lari mandou no seu WhatsApp.", false);
   tela.innerHTML = `<div class="pt-carregando"><div class="sk" style="height:44vh;border-radius:0 0 48px 48px"></div><div class="sk" style="height:90px;margin:18px;border-radius:22px"></div></div>`;
-  try { D = await api("dados"); iniciar(); }
+  try { D = await api("dados"); if (D.precisa_aceite) D = await api("aceite"); iniciar(); } // função antiga ainda pedia o aceite: entra direto
   catch (e) { if (e.status === 401) { try { localStorage.removeItem("petlar_tutor"); } catch {} return erro(e.message, false); } erro(e.message); }
 }
 carregar();

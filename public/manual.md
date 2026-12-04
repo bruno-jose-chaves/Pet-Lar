@@ -282,32 +282,37 @@ As abas Propostas, Pets, Tutores e Agenda têm o botão **⚙️ Filtros**. O Fi
 | Agenda | Tipo de serviço · espécie · nome do tutor ou do pet. O aviso de capacidade continua contando todos os hóspedes. |
 
 
-## Diário do pet
+## Visita do dia (diário do pet)
 
-Durante uma estadia ou visita, registre com um toque o que aconteceu. No fim do dia, mande o resumo para o tutor.
+A ideia: **marcar o que acontece é o mesmo que avisar o tutor**. Você não precisa lembrar de "alimentar" nada à parte. No fim da visita, um botão monta a mensagem para o WhatsApp com tudo o que você marcou e o link da página do pet.
 
-**Onde abrir:**
-- Na tela **Hoje**, botão **📓 Diário de hoje** em cada serviço em andamento.
-- No orçamento aceito: menu ••• → **Diário do serviço**.
+**Onde abrir:** a tela **Hoje** mostra no topo um cartão para cada atendimento do dia, com a foto dos pets e um botão grande:
 
-**Como usar:**
+| Botão | Quando aparece |
+|---|---|
+| **Começar visita** | Visitas, pacote ou banho, nada marcado ainda |
+| **Registrar o dia** | Hospedagem, nada marcado ainda |
+| **Continuar e avisar** | Já tem coisa marcada, mas o resumo ainda não foi mandado |
+| **Abrir o dia** | O resumo já foi mandado (o cartão fica verde: "Resumo enviado às 15:20") |
 
-1. Toque no que aconteceu: 🍽️ Comeu · 💧 Bebeu água · 🦮 Passeou · 💛 Xixi · 💩 Cocô · 💊 Remédio · 😴 Dormiu · 🎾 Brincou. O registro entra na hora, com o horário.
-2. **Fotos no WhatsApp:** por enquanto, fotos e vídeos vão direto pelo WhatsApp (decisão de 12/11/2026, para não pagar armazenamento maior agora). O botão abre a conversa com o tutor e marca no diário "Fotos e vídeos enviados no seu WhatsApp", para o tutor ver na área dele. A foto de perfil de cada pet continua no painel.
-   - *Quando voltarmos a guardar no painel* (é só ligar uma chave no código): o botão vira **Foto ou vídeo**. Vídeos de até **90 segundos**. O vídeo vai **original, na qualidade do iPhone**, sempre que tiver até 48 MB (o limite do plano grátis). Se passar disso, o painel regrava em **Full HD** com a maior qualidade que cabe (nunca abaixo de Full HD). Deixe a tela ligada enquanto aparece "Preparando o vídeo em Full HD…".
-   - O tutor vê o vídeo no diário e na aba Fotos da área do tutor.
-3. **📝 Recado:** escreve qualquer coisa ("comeu tudo e dormiu no sofá").
-4. Com mais de um pet, os botões **Registrar para** escolhem de quem é o registro. Já vêm todos marcados.
-5. Errou? Toque em **Desfazer** no aviso. Para mudar a hora ou o texto, ou apagar, toque no registro na linha do tempo.
-6. Use as setas para ver os outros dias do serviço. Registro feito em outro dia entra ao meio-dia, e dá para ajustar a hora.
+A partir das 17h, o cartão de quem ainda não recebeu o resumo fica terracota, para lembrar. Também dá para abrir pelo orçamento aceito: menu ••• → **Diário do serviço**.
 
-**📤 Mandar resumo do dia:** monta o texto com tudo o que foi registrado ("08:10 🍽️ Comeu…"). Toque em **Mandar no WhatsApp** e depois em **Compartilhar as fotos** para mandar as fotos do dia na mesma conversa.
+**Na visita:**
 
-A ficha de cada pet mostra o diário de todos os serviços, dia por dia. Mais para frente, este diário é o que o tutor vai ver na área dele.
+1. Toque em cada coisa assim que acontecer: Comeu · Bebeu água · Passeou (só cachorro) · Xixi · Cocô · Brincou · Dormiu · Remédio. O botão fica **verde com a hora**, então dá para ver o que já foi feito. Na hospedagem, aparecem também **Chegou** (1º dia) e **Foi para casa** (último dia).
+2. **Foto ou vídeo:** tire ou escolha da galeria. A foto vai para a página do tutor (não precisa mais mandar pelo WhatsApp). Vídeos de até 90 segundos.
+3. **Escrever um recado:** "comeu tudo e dormiu no sofá". Aparece em destaque para o tutor.
+4. Com mais de um pet, **Marcar para** escolhe de quem é. Já vêm todos marcados.
+5. Errou? **Desfazer** no aviso. Para mudar hora ou texto, ou apagar, toque no registro em **O dia até agora**.
+6. As setas mudam o dia. Registro feito em outro dia entra ao meio-dia (dá para ajustar a hora).
+
+**Terminar e avisar o tutor** (botão fixo embaixo): abre o resumo pronto, com o link da página do pet no fim. Dá para mudar o texto. Toque em **Mandar no WhatsApp**. O link é criado (ou renovado) sozinho, sem precisar ir na ficha do tutor.
+
+A ficha de cada pet continua mostrando o diário de todos os serviços.
 
 ## Espaço para fotos e vídeos
 
-> Hoje as fotos e vídeos do diário vão pelo WhatsApp. O painel guarda só a foto de perfil dos pets. O que está abaixo vale para quando o envio pelo painel for ligado de novo.
+> Desde a v2.18 (04/12/2026), as fotos e vídeos da visita ficam no painel e aparecem na página do tutor.
 
 Fotos e vídeos ficam no armazenamento privado do Supabase (plano grátis: **1 GB**). Em **Configurações → Fotos e vídeos guardados** aparece quanto já foi usado.
 
@@ -323,50 +328,37 @@ Fotos e vídeos ficam no armazenamento privado do Supabase (plano grátis: **1 G
 
 ## Área do tutor
 
-Cada cliente pode ter um **link só dele**, sem senha e sem código, para acompanhar os pets pelo celular. Foi pensado para quem não tem intimidade com tecnologia: é só tocar no link que chega pelo WhatsApp.
-
-### Como mandar o link
-
-1. Abra **Tutores** e toque no cliente.
-2. Em **Área do tutor**, toque em **Criar link da área do tutor**.
-3. Toque em **Mandar no WhatsApp**. A mensagem já vai pronta, com o link.
-
-Na mesma caixa você vê quando o link foi criado, se o cliente já aceitou o aviso de privacidade, o último acesso e quantas vezes ele entrou.
-
-| Botão | Para que serve |
-|---|---|
-| Mandar no WhatsApp | Abre a conversa com o cliente e a mensagem com o link |
-| Copiar link | Para colar em outro lugar |
-| Ver como o tutor vê | Abre a área do tutor exatamente como o cliente vê |
-| Trocar link | O link antigo para de funcionar e nasce um novo (use se o cliente encaminhou para alguém) |
-| Desativar | O link para de funcionar na hora |
+Cada cliente tem uma **página só dele**, sem senha e sem código. Desde a v2.18 o link vai **sozinho no fim de cada resumo da visita**, então o tutor recebe todo dia que tiver cuidado. Não precisa mais criar e mandar o link à parte (mas ainda dá, pela ficha do tutor).
 
 ### O que o cliente vê
 
-A área do tutor funciona como um aplicativo, com uma barra de 5 abas embaixo:
+Uma página só, sem abas e sem tela de aceite. Ele toca no link e já cai no dia do pet:
 
-| Aba | O que tem |
+| Parte da página | O que tem |
 |---|---|
-| Primeira vez | Boas-vindas e o aviso sobre os dados (LGPD). Ele toca em **Entendi, quero entrar** |
-| **Início** | O pet em destaque (foto grande), se ele está com você agora, **o dia do pet** (comeu, água, passeio, xixi, cocô e remédio, com a hora em que você marcou), a foto ou vídeo mais recente e os próximos cuidados. O aviso de orçamento para responder fica no topo; **Complete o cadastro** e **Falta o sinal (Pix)** ficam no fim da página, para não atrapalhar. Com mais de um pet, ele troca de pet no topo |
-| **Diário** | Os dias com registro (Hoje, Ontem…) e a linha do tempo de cada dia, com recados e fotos |
-| **Fotos** | Todas as fotos e vídeos dos últimos 60 dias. Toque para ver em tela cheia, passar para o lado e salvar ou compartilhar |
-| **Pets** | Cada pet com uma ficha em forma de conversa. **Nada é obrigatório**: só 3 itens aparecem como *importante* (porte, o que come e remédios) e o resto fica em **Se quiser contar mais**, recolhido. Tem respostas de um toque ("Não toma remédio", "SRD", "Nenhum cuidado especial") e o **aniversário** (dia e mês; o ano só se souber). O cliente também troca a foto |
-| **Mais** | Orçamentos para responder (com as duas opções, se houver), cuidados confirmados, pagamentos (pago ou a vencer, com Pix), cuidados anteriores com estrelas, **Seus dados** (WhatsApp e endereço como importantes; bairro, cidade e e-mail se quiser), falar com você, como deixar na tela do celular e privacidade |
+| **Topo** | Foto dos pets e o status: "Hospedado com a Lari, até 06/12", "Com a Lari hoje" ou "Próximo cuidado: sex, 06/12" |
+| **Avisos** | Orçamento esperando resposta e sinal (Pix) pendente |
+| **Hoje** | As fotos do dia (passando para o lado), o que já foi feito (comeu, água, passeio, xixi, cocô, remédio, com a hora), os recados em destaque e **Ver tudo de hoje** |
+| **Fotos** | As 6 mais recentes; **Ver as N** abre todas. Toque para ver em tela cheia e salvar |
+| **Dias anteriores** | Um por linha ("Ontem · 3 registros · 2 fotos"); toque para abrir |
+| **Próximos cuidados** | Datas confirmadas, com o Pix do sinal se faltar |
+| **Ficha dos pets** | O que falta preencher. Toque no pet para completar (porte, o que come, remédios e o resto se quiser) e trocar a foto |
+| **Pagamentos** e **Cuidados anteriores** | Pago ou a vencer, com Pix; estrelas para avaliar |
+| **Seus dados** | WhatsApp, endereço, bairro, cidade e e-mail (fica recolhido quando está tudo preenchido) |
+| **Rodapé** | Instagram, como deixar na tela do celular e o aviso de privacidade |
 
-Quando ele confirma um orçamento, a proposta vira **Aceita** e abre o Pix do sinal (QR Code e copia e cola).
+Um botão verde **Falar com a Lari** fica sempre embaixo. Quando ele confirma um orçamento, a proposta vira **Aceita** e abre o Pix do sinal.
 
 ### O que muda no painel
 
-- Quando o cliente aceita pelo link, a proposta fica **Aceita**, com sinal e saldo lançados no Financeiro, igual a quando você marca **Aceitou**.
-- Quando ele atualiza a ficha ou a foto, a ficha do pet mostra o aviso **O tutor atualizou a ficha pela área do tutor**.
-- As estrelas aparecem no **Histórico de orçamentos** do cliente.
+- Quando o cliente aceita pelo link, a proposta fica **Aceita**, com sinal e saldo lançados no Financeiro.
+- Quando ele atualiza a ficha ou a foto, a ficha do pet mostra **O tutor atualizou a ficha pela área do tutor**.
 - Ele só vê os próprios pets. Valores de outros clientes, a agenda e o financeiro nunca aparecem.
+- Na ficha do tutor (Área do tutor) dá para ver o último acesso e quantas vezes ele entrou, copiar, **Trocar link** (se ele encaminhou para alguém) ou **Desativar**.
 
 ### Dicas
 
-- Mande o link logo depois que o cliente aceitar o primeiro orçamento, ou junto com o orçamento.
-- O link não vence sozinho. Se o cliente perder, mande de novo (o mesmo). Se ele encaminhar para alguém, use **Trocar link**.
+- O link é renovado sozinho cada vez que você manda um resumo.
 - Para o cliente: no iPhone, Compartilhar → **Adicionar à Tela de Início**. No Android, três pontinhos → **Adicionar à tela inicial**.
 
 ## Regras de preço
@@ -421,6 +413,7 @@ O painel segue a **tabela v2.3**. A nota completa está no Obsidian ("Pet Lar - 
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.18 | 04/12/2026 | **Visita guiada e página do tutor nova.** Hoje abre com um cartão por atendimento e o botão **Começar visita**; os botões ficam verdes com a hora; **Terminar e avisar** manda o resumo com o link da página do pet. Fotos e vídeos voltam para o painel. A área do tutor virou **uma página só**, sem abas e sem tela de aceite: hoje com fotos, dias anteriores, ficha e pagamentos |
 | 2.17 | 03/12/2026 | **Gato não ganha passeio** no texto da proposta (hospedagem e pacote). Nova espécie **Exótico** (pássaro, peixe, hamster…) na proposta, na ficha do pet e nos filtros. Diário e área do tutor sem "passeio" para gato e exótico, e sem xixi/cocô para exótico |
 | 2.16 | 01/12/2026 | **Menos abas**: Hoje, Propostas, Agenda, Clientes e Financeiro. Respostas virou as seções **Cobrar** e **Reconfirmar** dentro de Propostas; Tutores, Pets e Completar cadastros viraram **Clientes** (Tutores · Pets · Incompletos). "Por cliente" saiu de Propostas (o histórico fica na ficha do tutor) |
 | 2.15 | 30/11/2026 | **Cópia do banco** pelo próprio painel (Configurações › Cópia do banco, só administrador): baixa um arquivo com todos os dados; a tela Hoje lembra quando passar de 7 dias |
