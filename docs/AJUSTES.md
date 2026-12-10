@@ -306,3 +306,11 @@ Motivo: área do tutor sem uso real (só 7 registros de teste no diário, 1 link
 - Despesas no Financeiro: **descartado** (Bruno, 04/12).
 - **v2.18.1 (04/12):** botão "Mandar só o link da página" na visita (`#dLink`). Teste de todas as telas no celular (390 px, dados reais, sem gravar): sem rolagem lateral e sem erros; alvos de toque maiores (nomes em Incompletos, "Ajustes e recado", "Seus dados" e "Privacidade" na página do tutor).
 
+## v2.19 (10/12/2026) · tabela v2.4 (decisões do Bruno)
+- `T.visita` 70 → **60**; `segundaVisita` 0,40 → **0,50** (2ª do dia R$ 30).
+- `T.hosp` = P 100 · M **120** · G **140** · GG **160** · gato 100. `soFimDeSemana(a, n)`: até 4 dias, todos entre sexta e segunda, com sábado ou domingo → todas as diárias ×1,2 (não soma com feriado; `R.fds`, nota interna).
+- **Visita estendida**: saiu `T.estendida` (150). Usa `T.hosp` por porte, pet a mais 60% (mais caro primeiro), ×1,2 no sábado/domingo (`ehFds`) ou feriado, sem somar.
+- `S.cobrarDesloc` (padrão sim): checkbox no passo 1 quando fora de BC; desmarcado zera o deslocamento.
+- `S.mostrarDesc` (padrão sim) e `adds[].mostrar`: o que fica escondido é embutido proporcionalmente nos itens do PDF (`detailOf`), sem "de R$", e a soma das linhas bate com o total. Também vale para a imagem e a mensagem do WhatsApp.
+- Testes de preço: 34 (30 valores + 4 de PDF).
+

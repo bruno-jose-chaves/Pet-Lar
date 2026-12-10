@@ -52,7 +52,7 @@ export async function mount(root) {
           <form id="fP"><label class="f">Nova senha<input type="password" name="s" minlength="8" autocomplete="new-password"></label><div class="row-actions"><button class="btn soft" type="submit">Trocar senha</button><button class="btn danger" type="button" id="bSair">Sair</button></div></form>
         </div>
         ${G ? `<div class="panel" style="margin-top:12px" id="erros"></div>` : ""}
-        <div class="panel" style="margin-top:12px"><h3>Sobre</h3><p class="muted" style="margin:0">Pet Lar · painel v${VERSAO} · tabela de preços v2.3 · <a href="#/ajuda">Como usar</a><br>Dados no Supabase (São Paulo) · site na Cloudflare</p></div>
+        <div class="panel" style="margin-top:12px"><h3>Sobre</h3><p class="muted" style="margin:0">Pet Lar · painel v${VERSAO} · tabela de preços v2.4 · <a href="#/ajuda">Como usar</a><br>Dados no Supabase (São Paulo) · site na Cloudflare</p></div>
       </div>
     </div>`;
   async function testePix() {

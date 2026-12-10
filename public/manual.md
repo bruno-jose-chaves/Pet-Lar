@@ -374,22 +374,29 @@ Um botão verde **Falar com a Lari** fica sempre embaixo. Quando ele confirma um
 
 ## Regras de preço
 
-O painel segue a **tabela v2.3**. A nota completa está no Obsidian ("Pet Lar - Servicos e Precos").
+O painel segue a **tabela v2.4** (10/12/2026). A nota completa está no Obsidian ("Pet Lar - Servicos e Precos").
 
 | Item | Regra |
 |---|---|
-| Visita | R$ 70. A 2ª visita do mesmo dia tem 40% de desconto |
+| Visita | **R$ 60**. A 2ª visita do mesmo dia sai pela metade (**R$ 30**) |
 | Pacote viagem (visitas) | 5–9 dias −5% · 10–24 dias −10% · 25+ dias −15% |
 | Pacote mensal | Mês = 4,3 semanas. 1–2x/semana −5% · 3–4x −10% · 5x ou mais −15% |
-| Visita estendida (3h) | R$ 150 |
-| Hospedagem | P, M e gato R$ 100 · G e GG R$ 120. Conta o dia de entrada e o de saída. 7–20 diárias −10% · 21+ −15% |
-| Pet adicional | Visita: +R$ 42 se passeia, +R$ 15 se não passeia. Hospedagem: 60% da diária |
+| Hospedagem | **P R$ 100 · M R$ 120 · G R$ 140 · GG R$ 160 · gato R$ 100**. Conta o dia de entrada e o de saída. 7–20 diárias −10% · 21+ −15% |
+| Hospedagem só no fim de semana | **+20%** em todas as diárias quando a estadia tem até 4 dias, só entre sexta e segunda, com sábado ou domingo (ex.: sexta a domingo, sábado a segunda, sexta a segunda). Não soma com feriado. Não aparece para o cliente |
+| Visita estendida (3h) | **Mesma tabela da hospedagem** (P R$ 100 · M R$ 120 · G R$ 140 · GG R$ 160 · gato R$ 100), pet a mais 60%. **+20% no sábado e no domingo** |
+| Pet adicional | Visita: +60% se passeia (R$ 36), +R$ 15 se não passeia. Hospedagem e estendida: 60% da diária |
 | Banho em casa | P R$ 90 · M R$ 120 · G R$ 160 · GG R$ 200 · gato R$ 100. Quinzenal −10% · semanal −15% · 2º pet −10% |
-| Exótico | Visitas: igual a qualquer pet (o 2º pet em diante +R$ 15, como pet que não passeia). Hospedagem: valor de gato, com aviso para conferir. Banho: não tem (só cães e gatos) |
-| Deslocamento | Itajaí e Camboriú R$ 30 por deslocamento. Outra cidade: valor digitado |
+| Exótico | Visitas: igual a qualquer pet (o 2º pet em diante +R$ 15). Hospedagem: valor de gato, com aviso para conferir. Banho: não tem |
+| Deslocamento | Itajaí e Camboriú R$ 30 por deslocamento. Outra cidade: valor digitado. **Opcional:** desmarque "Cobrar deslocamento" no passo 1 para não cobrar |
 | Feriados | +20% (24/12, 25/12, 31/12, 01/01 e Carnaval). Não aparece para o cliente |
 | Pagamento | 50% para confirmar, 50% no fim |
 | Arredondamento | Múltiplo de R$ 5 |
+
+### Esconder adicional ou desconto do tutor
+
+- **Adicional** (ex.: cão bravo): desmarque **mostrar para o tutor** no adicional. O valor continua no total, mas entra dentro dos itens do PDF, sem linha separada.
+- **Desconto ou valor combinado:** desmarque **Mostrar o desconto para o tutor** no passo 4. O PDF, a imagem e a mensagem mostram só o valor final, sem "de R$…" e sem a linha do desconto.
+- No painel (quadro do valor) você continua vendo tudo, com a marca "escondido do tutor".
 
 ## Palavras usadas no painel
 
@@ -424,6 +431,7 @@ O painel segue a **tabela v2.3**. A nota completa está no Obsidian ("Pet Lar - 
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.19 | 10/12/2026 | **Tabela v2.4:** visita R$ 60 (2ª do dia R$ 30); hospedagem P 100 · M 120 · G 140 · GG 160 e +20% quando é só fim de semana; visita estendida pela tabela da hospedagem com +20% no sábado e domingo. **Deslocamento opcional** e opção de **esconder do tutor** o adicional e o desconto |
 | 2.18 | 04/12/2026 | **Visita guiada e página do tutor nova.** Hoje abre com um cartão por atendimento e o botão **Começar visita**; os botões ficam verdes com a hora; **Terminar e avisar** manda o resumo com o link da página do pet. Fotos e vídeos voltam para o painel. A área do tutor virou **uma página só**, sem abas e sem tela de aceite: hoje com fotos, dias anteriores, ficha e pagamentos |
 | 2.17 | 03/12/2026 | **Gato não ganha passeio** no texto da proposta (hospedagem e pacote). Nova espécie **Exótico** (pássaro, peixe, hamster…) na proposta, na ficha do pet e nos filtros. Diário e área do tutor sem "passeio" para gato e exótico, e sem xixi/cocô para exótico |
 | 2.16 | 01/12/2026 | **Menos abas**: Hoje, Propostas, Agenda, Clientes e Financeiro. Respostas virou as seções **Cobrar** e **Reconfirmar** dentro de Propostas; Tutores, Pets e Completar cadastros viraram **Clientes** (Tutores · Pets · Incompletos). "Por cliente" saiu de Propostas (o histórico fica na ficha do tutor) |
