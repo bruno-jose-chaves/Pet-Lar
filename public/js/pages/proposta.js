@@ -110,7 +110,8 @@ const TEMPLATE = `
       </label>
       <div id="descOpts" class="desc-opts hide"></div>
       <div id="descWarn" class="warn hide">Acima do teto de 15%. Tudo bem se for uma exceção combinada.</div>
-      <label class="check"><input type="checkbox" data-k="mostrarDesc"> Mostrar o desconto para o tutor <span class="hint">Desmarcado: o PDF mostra só o valor final, sem "de R$…" nem a linha do desconto</span></label>
+      <label class="check"><input type="checkbox" data-k="mostrarDesc"> Mostrar o desconto para o tutor</label>
+      <p class="hint" style="margin:-4px 0 12px">Desmarcado, o PDF mostra só o valor final, sem "de R$…" e sem a linha do desconto.</p>
       <label class="f"><span id="vfLbl">Valor final combinado (R$)</span> <span class="hint">Deixe vazio para usar a conta da tabela. Use quando fechar um valor diferente com o cliente. Conta da tabela: <b id="valorTabela">—</b></span>
         <input type="number" min="0" step="5" inputmode="decimal" data-k="valorFechado" placeholder="Pela tabela">
       </label>
