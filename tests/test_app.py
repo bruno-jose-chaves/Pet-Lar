@@ -703,6 +703,7 @@ with sync_playwright() as p:
       const pagoEm = T.pagamentos.find(g => g.id === pid).pago_em; const hl = (() => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); })();
       await db.updateProposta('z1', { status: 'cancelada' }); const d = T.pagamentos.filter(g => g.proposta_id === 'z1').map(g => g.descricao);
       T.propostas.push({ id: 'z2', numero: 'PL-TESTE-2', tutor_nome: 'Rita', status: 'recusada', servico: 'hosp', valor_total: 999, data_inicio: mais(2), data_fim: mais(4), payload: {} });
+      T.propostas.push({ id: 'z3', numero: 'PL-TESTE-3', tutor_nome: 'Lia', status: 'enviada', servico: 'visitas', valor_total: 300, data_inicio: mais(1), data_fim: mais(3), enviada_em: new Date(Date.now() - 5 * 864e5).toISOString(), payload: {} });
       T.pagamentos.push({ id: 'gz2', proposta_id: 'z2', descricao: 'Sinal (50%)', valor: 500, vencimento: mais(0), pago_em: null, forma: null });
       const abertos = (await db.pagamentosAbertos()).map(g => g.id);
       return { a, b, c, d, dataLocal: pagoEm === hl, z2fora: !abertos.includes('gz2') };
@@ -719,7 +720,12 @@ with sync_playwright() as p:
     check("Respostas: aba 'Reconfirmar' com quem recusou", pg.locator(".pwrap[data-pid=z2] [data-qa=reconf]").count() == 1)
     check("Respostas: rascunho/recusada sem botões enganosos", pg.locator(".pwrap[data-pid=z2] [data-qa=recusada]").count() == 0)
     pg.click(".pwrap[data-pid=z2] [data-qa=dispensar]"); pg.wait_for_timeout(700)
-    check("Respostas: 'Resolvido, sem a gente' tira da lista e grava", pg.locator(".pwrap[data-pid=z2]").count() == 0 and bool(DB("T.propostas.find(x=>x.id==='z2').reconfirmada_em")))
+    check("Respostas: 'Resolveu sem a gente' tira da lista e grava", pg.locator(".pwrap[data-pid=z2]").count() == 0 and bool(DB("T.propostas.find(x=>x.id==='z2').reconfirmada_em")))
+    pg.click(".pwrap[data-pid=z3] [data-qa=dispensar]"); pg.wait_for_timeout(700)
+    check("Reconfirmar: quem não tinha respondido e resolveu sem a gente vai para Recusadas", DB("T.propostas.find(x=>x.id==='z3').status") == "recusada" and pg.locator(".pwrap[data-pid=z3]").count() == 0, str(DB("JSON.stringify(T.propostas.find(x=>x.id==='z3'))")) + " | " + str(pg.locator(".pwrap[data-pid=z3]").count()))
+    pg.click(".toast.acao button"); pg.wait_for_timeout(700)
+    check("Reconfirmar: desfazer volta para Enviada e para a lista", DB("T.propostas.find(x=>x.id==='z3').status") == "enviada" and not DB("T.propostas.find(x=>x.id==='z3').reconfirmada_em"))
+    DB("(()=>{const p=T.propostas.find(x=>x.id==='z3'); p.status='recusada'; return 1})()")
     check("Menu: nomes claros (Propostas, Clientes, Configurações, Como usar)", all(t in pg.inner_text(".topnav") for t in ["Propostas", "Clientes", "Configurações", "Como usar"]) and "Respostas" not in pg.inner_text(".topnav"))
     go("#/clientes"); pg.wait_for_timeout(800)
     check("Clientes: abre na última seção usada, com Tutores · Pets · Incompletos", pg.locator(".secoes .sec-b").count() == 3 and pg.evaluate("location.hash") in ("#/tutores", "#/pets", "#/completar"))

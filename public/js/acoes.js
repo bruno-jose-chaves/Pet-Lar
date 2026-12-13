@@ -59,7 +59,7 @@ export function botoesReconfirmar(p) {
   return `<div class="qa" data-qa-row="${p.id}">
     <a class="qa-b zap" data-qa="reconf" data-id="${p.id}" href="${U.waLink(p.tutores?.whatsapp, msgReconfirmar(p))}" target="_blank" rel="noopener">${ic("conversa")} Chamar</a>
     <button class="qa-b ok" data-qa="aceita" data-id="${p.id}">${ic("check")} Fechou</button>
-    <button class="qa-b" data-qa="dispensar" data-id="${p.id}">${ic("x")} Resolvido, sem a gente</button>
+    <button class="qa-b" data-qa="dispensar" data-id="${p.id}">${ic("x")} Resolveu sem a gente</button>
   </div>`;
 }
 
@@ -144,7 +144,14 @@ export function ligar(container, getP, depoisTela) {
           await db.atualizarProposta(p.id, { status: antes }); p.status = antes; db.invalidate("lista"); depois(p, "desfeito"); U.toast("Desfeito");
         });
       }
-      else if (acao === "dispensar") { await db.marcarReconfirmada(p.id); p.reconfirmada_em = new Date().toISOString(); U.toast("Ok, saiu da lista."); depois(p, acao); }
+      else if (acao === "dispensar") { // v2.20: o tutor resolveu com outra pessoa → vai para Recusadas (antes só saía desta lista)
+        const antes = p.status, vira = ["enviada", "expirada"].includes(antes) ? "recusada" : antes;
+        await db.atualizarProposta(p.id, { status: vira, reconfirmada_em: new Date().toISOString() }); db.invalidate("lista");
+        p.status = vira; p.reconfirmada_em = new Date().toISOString(); depois(p, acao);
+        U.toastAcao(`${p.tutor_nome || "Proposta"}: foi para Recusadas`, "Desfazer", async () => {
+          await db.atualizarProposta(p.id, { status: antes, reconfirmada_em: null }); p.status = antes; p.reconfirmada_em = null; db.invalidate("lista"); depois(p, "desfeito"); U.toast("Desfeito");
+        });
+      }
       else if (acao === "adiar") {
         const d = await escolherAdiar(); if (!d) return;
         await db.atualizarProposta(p.id, { lembrar_em: d }); p.lembrar_em = d; db.invalidate("lista");

@@ -314,3 +314,7 @@ Motivo: área do tutor sem uso real (só 7 registros de teste no diário, 1 link
 - `S.mostrarDesc` (padrão sim) e `adds[].mostrar`: o que fica escondido é embutido proporcionalmente nos itens do PDF (`detailOf`), sem "de R$", e a soma das linhas bate com o total. Também vale para a imagem e a mensagem do WhatsApp.
 - Testes de preço: 34 (30 valores + 4 de PDF).
 
+## v2.20 (13/12/2026)
+- Reconfirmar › **Resolveu sem a gente**: proposta `enviada` ou `expirada` vira `recusada` (com `reconfirmada_em`) e mostra Desfazer. Antes só gravava `reconfirmada_em`, então quem não tinha respondido continuava em Em aberto/Cobrar.
+- `cobrar.js`: a mesma proposta pode estar em "Cobrar" e em "Reconfirmar" como objetos diferentes; depois de uma ação, os dois ficam iguais (antes "Chamar" ou "Resolveu" numa proposta sem resposta podia não tirá-la da lista na hora).
+

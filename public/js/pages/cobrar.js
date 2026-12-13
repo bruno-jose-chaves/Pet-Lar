@@ -82,5 +82,8 @@ export async function mount(root, ctx = {}) {
     const jj = U.$("#jan", root); if (jj) jj.onclick = e => { const c = e.target.closest("[data-j]"); if (!c) return; jan = Number(c.dataset.j); sessionStorage.setItem("petlar_jan_resp", jan); pintar(); };
   }
   pintar();
-  A.ligar(U.$("#cb", root), id => todas.find(x => x.id === id) || rec.find(x => x.id === id), (p, acao) => { if (acao === "aceita") { rec = rec.filter(x => x.id !== p.id); } pintar(); });
+  A.ligar(U.$("#cb", root), id => todas.find(x => x.id === id) || rec.find(x => x.id === id), (p, acao) => {
+    // a mesma proposta pode estar nas duas listas (cobrar e reconfirmar) como objetos diferentes: mantém as duas iguais
+    for (const x of [...todas, ...rec]) if (x.id === p.id && x !== p) Object.assign(x, { status: p.status, reconfirmada_em: p.reconfirmada_em, cobrancas: p.cobrancas, lembrar_em: p.lembrar_em });
+    if (acao === "aceita") { rec = rec.filter(x => x.id !== p.id); } pintar(); });
 }
