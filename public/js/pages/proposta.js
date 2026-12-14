@@ -454,10 +454,10 @@ export async function mount(root, ctx) {
     ["moon","Companhia o dia todo","Inclusive à noite"],
     ["phone","Foto e relatório no WhatsApp","Notícias todos os dias"]]; }
   function incBanho(){ return [
-    ["banho","Banho e secagem silenciosa","Sem soprador barulhento e sem latido de outros cães"],
+    ["banho","Banho e tosa","Sem fila e sem latido de outros cães"],
     ["brush","Escovação, unhas e ouvidos","Cuidado completo"],
     ["scissors","Tosa higiênica","Inclusa no valor"],
-    ["shield","Sem estresse","O pet não sai de casa e você não perde tempo levando e buscando"],
+    ["shield","Ambiente que não estressa seu pet","O pet não sai de casa e você não perde tempo levando e buscando"],
     ["broom","Ambiente do jeito que estava","A gente deixa tudo limpinho no final"]]; }
   const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="#C7694A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.heart}</svg>`;
   const PAW = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 8.5C3.6 9.5 3.2 13 4.3 15.2c1.4-.4 2.2-2.6 2.2-4.8z" fill="#B88A66"/><path d="M18.8 8.5c1.6 1 2 4.5.9 6.7-1.4-.4-2.2-2.6-2.2-4.8z" fill="#B88A66"/><circle cx="12" cy="13" r="6.5" fill="#EBD2B7"/><ellipse cx="12" cy="15.6" rx="3.1" ry="2.4" fill="#F9EFE3"/><ellipse cx="12" cy="14.3" rx="1.3" ry=".9" fill="#5A3B2A"/><circle cx="9.5" cy="11.9" r=".85" fill="#5A3B2A"/><circle cx="14.5" cy="11.9" r=".85" fill="#5A3B2A"/><path d="M12 15.2v1.1M10.6 16.7c.5.5 2.3.5 2.8 0" fill="none" stroke="#5A3B2A" stroke-width=".8" stroke-linecap="round"/></svg>`;
@@ -685,7 +685,7 @@ export async function mount(root, ctx) {
   function introText(R){
     const nomes=namesList(S.pets); const s=S.servico;
     if(s==="hosp") return `Preparei esta proposta com carinho para a estadia de <b>${esc(nomes)}</b>. Enquanto você estiver fora, ${S.pets.length>1?"eles ficam":"fica"} dentro de casa com a gente, como da família, com rotina${walkers().length?", passeios":""} e muito carinho, e você recebe notícias todos os dias.`;
-    if(s==="banho") return `Preparei esta proposta para o banho de <b>${esc(nomes)}</b> sem sair de casa. Eu levo todo o equipamento, o pet fica no ambiente dele, sem barulho e sem estresse, e você não perde tempo levando e buscando.`;
+    if(s==="banho") return `Preparei esta proposta para o banho de <b>${esc(nomes)}</b> sem sair de casa. Eu levo todo o equipamento, o pet fica no ambiente dele, que não o estressa, e você não perde tempo levando e buscando.`;
     if(s==="pacote") return `Preparei esta proposta para cuidar de <b>${esc(nomes)}</b> na rotina da semana. Enquanto você trabalha, eu passo aí para ${walkers().length?"passear, brincar e cuidar":"alimentar, dar atenção e cuidar"}, e você recebe foto e relatório a cada visita.`;
     return `Preparei esta proposta com carinho para cuidar de <b>${esc(nomes)}</b> enquanto você estiver fora. ${S.pets.length>1?"Eles continuam":"Continua"} em casa, na rotina de sempre, e você acompanha tudo pelo WhatsApp.`;
   }

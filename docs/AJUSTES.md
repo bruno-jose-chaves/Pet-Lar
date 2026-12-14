@@ -328,3 +328,5 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - Dados: PL-2026-064 (Dani) passou para recusada (clique antigo em "Resolveu sem a gente").
 - Mantido de propósito: atalhos (Hoje → Incompletos, Configurações → Como usar, visita → link do tutor) e o resumo do serviço aceito com as parcelas (contexto, não lista repetida).
 
+## v2.22 (14/12/2026)
+- Proposta de banho (`incBanho` e texto de abertura): "Banho e secagem silenciosa" → **Banho e tosa** (subtítulo "Sem fila e sem latido de outros cães"); "Sem estresse" → **Ambiente que não estressa seu pet**; abertura sem "sem barulho". Motivo: a Larissa ainda não tem secador silencioso.
