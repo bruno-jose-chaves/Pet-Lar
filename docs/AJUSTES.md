@@ -333,3 +333,4 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 
 ## v2.23 (14/12/2026)
 - `R.porBanho` = total ÷ número de banhos (já com desconto e deslocamento), quando o serviço é banho e há mais de 1 banho. Aparece no PDF ("sai R$ 102,50 por banho · 4 banhos", no lugar do selo), na comparação de duas opções, na imagem e na mensagem do WhatsApp. Teste de preço novo (35/35).
+- **v2.23.1:** corrigido erro que impedia abrir propostas com **duas opções de banho** (ex.: PL-2026-118 da Rose): a conta do valor por banho (`vb`) era usada antes de existir. Teste novo cobre o caso (preços 36/36).

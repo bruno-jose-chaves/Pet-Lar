@@ -597,6 +597,7 @@ export async function mount(root, ctx) {
 
   /* ================= RENDER: PDF PAGE ================= */
   function renderPage(){
+    const vb = v => Number.isInteger(Math.round(v*100)/100) ? brl(v) : brl2(v); // valor por banho (inteiro sem centavos)
     const R=calc(); renderCalc(R);
     const d=pd(S.data)||new Date(); const val=addDays(d, Number(S.validade)||7);
     const num = META.numero || "Rascunho";
@@ -645,7 +646,6 @@ export async function mount(root, ctx) {
       </div>`).join("")}</div>` : "";
     const badges=[];
     if(R.ok&&R.count>1&&!R.porBanho) badges.push(`<span class="badge alt">${brl(R.perUnit)}/${R.unitLabel}</span>`);
-    const vb = v => Number.isInteger(Math.round(v*100)/100) ? brl(v) : brl2(v);
     const intro = S.alt ? `Preparei <b>duas opções</b> com carinho para cuidar de <b>${esc(namesList(S.pets))}</b>. Veja abaixo e me conta qual fica melhor para você. ${S.escolhida?"":"A que eu recomendo está em destaque."}` : introText(R);
     const whenHTML = (R.ok? R.when.join("<br>") : '<i>Preencha as datas</i>') + (fora?`<br>Atendimento em <b>${esc(R.cidadeTxt||S.cidade)}</b>`:"");
     const incHTML = `<ul class="inc">${(R.inc||[]).map(([k,t,s])=>`<li><div class="ic">${ico(k)}</div><div><b>${t}</b><span>${s}</span></div></li>`).join("")}</ul>`;

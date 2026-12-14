@@ -72,7 +72,13 @@ with sync_playwright() as p:
       const R=G.calc(); return {final:R.final, por:R.porBanho, n:R.count, pdf:document.querySelector("#page .por-banho")?.innerText||""}; }""")
     good = r["n"] == 4 and abs(r["por"] - r["final"] / 4) < 0.01 and "por banho" in r["pdf"] and "4 banhos" in r["pdf"]
     ok += good; print(("OK  " if good else "ERR ") + f"Banho semanal: R$ {r['final']} = {r['pdf']}")
+    # v2.23.1 · proposta com duas opções de banho (o caso da Rose) abre e mostra o valor por banho
+    r = pg.evaluate("""()=>{ try { G.S=Object.assign(G.blank(),{servico:"banho",b_plano:"avulso"}); G.S.pets=[Object.assign(G.newPet(),{nome:"A",porte:"P"}),Object.assign(G.newPet(),{nome:"B",porte:"P"})];
+      G.S.alt=Object.assign(G.blank(),{servico:"banho",b_plano:"quinzenal"}); delete G.S.alt.pets; G.update(true);
+      return {ok:true, ops:document.querySelectorAll("#page .opt-price").length, txt:document.querySelector("#page").innerText}; } catch(e) { return {ok:false, erro:String(e)}; } }""")
+    good = r.get("ok") and r.get("ops") == 2 and "por banho" in r.get("txt", "")
+    ok += good; print(("OK  " if good else "ERR ") + f"Duas opções de banho abrem e mostram o valor por banho {r.get('erro','')}")
     br.close()
 srv.shutdown()
-TOT = len(CASOS) + 5
+TOT = len(CASOS) + 6
 print(f"\n{ok}/{TOT} ok"); sys.exit(0 if ok == TOT else 1)
