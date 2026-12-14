@@ -369,6 +369,8 @@ export async function mount(root, ctx) {
     const vf = Number(S.valorFechado) || 0;
     if (vf > 0) { R.ajuste = vf - R.final; R.final = vf; R.full = Math.max(R.full, vf); R.save = R.full - R.final; }
     R.perUnit = R.count ? (R.final - R.desloc) / R.count : 0;
+    // v2.23: pacote de banhos (ou mais de um pet) mostra quanto sai cada banho, já com desconto e deslocamento
+    R.porBanho = S.servico==="banho" && R.count>1 ? R.final / R.count : 0;
     R.cidadeTxt = S.cidade==="outra" ? (S.cidadeNome.trim()||"outra cidade") : S.cidade;
     return R;
   }
@@ -639,10 +641,11 @@ export async function mount(root, ctx) {
         <h3>${esc(o.R.title)}</h3>${o.pets?`<div class="opt-quem">Para ${esc(o.pets)}</div>`:""}<div class="when">${o.when}</div>
         <ul class="opt-inc">${(o.R.inc||[]).slice(0,4).map(([,t])=>`<li>${t}</li>`).join("")}</ul>
         ${o.det?`<div class="opt-det">${o.det}</div>`:""}
-        <div class="opt-price">${o.R.ok&&o.R.save>=1&&S.mostrarDesc!==false?`<div class="from">de ${brl(o.R.full)}</div>`:""}<div class="val">${o.R.ok?brl(o.R.final):"—"}</div>${o.mes?`<div class="per">por mês</div>`:""}</div>
+        <div class="opt-price">${o.R.ok&&o.R.save>=1&&S.mostrarDesc!==false?`<div class="from">de ${brl(o.R.full)}</div>`:""}<div class="val">${o.R.ok?brl(o.R.final):"—"}</div>${o.mes?`<div class="per">por mês</div>`:""}${o.R.ok&&o.R.porBanho?`<div class="per">${vb(o.R.porBanho)} por banho</div>`:""}</div>
       </div>`).join("")}</div>` : "";
     const badges=[];
-    if(R.ok&&R.count>1) badges.push(`<span class="badge alt">${brl(R.perUnit)}/${R.unitLabel}</span>`);
+    if(R.ok&&R.count>1&&!R.porBanho) badges.push(`<span class="badge alt">${brl(R.perUnit)}/${R.unitLabel}</span>`);
+    const vb = v => Number.isInteger(Math.round(v*100)/100) ? brl(v) : brl2(v);
     const intro = S.alt ? `Preparei <b>duas opções</b> com carinho para cuidar de <b>${esc(namesList(S.pets))}</b>. Veja abaixo e me conta qual fica melhor para você. ${S.escolhida?"":"A que eu recomendo está em destaque."}` : introText(R);
     const whenHTML = (R.ok? R.when.join("<br>") : '<i>Preencha as datas</i>') + (fora?`<br>Atendimento em <b>${esc(R.cidadeTxt||S.cidade)}</b>`:"");
     const incHTML = `<ul class="inc">${(R.inc||[]).map(([k,t,s])=>`<li><div class="ic">${ico(k)}</div><div><b>${t}</b><span>${s}</span></div></li>`).join("")}</ul>`;
@@ -667,7 +670,7 @@ export async function mount(root, ctx) {
           <div class="det">${detail||"<div><span>—</span></div>"}</div>
           <div class="big"><div class="lbl">Valor ${S.servico==="pacote"?"mensal":"total"}</div>
             ${R.ok&&R.save>=1&&S.mostrarDesc!==false?`<div class="from">de ${brl(R.full)}</div>`:""}
-            <div class="val">${R.ok?brl(R.final):"—"}</div><div class="badges">${badges.join("")}</div></div>
+            <div class="val">${R.ok?brl(R.final):"—"}</div>${R.ok&&R.porBanho?`<div class="por-banho">sai <b>${vb(R.porBanho)}</b> por banho · ${R.count} banhos</div>`:""}<div class="badges">${badges.join("")}</div></div>
         </div>
       </div>`}
       <div class="cond">
@@ -1013,7 +1016,7 @@ export async function mount(root, ctx) {
         return `<div class="wc-opts">${ops.map(o => `<div class="wc-opt ${o.n === pr ? "rec" : ""}"><div class="wc-ok">Opção ${o.n}${o.n === pr ? (S.escolhida ? " · escolhida" : " · recomendada") : ""}</div><div class="wc-ot">${esc(o.R.title)}</div><div class="wc-ow">${o.per.data_inicio ? U.periodo(o.per.data_inicio, o.per.data_fim) : ""}</div>${o.R.save >= 1 && S.mostrarDesc !== false ? `<div class="wc-de">de ${brl(o.R.full)}</div>` : ""}<div class="wc-ov">${brl(o.R.final)}</div></div>`).join("")}</div>
         <div class="wc-pg" style="text-align:center;margin:10px 22px 0">50% para confirmar · 50% no fim do serviço</div>`; })() : `
       <ul class="wc-inc">${(R.inc || []).slice(0, 4).map(([, t]) => `<li>${ic("check")} ${t}</li>`).join("")}</ul>
-      <div class="wc-price">${R.save >= 1 && S.mostrarDesc !== false ? `<div class="wc-de">de ${brl(R.full)}</div>` : ""}<div class="wc-val">${brl(R.final)}</div><div class="wc-pg">50% para confirmar · 50% ${S.servico === "hosp" ? "no check-out" : "no fim do serviço"}</div></div>`}
+      <div class="wc-price">${R.save >= 1 && S.mostrarDesc !== false ? `<div class="wc-de">de ${brl(R.full)}</div>` : ""}<div class="wc-val">${brl(R.final)}</div>${R.porBanho ? `<div class="wc-pg"><b>${Number.isInteger(Math.round(R.porBanho * 100) / 100) ? brl(R.porBanho) : brl2(R.porBanho)} por banho</b> · ${R.count} banhos</div>` : ""}<div class="wc-pg">50% para confirmar · 50% ${S.servico === "hosp" ? "no check-out" : "no fim do serviço"}</div></div>`}
       <div class="wc-foot">${esc(CFG.whats)} · ${esc(CFG.insta)}</div></div>`;
   }
   async function cardBlob() {
@@ -1038,6 +1041,7 @@ export async function mount(root, ctx) {
     const per = periodoDe(); const p = pixInfo(R); const nomes = namesList(S.pets);
     let t = `Oi${S.tutor ? ", " + S.tutor.split(" ")[0] : ""}! 🐾\n\nSegue a proposta${META.numero ? " " + META.numero : ""} da Pet Lar: *${R.title}* para ${nomes}${per.data_inicio ? " (" + U.periodo(per.data_inicio, per.data_fim) + ")" : ""}.\n\n`;
     t += `💛 Valor: *${brl(R.final)}*${R.save >= 1 && S.mostrarDesc !== false ? ` (de ${brl(R.full)})` : ""}\n`;
+    if (R.porBanho) t += `🛁 Sai *${Number.isInteger(Math.round(R.porBanho * 100) / 100) ? brl(R.porBanho) : brl2(R.porBanho)} por banho* (${R.count} banhos)\n`;
     t += `Para confirmar: 50% de sinal (${brl2(sinalDe(R))}) e o restante ${S.servico === "hosp" ? "no check-out" : "ao final do serviço"}.`;
     if (p) t += `\n\nPix do sinal (copia e cola):\n${p.payload}`;
     t += `\n\nQualquer dúvida é só me chamar!\nLari · Pet Lar`;

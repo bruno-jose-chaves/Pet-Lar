@@ -67,7 +67,12 @@ with sync_playwright() as p:
         if some: good = some not in r["txt"] and abs(r["soma"] - total) < 1 and r["final"] == total and (st.get("mostrarDesc", True) or not r["de"])
         else: good = "Desconto" in r["txt"] and r["de"] and abs(r["soma"] - total) < 5  # arredondamento de R$ 5 já existia
         ok += good; print(("OK  " if good else "ERR ") + f"{nome}: soma das linhas R$ {r['soma']:.2f}, total R$ {r['final']}")
+    # v2.23 · pacote de banhos mostra o valor por banho (PDF e mensagem)
+    r = pg.evaluate("""()=>{ G.S=Object.assign(G.blank(),{servico:"banho",b_plano:"semanal"}); G.S.pets=[Object.assign(G.newPet(),{nome:"X",porte:"M"})]; G.update(true);
+      const R=G.calc(); return {final:R.final, por:R.porBanho, n:R.count, pdf:document.querySelector("#page .por-banho")?.innerText||""}; }""")
+    good = r["n"] == 4 and abs(r["por"] - r["final"] / 4) < 0.01 and "por banho" in r["pdf"] and "4 banhos" in r["pdf"]
+    ok += good; print(("OK  " if good else "ERR ") + f"Banho semanal: R$ {r['final']} = {r['pdf']}")
     br.close()
 srv.shutdown()
-TOT = len(CASOS) + 4
+TOT = len(CASOS) + 5
 print(f"\n{ok}/{TOT} ok"); sys.exit(0 if ok == TOT else 1)

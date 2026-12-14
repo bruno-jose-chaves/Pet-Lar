@@ -330,3 +330,6 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 
 ## v2.22 (14/12/2026)
 - Proposta de banho (`incBanho` e texto de abertura): "Banho e secagem silenciosa" → **Banho e tosa** (subtítulo "Sem fila e sem latido de outros cães"); "Sem estresse" → **Ambiente que não estressa seu pet**; abertura sem "sem barulho". Motivo: a Larissa ainda não tem secador silencioso.
+
+## v2.23 (14/12/2026)
+- `R.porBanho` = total ÷ número de banhos (já com desconto e deslocamento), quando o serviço é banho e há mais de 1 banho. Aparece no PDF ("sai R$ 102,50 por banho · 4 banhos", no lugar do selo), na comparação de duas opções, na imagem e na mensagem do WhatsApp. Teste de preço novo (35/35).
