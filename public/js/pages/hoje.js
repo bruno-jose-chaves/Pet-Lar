@@ -40,24 +40,24 @@ export async function mount(root) {
   const h = new Date().getHours(); const saud = h < 12 ? "Bom dia" : h < 18 ? "Boa tarde" : "Boa noite";
   root.innerHTML = `<h1 class="pg">${saud}!</h1>
     <h2 class="sec">Hoje · ${U.fmtY(hoje)} <span class="count" id="cHoje"></span></h2><div id="hoje">${U.skeleton(2)}</div>
-    <div class="kpis" id="kpis">${'<div class="sk sk-kpi"></div>'.repeat(4)}</div>
+    ${g ? `<div class="kpis kpis-2" id="kpis">${'<div class="sk sk-kpi"></div>'.repeat(2)}</div>` : ""}
     <div id="anivs"></div>
-    ${g ? `<div id="fu"></div><div id="rasc"></div><div id="pend"></div>` : ""}
+    ${g ? `<div id="fu"></div><div id="pend"></div>` : ""}
     <h2 class="sec">Próximos 7 dias <span class="count" id="cProx"></span></h2><div id="prox">${U.skeleton(2)}</div>
     ${g ? `<a class="btn primary fab" href="#/proposta/nova">+ Nova proposta</a>` : ""}`;
 
   const set = await db.getSettings().catch(() => ({ follow_up_dias: 2 }));
   // tudo em paralelo
-  const [res, ativos, prox, fus] = await Promise.all([
+  const [res, ativos, prox, fus, rec] = await Promise.all([
     db.resumo(hoje).catch(() => null), db.propostasAtivas(hoje).catch(() => []),
     db.propostasProximas(hoje, 7).catch(() => []), g ? db.propostasEnviadas().catch(() => []) : [],
+    g ? db.propostasParaReconfirmar(hoje, U.addDays(hoje, 7)).catch(() => []) : [],
   ]);
   const r = res || {};
-  U.$("#kpis", root).innerHTML = `
-    <a class="kpi" href="#/agenda" id="kHoje"><span>Serviços hoje</span><b>${r.servicos_hoje ?? "—"}</b><small>${U.plural(r.hospedados_hoje || 0, "hospedado", "hospedados")}</small></a>
-    <a class="kpi" href="#/agenda"><span>Próximos 7 dias</span><b>${r.proximos_7 ?? "—"}</b><small>serviços confirmados</small></a>
-    ${g ? `<a class="kpi ${r.follow_up ? "alert" : ""}" href="#/cobrar" id="kAguard"><span>Aguardando resposta</span><b>${r.aguardando ?? "—"}</b><small>${U.brl(r.aguardando_valor || 0)} em propostas</small></a>
-    <a class="kpi" href="#/financeiro"><span>A receber</span><b>${U.brl(r.a_receber || 0)}</b><small>recebido no mês: ${U.brl(r.recebido_mes || 0)}</small></a>` : ""}`;
+  // v2.21: saíram "Serviços hoje" e "Próximos 7 dias" (repetiam as listas desta mesma tela). Ficam só os números que não aparecem aqui.
+  if (g) U.$("#kpis", root).innerHTML = `
+    <a class="kpi" href="#/propostas/aguardando" id="kAguard"><span>Propostas em aberto</span><b>${r.aguardando ?? "—"}</b><small>${U.brl(r.aguardando_valor || 0)} em propostas</small></a>
+    <a class="kpi" href="#/financeiro"><span>A receber</span><b>${U.brl(r.a_receber || 0)}</b><small>recebido no mês: ${U.brl(r.recebido_mes || 0)}</small></a>`;
 
   const paths = [...ativos, ...prox].flatMap(p => (p.proposta_pets || []).map(x => x.pets?.foto_path)).filter(Boolean);
   const fotos = await db.fotoUrls(paths).catch(() => ({}));
@@ -67,19 +67,20 @@ export async function mount(root) {
   const tarde = new Date().getHours() >= 17;
   U.$("#hoje", root).innerHTML = ativos.length ? `<div class="vis-cards">${ativos.map(p => cardVisita(p, fotos, reg[p.id], svcHoje(p), hoje, tarde)).join("")}</div>` : `<div class="empty">Nenhum serviço hoje. Dia de descanso? 😌</div>`;
   U.$("#cProx", root).textContent = prox.length;
-  U.$("#prox", root).innerHTML = prox.length ? `<div class="list">${prox.map(p => itemProposta(p, fotos, `<b style="font-size:13px">${U.fmt(p.data_inicio)}</b>`)).join("")}</div>` : `<div class="empty">Nada confirmado para a próxima semana.</div>`;
+  // v2.21: prévia curta; a lista completa fica na Agenda (antes a mesma lista aparecia inteira nas duas telas)
+  U.$("#prox", root).innerHTML = prox.length ? `<div class="list">${prox.slice(0, 4).map(p => itemProposta(p, fotos, `<b style="font-size:13px">${U.fmt(p.data_inicio)}</b>`)).join("")}</div>
+    <a class="btn soft small ver-agenda" href="#/agenda" data-lista>${prox.length > 4 ? `Ver os ${prox.length} na Agenda` : "Abrir a Agenda"}</a>` : `<div class="empty">Nada confirmado para a próxima semana.</div>`;
+  U.$("#prox [data-lista]", root)?.addEventListener("click", () => { try { localStorage.setItem("petlar_agenda_modo", "lista"); } catch { } });
   if (!g) return;
-  U.$("#kHoje", root)?.addEventListener("click", () => { try { localStorage.setItem("petlar_agenda_modo", "lista"); } catch { } }); // abre a Agenda em Lista
-  const fuD = set.follow_up_dias || 2, exp = set.expira_dias || 15;
-  const grp = A.agrupar(fus, fuD, exp, set.follow_up_dias_seg || 3);
-  // "Aguardando resposta" conta só o que ainda está vivo (as paradas há mais de N dias ficam de fora)
-  const vivas = fus.filter(p => p.status === "enviada" && !grp.antigas.includes(p));
+  const fl = A.fila(fus, rec, set);
+  // "Propostas em aberto" conta só o que ainda está vivo (as paradas há mais de N dias ficam de fora)
+  const vivas = fus.filter(p => p.status === "enviada" && !fl.antigas.includes(p));
   const kA = U.$("#kAguard", root);
-  if (kA) kA.innerHTML = `<span>Aguardando resposta</span><b>${vivas.length}</b><small>${U.brl(vivas.reduce((a, p) => a + Number(p.valor_total || 0), 0))}${grp.antigas.length ? ` · ${grp.antigas.length} parada${grp.antigas.length > 1 ? "s" : ""}` : " em propostas"}</small>`;
-  // em vez de repetir a lista da aba Respostas, um atalho com quem cobrar
-  const lista = grp.agora.filter(p => p.status === "enviada" && !(p.lembrar_em && p.lembrar_em > hoje) && !(p.cobrada_em && U.diasDesde(p.cobrada_em) < fuD));
+  if (kA) kA.innerHTML = `<span>Propostas em aberto</span><b>${vivas.length}</b><small>${U.brl(vivas.reduce((a, p) => a + Number(p.valor_total || 0), 0))}${fl.antigas.length ? ` · ${fl.antigas.length} parada${fl.antigas.length > 1 ? "s" : ""}` : " em propostas"}</small>`;
+  // v2.21: um atalho só para Propostas › A fazer (cobrar + serviço chegando), sem repetir a lista
+  const lista = [...fl.chegando, ...fl.agora];
   const nomes = lista.slice(0, 3).map(p => (p.tutor_nome || p.numero || "").split(" ")[0]);
-  U.$("#fu", root).innerHTML = lista.length ? `<a class="pend-card cobrar-card" href="#/cobrar">${ic("cobrar")}<span><b>${U.plural(lista.length, "orçamento para cobrar", "orçamentos para cobrar")}</b><small>${U.esc(nomes.join(", "))}${lista.length > 3 ? ` e mais ${lista.length - 3}` : ""}</small></span>${ic("seta")}</a>` : "";
+  U.$("#fu", root).innerHTML = lista.length ? `<a class="pend-card cobrar-card" href="#/propostas">${ic("cobrar")}<span><b>${U.plural(lista.length, "proposta pede mensagem", "propostas pedem mensagem")}</b><small>${fl.chegando.length ? `${fl.chegando.length} com serviço chegando · ` : ""}${U.esc(nomes.join(", "))}${lista.length > 3 ? ` e mais ${lista.length - 3}` : ""}</small></span>${ic("seta")}</a>` : "";
   if (admin()) { // lembrete da cópia semanal do banco
     const d = localStorage.getItem("petlar_copia_em"), dias = d ? Math.floor((Date.now() - new Date(d)) / 864e5) : null;
     if (dias === null || dias >= 7) { const el = U.$("#pend", root); el?.insertAdjacentHTML("beforebegin", `<a class="pend-card copia-card" href="#/config" data-copia>${ic("salvar")}<span><b>Fazer a cópia do banco</b><small>${dias === null ? "Ainda não foi feita neste aparelho" : `A última foi há ${dias} dias`}</small></span>${ic("seta")}</a>`);
@@ -98,6 +99,5 @@ export async function mount(root) {
       ${p.em === 0 && p.tutores?.whatsapp ? `<span class="btn small soft" data-zap="${U.esc(U.waLink(p.tutores.whatsapp, `Oi, ${(p.tutores.nome || "").split(" ")[0]}! Hoje é aniversário ${/a$/i.test(p.nome || "") ? "da" : "do"} ${p.nome}! Muitas felicidades e muitos petiscos para ${/a$/i.test(p.nome || "") ? "ela" : "ele"}. Um beijo da Lari, Pet Lar`))}">${ic("conversa")} Parabéns</span>` : ""}</a>`).join("")}</div>`;
     el.addEventListener("click", e => { const z = e.target.closest("[data-zap]"); if (z) { e.preventDefault(); window.open(z.dataset.zap, "_blank", "noopener"); } });
   }).catch(() => {});
-  if (g) db.contarStatus("rascunho", {}).then(n => { const el = U.$("#rasc", root); if (el && n) el.innerHTML = `<a class="pend-card" href="#/propostas" data-rasc>${ic("nota")}<span><b>${n} proposta${n > 1 ? "s" : ""} em rascunho</b><small>Ainda não ${n > 1 ? "foram enviadas" : "foi enviada"} ao cliente. Toque para terminar.</small></span>${ic("seta")}</a>`;
-    el?.querySelector("[data-rasc]")?.addEventListener("click", () => sessionStorage.setItem("petlar_filtro_prop", "rascunho")); }).catch(() => {});
+  // v2.21: o aviso de rascunhos saiu daqui (fica em Propostas › A fazer)
 }

@@ -1073,7 +1073,7 @@ export async function mount(root, ctx) {
   on($("#pEnviar"), "click", abrirEnviar);
   on($("#envCard"), "click", async e => { const b = e.target.closest("[data-env]"); if (!b) return;
     if (b.dataset.env === "abrir") abrirEnviar();
-    else { if (podeSalvar()) { try { await save(); } catch { } } toast("Rascunho guardado em Propostas. Falta enviar.", 3500); location.hash = "#/propostas"; } });
+    else { if (podeSalvar()) { try { await save(); } catch { } } toast("Rascunho guardado em Propostas › Todas. Falta enviar.", 3500); try { sessionStorage.setItem("petlar_filtro_todas", "rascunho"); } catch { } location.hash = "#/propostas/todas"; } });
   on($("#btnEnviar2"), "click", abrirEnviar);
   on($("#ajToggle"), "click", () => { const ab = $("#cardAj").classList.contains("fechado"); setAj(ab); try { localStorage.setItem("petlar_aj_aberto", ab ? "1" : "0"); } catch {} });
   setAj(resumoAj() || (()=>{ try { return localStorage.getItem("petlar_aj_aberto") === "1"; } catch { return false; } })());

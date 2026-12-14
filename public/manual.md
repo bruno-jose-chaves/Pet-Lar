@@ -18,7 +18,7 @@ O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e 
 - [Orçamentos importados](#orcamentos-importados)
 - [Completar cadastros](#completar-cadastros)
 - [Depois que o cliente responde](#depois-que-o-cliente-responde)
-- [Cobrar e reconfirmar](#cobrar-e-reconfirmar)
+- [Propostas › A fazer e Aguardando](#propostas-a-fazer-e-aguardando)
 - [Financeiro](#financeiro)
 - [Cópia do banco](#cópia-do-banco)
 - [Ordenar](#ordenar)
@@ -57,8 +57,8 @@ Para mudar o nível de alguém: **Configurações → Quem tem acesso**, escolha
 
 | Aba | Para que serve |
 |---|---|
-| **Hoje** | Resumo do dia: quantos serviços tem hoje, quem chega e quem vai embora, os próximos 7 dias e o botão **📓 Diário de hoje** de cada serviço. Um atalho mostra quantos orçamentos estão para cobrar (abre a aba Respostas). "Aguardando resposta" conta só os orçamentos ainda vivos; os parados há muito tempo aparecem à parte. |
-| **Propostas** | Tudo sobre orçamentos, em quatro seções no alto: **Em aberto** (rascunhos e enviadas, com **Cobrar** e **Respondeu?** em cada um), **Cobrar** (quem cobrar agora, quem está aguardando e as paradas), **Reconfirmar** (quem recusou ou não respondeu e o serviço está chegando) e **Todas** (com botões por situação: Rascunho, Enviadas, Aceitas, Recusadas, Sem resposta). Proposta **aceita** abre como resumo do serviço; para mudar, **Editar proposta**. |
+| **Hoje** | O dia: um cartão por atendimento com o botão grande da visita, os próximos 7 dias (prévia; a lista toda fica na Agenda) e aniversários. Para a gestão, dois números (**Propostas em aberto** e **A receber**), um atalho para **Propostas › A fazer** e o aviso de cadastros incompletos. |
+| **Propostas** | Tudo sobre orçamentos, em três seções no alto. **A fazer**: o que pede uma mensagem sua hoje (serviço chegando e cobrar resposta). **Aguardando**: enviadas que ainda não pedem ação (há pouco, adiadas e paradas). **Todas**: o histórico, com busca e botões por situação (Rascunho, Enviadas, Aceitas, Recusadas, Sem resposta). Cada proposta aparece em **um lugar só** entre A fazer e Aguardando. Proposta **aceita** abre como resumo do serviço; para mudar, **Editar proposta**. |
 | **Clientes** | Três seções: **Tutores** (último serviço, quanto já contrataram, etiqueta "cliente fiel"), **Pets** (Com a Lari agora, Próximos, Todos, com atalho Cães/Gatos) e **Incompletos** (o que falta preencher). A aba abre na última seção usada. A ficha do pet abre como perfil e a do tutor com WhatsApp, Nova proposta e Editar dados no alto. |
 | **Agenda** | Calendário do mês com uma cor para cada serviço: **terracota = hospedagem**, **azul = visitas** (e pacotes), **verde = banho**. No celular, cada dia mostra o ícone e o número (🏠 2 = dois hospedados, 🚶 1 = uma visita). Toque no dia para ver quem é, com "chega", "vai embora", "1º dia" ou "último dia". O botão **Lista** mostra só os dias com serviço dos próximos 30 dias, um embaixo do outro. Dia com fundo rosado = mais hóspedes que a capacidade. |
 | **Financeiro** | Três botões no alto: **A receber** (quem deve, separado em Vencido, Vence nesta semana e Depois), **Recebido** (o que entrou no mês) e **Resumo** (como foi o mês). Detalhes em [Financeiro](#financeiro). |
@@ -195,7 +195,7 @@ Cada item some da lista assim que é salvo. O aviso no Hoje mostra quantas infor
 
 ## Depois que o cliente responde
 
-Dá para fazer tudo direto da lista, sem abrir o orçamento: em **Propostas** toque em **Respondeu?**; em **Propostas › Cobrar** use os botões embaixo de cada um.
+Dá para fazer tudo direto da lista, sem abrir o orçamento: em **A fazer** e **Aguardando** use os botões embaixo de cada um (Aceitou, Recusou, Cobrar, Adiar); em **Todas**, toque em **Respondeu?**.
 
 - **✅ Aceitou:** pede uma confirmação e lança o sinal e o saldo no Financeiro. Se o orçamento tiver duas opções, pergunta qual foi aceita.
 - **✖ Recusou:** muda na hora. Se tocou errado, toque em **Desfazer** no aviso.
@@ -208,19 +208,19 @@ Dentro do orçamento também funciona:
 - **Recusou:** menu ••• → **Cliente recusou**. Entra na taxa de aceite.
 - **Desistiu depois de aceitar:** menu ••• → **Cancelar serviço**.
 
-## Cobrar e reconfirmar
+## Propostas › A fazer e Aguardando
 
-Em **Propostas › Cobrar** ficam os orçamentos enviados que ainda não tiveram resposta, em três botões: **Cobrar agora**, **Aguardando** (enviadas há pouco e adiadas) e **Paradas** (sem resposta há muito tempo). Em **Propostas › Reconfirmar** fica quem recusou ou não respondeu mas o serviço está chegando.
+Desde a v2.21, as antigas seções Em aberto, Cobrar e Reconfirmar viraram duas, e **cada proposta aparece num lugar só**:
 
-Em **Reconfirmar** há um filtro de prazo: **Hoje**, **Até 3 dias** (padrão) e **Até 7 dias**, para chamar só quem está mais perto da data.
+| Seção | Grupo | O que entra |
+|---|---|---|
+| **A fazer** | **Serviço chegando** | Recusou, deixou vencer ou **ainda não respondeu**, e o cuidado começa em até 2 dias (Configurações → "Reconfirmar quantos dias antes do serviço"). Muita gente diz "não" porque vai deixar com um conhecido, e na hora não dá certo. Botões: **Chamar** (abre o WhatsApp com a mensagem pronta e tira da lista), **Fechou** (aceitou de última hora; gera sinal e saldo) e **Resolveu sem a gente** (tira da lista e manda para **Recusadas** quem ainda não tinha respondido; dá para desfazer). Quando a data está perto, a proposta sai de "Cobrar resposta" e fica só aqui |
+| **A fazer** | **Cobrar resposta** | Enviadas há 2 dias ou mais sem resposta (1ª cobrança). Da 2ª em diante, a espera é de 3 dias. Os prazos mudam em Configurações → "1ª cobrança após" e "Demais cobranças a cada" |
+| **Aguardando** | **Enviadas há pouco** | Ainda dentro do prazo, é só esperar. Depois de cobrar, a proposta vem para cá até o próximo prazo |
+| **Aguardando** | **Adiadas** | Você pediu para lembrar numa data. Voltam para A fazer nesse dia |
+| **Aguardando** | **Paradas** | Sem resposta há mais de 15 dias (Configurações → "Considerar sem resposta depois de"). Dá para marcar todas de uma vez como sem resposta |
 
-| Grupo | O que entra |
-|---|---|
-| **Reconfirmar** | Propostas recusadas, vencidas ou ainda sem resposta cujo serviço começa nos próximos 7 dias (o filtro de prazo escolhe quantos). Muita gente diz "não" porque vai deixar com um conhecido, e na hora não dá certo: vale chamar uns 2 dias antes. Botões: **Chamar** (abre o WhatsApp com a mensagem pronta e tira da lista), **Fechou** (aceitou de última hora; gera sinal e saldo) e **Resolveu sem a gente** (tira da lista e, se a proposta ainda estava sem resposta, manda para **Recusadas**; dá para desfazer no aviso). O número de dias muda em Configurações → "Reconfirmar quantos dias antes do serviço" |
-| **Cobrar** | Enviados há 2 dias ou mais (1ª cobrança). Da 2ª cobrança em diante, a espera é de 3 dias. Os dois prazos mudam em Configurações → "1ª cobrança após" e "Demais cobranças a cada" |
-| **Aguardando** (enviadas há pouco) | Ainda dentro do prazo, é só esperar |
-| **Aguardando** (adiadas) | Você pediu para lembrar numa data. Voltam para **Cobrar** nesse dia |
-| **Paradas** (sem resposta há mais de 15 dias; Configurações → "Considerar sem resposta depois de") | Dá para marcar todos de uma vez como sem resposta (expirados). Eles saem da lista |
+O número na aba **Propostas** (barra de baixo) é o mesmo de **A fazer**. Rascunhos não enviados aparecem num aviso no alto de A fazer e ficam em **Todas › Rascunho**.
 
 **Como cobrar:** toque em **💬 Cobrar** (da 2ª vez em diante o botão vira **Lembrar (2ª vez)**). Abre o WhatsApp do tutor com a mensagem pronta, e a mensagem muda conforme a vez:
 
@@ -228,7 +228,7 @@ Em **Reconfirmar** há um filtro de prazo: **Hoje**, **Até 3 dias** (padrão) e
 2. 2ª vez: avisa que as datas estão procuradas e oferece segurar com o sinal.
 3. 3ª vez em diante: avisa que vai liberar as datas na agenda.
 
-Revise a mensagem no WhatsApp e mande. A cobrança fica registrada (quantas vezes e quando) e o orçamento volta para "Cobrar agora" depois do prazo.
+Revise a mensagem no WhatsApp e mande. A cobrança fica registrada (quantas vezes e quando), a proposta vai para **Aguardando** e volta para **A fazer** depois do prazo.
 
 **⏰ Adiar:** quando o cliente pediu um tempo ("vou ver com meu marido", "te falo na sexta"). Escolha amanhã, 3 dias, 1 semana, 15 dias ou uma data.
 
@@ -261,7 +261,7 @@ Ao lado de **Filtros** fica o **Ordenar**: toque e escolha a ordem da lista. Cad
 | Tela | Ordens |
 |---|---|
 | Propostas | Adicionadas recentemente, Serviço mais próximo, Maior valor, Menor valor, Tutor de A a Z, Situação (aguardando primeiro), Mais antigas |
-| Propostas › Cobrar e Reconfirmar | Serviço mais próximo (padrão), Enviada há mais tempo, Enviada mais recente, Maior valor, Tutor de A a Z |
+| Propostas › A fazer e Aguardando | Serviço mais próximo (padrão), Enviada há mais tempo, Enviada mais recente, Maior valor, Tutor de A a Z |
 | Financeiro (A receber) | Vence primeiro, Maior valor, Serviço mais próximo, Tutor de A a Z |
 | Pets | Nome de A a Z, Adicionados recentemente, Próximo serviço, Tutor de A a Z |
 | Tutores | Nome de A a Z, Adicionados recentemente, Último serviço, Quem mais contratou, Mais orçamentos |
@@ -404,7 +404,7 @@ O painel segue a **tabela v2.4** (10/12/2026). A nota completa está no Obsidian
 |---|---|
 | **Proposta** | O documento que você monta e manda (PDF/imagem). Para o cliente, na área do tutor, aparece como **orçamento** |
 | **Tutor / cliente** | A pessoa dona do pet. Tutor é o cadastro; cliente é quem recebe a proposta |
-| **Cobrar / Reconfirmar** | Seções da aba Propostas: cobrar quem não respondeu e reconfirmar quem recusou |
+| **A fazer / Aguardando** | Seções da aba Propostas: o que pede mensagem hoje (serviço chegando e cobrar resposta) e o que ainda está no prazo |
 | **Clientes** | Aba com Tutores, Pets e Incompletos |
 | **Configurações** | Pix, contato, prazos e acessos (nos dois menus) |
 | **Como usar** | Este manual (nos dois menus) |
@@ -431,6 +431,7 @@ O painel segue a **tabela v2.4** (10/12/2026). A nota completa está no Obsidian
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.21 | 13/12/2026 | **Sem repetições:** Propostas virou **A fazer · Aguardando · Todas** (antes a mesma proposta aparecia em Em aberto, Cobrar e Reconfirmar). Proposta sem resposta com o serviço chegando fica só em "Serviço chegando". Hoje sem os números que repetiam as listas (serviços hoje e próximos 7 dias) e sem o aviso de rascunhos; próximos 7 dias como prévia, com atalho para a Agenda |
 | 2.20 | 13/12/2026 | **Resolveu sem a gente** agora manda para Recusadas quem ainda não tinha respondido (antes só saía da lista e continuava em aberto), com Desfazer |
 | 2.19 | 10/12/2026 | **Tabela v2.4:** visita R$ 60 (2ª do dia R$ 30); hospedagem P 100 · M 120 · G 140 · GG 160 e +20% quando é só fim de semana; visita estendida pela tabela da hospedagem com +20% no sábado e domingo. **Deslocamento opcional** e opção de **esconder do tutor** o adicional e o desconto |
 | 2.18 | 04/12/2026 | **Visita guiada e página do tutor nova.** Hoje abre com um cartão por atendimento e o botão **Começar visita**; os botões ficam verdes com a hora; **Terminar e avisar** manda o resumo com o link da página do pet. Fotos e vídeos voltam para o painel. A área do tutor virou **uma página só**, sem abas e sem tela de aceite: hoje com fotos, dias anteriores, ficha e pagamentos |

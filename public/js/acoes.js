@@ -18,6 +18,17 @@ export function agrupar(todas, fu = 2, exp = 15, fuSeg = 3) {
   return g;
 }
 
+// v2.21 · fila única de propostas: cada proposta aparece em UM lugar só.
+// "Serviço chegando" (faltam até {reconfirmar_dias} dias: recusou, venceu ou não respondeu) tem prioridade sobre "Cobrar agora".
+export function fila(env, rec, set = {}) {
+  const hoje = U.today(), jan = set.reconfirmar_dias ?? 2;
+  const dAte = p => Math.round((new Date(p.data_inicio + "T12:00") - new Date(hoje + "T12:00")) / 864e5);
+  const chegando = rec.filter(p => !p.reconfirmada_em && p.status !== "aceita" && p.data_inicio && dAte(p) <= jan);
+  const ids = new Set(chegando.map(p => p.id));
+  const g = agrupar(env.filter(p => !ids.has(p.id)), set.follow_up_dias || 2, set.expira_dias || 15, set.follow_up_dias_seg || 3);
+  return { ...g, chegando, dAte, jan, aFazer: chegando.length + g.agora.length, aguardando: g.recentes.length + g.adiadas.length + g.antigas.length };
+}
+
 export const nomesPets = p => (p.proposta_pets || []).map(x => x.pets?.nome).filter(Boolean);
 const primeiroNome = s => (s || "").trim().split(/\s+/)[0] || "";
 
@@ -184,15 +195,14 @@ function escolherAdiar() {
   });
 }
 
-// v2.16 · seções da aba Propostas e a contagem de cada uma
-export const SEC_PROP = [["aberto", "Em aberto", "#/propostas"], ["cobrar", "Cobrar", "#/cobrar"], ["reconfirmar", "Reconfirmar", "#/cobrar/reconfirmar"], ["todas", "Todas", "#/propostas/todas"]];
+// v2.21 · seções da aba Propostas: A fazer (cobrar + serviço chegando) · Aguardando · Todas
+export const SEC_PROP = [["afazer", "A fazer", "#/propostas"], ["aguardando", "Aguardando", "#/propostas/aguardando"], ["todas", "Todas", "#/propostas/todas"]];
 export async function contarSecoesProp(root) {
   try {
     const hoje = U.today();
-    const [set, env, rec, ra] = await Promise.all([db.getSettings(), db.propostasEnviadas(), db.propostasParaReconfirmar(hoje, U.addDays(hoje, 7)).catch(() => []), db.contarStatus("rascunho").catch(() => 0)]);
-    const g = agrupar(env, set.follow_up_dias || 2, set.expira_dias || 15, set.follow_up_dias_seg || 3);
-    U.contarSecao(root, "aberto", env.filter(p => p.status === "enviada").length + ra);
-    U.contarSecao(root, "cobrar", g.agora.length);
-    U.contarSecao(root, "reconfirmar", rec.filter(p => !p.reconfirmada_em && p.status !== "aceita").length);
+    const [set, env, rec] = await Promise.all([db.getSettings(), db.propostasEnviadas(), db.propostasParaReconfirmar(hoje, U.addDays(hoje, 7)).catch(() => [])]);
+    const f = fila(env, rec, set);
+    U.contarSecao(root, "afazer", f.aFazer);
+    U.contarSecao(root, "aguardando", f.aguardando);
   } catch { }
 }

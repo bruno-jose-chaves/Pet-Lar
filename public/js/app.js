@@ -8,7 +8,9 @@ const svg = k => ic(k);
 // rota → módulo (cada tela é carregada só quando abre)
 const ROUTES = [
   { re: /^#?\/?(hoje)?$/, mod: "hoje", nav: "hoje", title: "Hoje" },
-  { re: /^#\/propostas(?:\/(aberto|todas))?$/, mod: "propostas", nav: "propostas", title: "Propostas" },
+  { re: /^#\/propostas(?:\/(aguardando))?$/, mod: "cobrar", nav: "propostas", title: "Propostas" }, // v2.21: A fazer · Aguardando
+  { re: /^#\/propostas\/(todas)$/, mod: "propostas", nav: "propostas", title: "Propostas" },
+  { re: /^#\/propostas\/aberto$/, ir: () => "#/propostas/aguardando" },
   { re: /^#\/proposta\/(nova|[\w-]+)(?:\/(duplicar|enviar|editar))?$/, mod: "proposta", nav: "propostas", title: "Proposta", wide: true },
   { re: /^#\/pets$/, mod: "pets", nav: "clientes", title: "Clientes" },
   { re: /^#\/pet\/(novo|[\w-]+)$/, mod: "pet", nav: "clientes", title: "Pet" },
@@ -18,7 +20,7 @@ const ROUTES = [
   { re: /^#\/financeiro$/, mod: "financeiro", nav: "financeiro", title: "Financeiro" },
   { re: /^#\/config$/, mod: "config", nav: "mais", title: "Configurações" },
   { re: /^#\/ajuda$/, mod: "ajuda", nav: "mais", title: "Como usar" },
-  { re: /^#\/cobrar(?:\/(reconfirmar))?$/, mod: "cobrar", nav: "propostas", title: "Propostas" },
+  { re: /^#\/cobrar(?:\/reconfirmar)?$/, ir: () => "#/propostas" }, // endereços antigos
   { re: /^#\/diario\/([\w-]+)$/, mod: "diario", nav: "hoje", title: "Diário" },
   { re: /^#\/clientes$/, ir: () => { try { return localStorage.getItem("petlar_clientes_sec") || "#/tutores"; } catch { return "#/tutores"; } } },
   { re: /^#\/completar$/, mod: "completar", nav: "clientes", title: "Clientes" },
@@ -65,14 +67,15 @@ function shell() {
 
 export async function sair() { const { sb } = await import("./db.js"); await sb.auth.signOut(); location.hash = "#/hoje"; }
 
-// contador de "Cobrar" no menu (quantas propostas pedem cobrança agora)
+// contador de "A fazer" no menu (cobrar resposta + serviço chegando)
 let badgeT = 0;
 async function atualizarBadge() {
   if (Date.now() - badgeT < 15000) return; badgeT = Date.now();
   try {
     const [db, A] = await Promise.all([import("./db.js"), import("./acoes.js")]);
-    const [set, todas] = await Promise.all([db.getSettings(), db.propostasEnviadas()]);
-    const n = A.agrupar(todas, set.follow_up_dias || 2, set.expira_dias || 15).agora.length;
+    const hoje = new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10), ate = new Date(Date.now() + 7 * 864e5).toISOString().slice(0, 10);
+    const [set, todas, rec] = await Promise.all([db.getSettings(), db.propostasEnviadas(), db.propostasParaReconfirmar(hoje, ate).catch(() => [])]);
+    const n = A.fila(todas, rec, set).aFazer; // v2.21: o número no menu é o mesmo de "A fazer"
     document.querySelectorAll("[data-badge]").forEach(b => { b.textContent = n; b.classList.toggle("hide", !n); });
   } catch { }
 }
@@ -199,7 +202,7 @@ async function start() {
   if (!session) loginView();
 }
 
-export const VERSAO = "2.20";
+export const VERSAO = "2.21";
 
 // L-39 · no celular, o nome da tela na barra de cima só aparece quando o título grande da página sai da tela.
 let obsTit = null, obsMut = null;

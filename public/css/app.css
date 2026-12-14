@@ -636,3 +636,5 @@ h2.sec.alerta{color:var(--erro)}
 /* v2.18 · alvo de toque maior para nomes clicáveis em listas (celular) */
 #view .t > a[href^="#/"]{display:inline-block;padding:8px 0;margin:-8px 0}
 .dobra-b{min-height:44px}
+.kpis.kpis-2{grid-template-columns:1fr 1fr}
+.ver-agenda{margin-top:10px}

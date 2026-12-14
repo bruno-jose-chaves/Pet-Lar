@@ -318,3 +318,13 @@ Motivo: área do tutor sem uso real (só 7 registros de teste no diário, 1 link
 - Reconfirmar › **Resolveu sem a gente**: proposta `enviada` ou `expirada` vira `recusada` (com `reconfirmada_em`) e mostra Desfazer. Antes só gravava `reconfirmada_em`, então quem não tinha respondido continuava em Em aberto/Cobrar.
 - `cobrar.js`: a mesma proposta pode estar em "Cobrar" e em "Reconfirmar" como objetos diferentes; depois de uma ação, os dois ficam iguais (antes "Chamar" ou "Resolveu" numa proposta sem resposta podia não tirá-la da lista na hora).
 
+## v2.21 (13/12/2026) · sem repetições (Bruno: "organize como acharmos melhor")
+Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em aberto, Cobrar, Reconfirmar e Todas › Enviadas), e a tela Hoje repetia números das próprias listas.
+- **Propostas:** `SEC_PROP` = A fazer (`#/propostas`) · Aguardando (`#/propostas/aguardando`) · Todas (`#/propostas/todas`). `A.fila(env, rec, set)`: "Serviço chegando" (até `reconfirmar_dias`, padrão 2) tem prioridade; o resto passa pelo `agrupar` (agora/recentes/adiadas/antigas). `cobrar.js` desenha A fazer e Aguardando; `propostas.js` ficou só com Todas. Endereços antigos (`#/cobrar`, `#/cobrar/reconfirmar`, `#/propostas/aberto`) redirecionam.
+- Saiu o filtro Hoje/3/7 dias de Reconfirmar: o prazo é o de Configurações, assim o número de A fazer é o mesmo no menu, na seção e na tela Hoje.
+- **Badge** do menu = `fila().aFazer`.
+- **Hoje:** saíram os números "Serviços hoje" e "Próximos 7 dias" (repetiam as listas) e o aviso de rascunhos (está em A fazer). Ficam "Propostas em aberto" e "A receber". Atalho único "N propostas pedem mensagem". Próximos 7 dias mostra 4 e leva para a Agenda em Lista.
+- "Terminar depois" no envio leva para Todas › Rascunho.
+- Dados: PL-2026-064 (Dani) passou para recusada (clique antigo em "Resolveu sem a gente").
+- Mantido de propósito: atalhos (Hoje → Incompletos, Configurações → Como usar, visita → link do tutor) e o resumo do serviço aceito com as parcelas (contexto, não lista repetida).
+

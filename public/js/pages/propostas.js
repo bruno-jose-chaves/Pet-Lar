@@ -20,7 +20,7 @@ const ORDENS = [
 
 export async function mount(root, ctx = {}) {
   const equipe = await db.nomesEquipe().catch(() => ({}));
-  const secao = ctx.params?.[0] === "todas" ? "todas" : "aberto";
+  const secao = "todas"; // v2.21: Em aberto saiu (virou A fazer e Aguardando, em cobrar.js)
   let st = secao === "aberto" ? "aberto" : (sessionStorage.getItem("petlar_filtro_todas") || ""), q = "", page = 0, total = 0, items = [];
   if (!FILTROS.some(([k]) => k === st) && secao === "todas") st = "";
   root.innerHTML = `<h1 class="pg">Propostas</h1>${U.secoes(A.SEC_PROP, secao)}
