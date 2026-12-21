@@ -349,3 +349,12 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - **Supabase Preview (GitHub):** continua acusando falha porque as migrações aplicadas pelo conector ganham um número de versão diferente do arquivo do repositório. Não afeta o site.
 - Manual: completadas no histórico as versões 2.11.1, 2.12.1 e 2.18.1, que faltavam.
 
+## v2.25 (21/12/2026) · aceitas, quem cuida nas listas e acertos (pedido do Bruno)
+- **Propostas › Aceitas** (nova seção, entre Aguardando e Todas): Acontecendo agora (padrão, com "dia 3 de 7", "vai embora hoje"), Próximas ("começa amanhã", "em 4 dias"), Terminadas e Todas, com contagem. Filtro por quem cuida (Todos · Larissa · cada pessoa) e busca. O número na seção é quantos serviços estão acontecendo hoje.
+- **Etiqueta de quem cuida** nas listas (Aceitas, Todas, Agenda). Sem ninguém escalado = "Larissa".
+- **Agenda por pessoa:** botões Todos · Larissa · (nome) na Agenda (mês e lista); a escolha fica lembrada. O aviso de capacidade continua contando todos os hóspedes.
+- **Quem cuida vê só o repasse dela**, nunca o valor do cliente (confirmado por teste).
+- **Repasses = conta por pessoa:** cuidados já feitos + reembolsos − adiantamentos = para mandar agora. Botões + Reembolso, + Adiantamento, Dar baixa/Desfazer/Apagar por linha e **Acertar** (baixa em tudo; adiantamento a mais vira crédito "Sobra do acerto de dd/mm"). Quem cuida vê a mesma conta em A receber.
+- **Banco:** tabela `repasse_lancamentos` (gestão mexe, quem cuida só lê os próprios) e `cuidador_servicos` passa a trazer também cuidados antigos ainda não pagos. Migração `20261221200000_petlar_acertos.sql`, aplicada pelo conector em 21/12 (`petlar_acertos` e `petlar_cuidador_servicos_pendentes`).
+- Testes: test_equipe 68/68 (webkit e chromium), app 280/280, portal 92/92, preços 36/36.
+

@@ -19,7 +19,7 @@ const parcelaTxt = d => String(d || "").replace(/\s*\(50%\)/, "");
 export async function mount(root) {
   const agora = new Date(); let ano = agora.getFullYear(), mes = agora.getMonth();
   let aba = sessionStorage.getItem("petlar_aba_fin") || "receber", busca = "";
-  let abertos = [], pagos = [], rec = [], recAnt = [], vend = [], vendAnt = [], cfg = {}, reps = [], equipe = [];
+  let abertos = [], pagos = [], rec = [], recAnt = [], vend = [], vendAnt = [], cfg = {}, reps = [], equipe = [], lancs = [];
   root.innerHTML = `<h1 class="pg">Financeiro</h1>
     <div class="fin-abas" id="finAbas" role="tablist"></div><div id="finOrd"></div>
     <div id="corpo">${U.skeleton(4)}</div>`;
@@ -131,7 +131,7 @@ export async function mount(root) {
   function pintar() {
     if (!root.isConnected) return;
     const falta = soma(abertos), venc = abertos.filter(g => g.vencimento && g.vencimento < U.today());
-    const ABAS = [["receber", "A receber", U.brl(falta), venc.length ? `${U.brl(soma(venc))} vencido` : ""], ["recebido", "Recebido", U.brl(soma(rec)), MES(ano, mes).split(" ")[0].toLowerCase()], reps && ["repasses", "Repasses", reps.length ? U.brl(reps.filter(p => !p.repasse_pago_em).reduce((x, p) => x + (db.valorRepasse(p) || 0), 0)) : "", "quem cuida"], ["resumo", "Resumo", "", "do mês"]].filter(Boolean);
+    const ABAS = [["receber", "A receber", U.brl(falta), venc.length ? `${U.brl(soma(venc))} vencido` : ""], ["recebido", "Recebido", U.brl(soma(rec)), MES(ano, mes).split(" ")[0].toLowerCase()], reps && ["repasses", "Repasses", (t => t > 0 ? U.brl(t) : "")(contas().reduce((a, c) => a + Math.max(0, c.saldo), 0)), "para mandar"], ["resumo", "Resumo", "", "do mês"]].filter(Boolean);
     if (aba === "repasses" && !reps) aba = "receber";
     U.$("#finAbas", root).innerHTML = ABAS.map(([k, t, v, s]) => `<button class="fin-aba ${k === aba ? "on" : ""}" role="tab" aria-selected="${k === aba}" data-aba="${k}"><span>${t}</span>${v ? `<b>${v}</b>` : ""}${s ? `<small class="${k === "receber" && venc.length ? "alerta" : ""}">${s}</small>` : ""}</button>`).join("");
     U.$("#finOrd", root).classList.toggle("hide", aba !== "receber");
@@ -167,28 +167,99 @@ export async function mount(root) {
 
   async function recarregar() { await Promise.all([carregarAbertos(), carregarMes(), carregarRepasses()]); pintar(); }
   // ---------- Repasses (v2.24): quanto vai para quem cuida ----------
-  async function carregarRepasses() { [reps, equipe] = await Promise.all([db.listRepasses().catch(() => null), db.equipeCuidadores().catch(() => [])]); }
+  async function carregarRepasses() {
+    [reps, equipe, lancs] = await Promise.all([db.listRepasses().catch(() => null), db.equipeCuidadores().catch(() => []), db.listLancamentos().catch(() => [])]);
+  }
   const nomeCuid = e => (equipe.find(c => c.email === e) || {}).nome || (e || "").split("@")[0];
+  // v2.25 · cada pessoa tem uma "conta": cuidados já feitos + reembolsos (Uber etc.) − adiantamentos = quanto mandar agora
+  function contas() {
+    const hoje = U.today(), com = reps.map(p => ({ p, v: db.valorRepasse(p) }));
+    const emails = [...new Set([...reps.map(p => p.cuidador_email), ...lancs.map(l => l.cuidador_email), ...equipe.map(c => c.email)].filter(Boolean))];
+    return emails.map(e => ({ e, nome: nomeCuid(e), ...db.contaPessoa(com.filter(x => x.p.cuidador_email === e), lancs.filter(l => l.cuidador_email === e), hoje),
+      semValor: reps.filter(p => p.cuidador_email === e && db.valorRepasse(p) == null),
+      pagos: com.filter(x => x.p.cuidador_email === e && x.v != null && x.p.repasse_pago_em).slice(0, 15),
+      quitados: lancs.filter(l => l.cuidador_email === e && l.quitado_em).slice(0, 15) }))
+      .filter(c => c.feitos.length || c.futuros.length || c.reemb.length || c.adiant.length || c.semValor.length || c.pagos.length || c.quitados.length || equipe.some(x => x.email === c.e))
+      .sort((a, b) => b.saldo - a.saldo);
+  }
   function pintarRepasses() {
-    const hoje = U.today(), com = reps.map(p => ({ p, v: db.valorRepasse(p) })).filter(x => x.v != null);
-    const semValor = reps.filter(p => db.valorRepasse(p) == null);
-    const aPagar = com.filter(x => !x.p.repasse_pago_em), pagosR = com.filter(x => x.p.repasse_pago_em).slice(0, 30);
-    const porPessoa = {}; for (const x of aPagar) (porPessoa[x.p.cuidador_email] ||= []).push(x);
-    const linhaR = x => `<div class="pwrap"><a class="item" href="#/proposta/${x.p.id}"><div class="main"><div class="t">${U.esc(petsDe(x.p).join(" e ") || x.p.tutor_nome || "Serviço")}</div>
-      <div class="s">${U.svcPill(x.p.servico)} ${U.esc(U.periodo(x.p.data_inicio, x.p.data_fim))} · ${U.esc(x.p.numero || "")}</div></div>
-      <div class="r"><div class="v">${U.brl2(x.v)}</div><small class="muted">${x.p.repasse_pago_em ? `pago ${U.fmt(x.p.repasse_pago_em)}` : (x.p.data_fim || x.p.data_inicio) < hoje ? "serviço terminou" : "em andamento"}</small></div></a>
-      <div class="qa">${x.p.repasse_pago_em ? `<button class="qa-b" data-rep="${x.p.id}" data-acao="desfazer">Desfazer</button>` : `<button class="qa-b ok" data-rep="${x.p.id}" data-acao="pagar">${ic("check")} Paguei</button>`}</div></div>`;
-    return `${Object.keys(porPessoa).length ? Object.entries(porPessoa).map(([e, l]) => `<h2 class="sec">${U.esc(nomeCuid(e))} <span class="count">${U.brl2(l.reduce((a, x) => a + x.v, 0))}</span></h2><div class="list">${l.map(linhaR).join("")}</div>`).join("")
-        : `<div class="empty">Nenhum repasse a pagar. 🎉</div>`}
-      ${semValor.length ? `<h2 class="sec">Sem valor definido <span class="count">${semValor.length}</span></h2><p class="muted" style="margin:-4px 0 8px">Tem gente escalada, mas o valor do repasse não foi definido. Toque para abrir e definir.</p><div class="list">${semValor.map(p => `<a class="item" href="#/proposta/${p.id}/editar"><div class="main"><div class="t">${U.esc(petsDe(p).join(" e ") || p.tutor_nome || "Serviço")}</div><div class="s">${U.esc(nomeCuid(p.cuidador_email))} · ${U.esc(U.periodo(p.data_inicio, p.data_fim))}</div></div>${ic("seta")}</a>`).join("")}</div>` : ""}
-      ${pagosR.length ? `<h2 class="sec">Pagos</h2><div class="list">${pagosR.map(linhaR).join("")}</div>` : ""}
-      <p class="muted fin-nota">Quem cuida, e quanto recebe, você define em cada orçamento (caixa <b>Quem cuida</b>) ou no resumo do serviço aceito.</p>`;
+    const cs = contas(); if (!cs.length) return `<div class="empty">Ninguém da equipe ainda. Dê o nível <b>Quem cuida</b> em Configurações › Quem tem acesso e escolha a pessoa no orçamento.</div>`;
+    const sel = sessionStorage.getItem("petlar_rep_pessoa"); const c = cs.find(x => x.e === sel) || cs[0];
+    const nomeServ = p => U.esc(petsDe(p).join(" e ") || p.tutor_nome || "Serviço");
+    const linhaS = (x, fut) => `<div class="pwrap"><a class="item" href="#/proposta/${x.p.id}"><div class="main"><div class="t">${nomeServ(x.p)}</div>
+        <div class="s">${U.svcPill(x.p.servico)} ${U.esc(U.periodo(x.p.data_inicio, x.p.data_fim))}</div></div>
+        <div class="r"><div class="v">${U.brl2(x.v)}</div><small class="muted">${x.p.repasse_pago_em ? `pago ${U.fmt(x.p.repasse_pago_em)}` : fut ? "ainda vai acontecer" : "já terminou"}</small></div></a>
+      <div class="qa">${x.p.repasse_pago_em ? `<button class="qa-b" data-rep="${x.p.id}" data-acao="desfazer">Desfazer</button>` : `<button class="qa-b ok" data-rep="${x.p.id}" data-acao="pagar">${ic("check")} Dar baixa</button>`}</div></div>`;
+    const linhaL = l => `<div class="pwrap"><div class="item"><div class="main"><div class="t">${l.tipo === "reembolso" ? "Reembolso" : "Adiantamento"}${l.descricao ? ` · ${U.esc(l.descricao)}` : ""}</div>
+        <div class="s">${U.fmt(l.data)}${l.quitado_em ? ` · baixa em ${U.fmt(l.quitado_em)}` : ""}</div></div>
+        <div class="r"><div class="v ${l.tipo === "adiantamento" ? "neg" : ""}">${l.tipo === "adiantamento" ? "− " : "+ "}${U.brl2(l.valor)}</div></div></div>
+      <div class="qa">${l.quitado_em ? `<button class="qa-b" data-lanc="${l.id}" data-acao="reabrir">Desfazer</button>` : `<button class="qa-b ok" data-lanc="${l.id}" data-acao="quitar">${ic("check")} Dar baixa</button><button class="qa-b" data-lanc="${l.id}" data-acao="apagar">Apagar</button>`}</div></div>`;
+    const sec = (t, n, corpo, dica = "") => corpo ? `<h2 class="sec">${t}${n != null ? ` <span class="count">${n}</span>` : ""}</h2>${dica ? `<p class="muted" style="margin:-4px 0 8px">${dica}</p>` : ""}<div class="list">${corpo}</div>` : "";
+    return `${cs.length > 1 ? `<div class="chips" id="repPessoa">${cs.map(x => `<button class="chip ${x.e === c.e ? "on" : ""}" data-pessoa="${U.esc(x.e)}">${U.esc(x.nome)}${x.saldo > 0 ? ` <b class="ch-n">${U.brl(x.saldo)}</b>` : ""}</button>`).join("")}</div>` : ""}
+      <div class="panel rep-conta" id="repConta">
+        <h3 style="margin:0 0 6px">${U.esc(c.nome)}</h3>
+        <table class="rep-tab"><tbody>
+          <tr><th>Cuidados já feitos <small>(${c.feitos.length})</small></th><td>${U.brl2(c.tFeitos)}</td></tr>
+          <tr><th>Reembolsos <small>Uber, compras…</small></th><td>+ ${U.brl2(c.tReemb)}</td></tr>
+          <tr><th>Adiantamentos</th><td class="neg">− ${U.brl2(c.tAdiant)}</td></tr>
+          <tr class="tot"><th>${c.saldo >= 0 ? "Para mandar agora" : "Você adiantou a mais"}</th><td>${U.brl2(Math.abs(c.saldo))}</td></tr>
+        </tbody></table>
+        ${c.tFut ? `<p class="muted" style="margin:6px 0 0">E mais ${U.brl2(c.tFut)} de ${U.plural(c.futuros.length, "cuidado que ainda vai acontecer", "cuidados que ainda vão acontecer")}.</p>` : ""}
+        ${c.saldo < 0 ? `<p class="muted" style="margin:6px 0 0">Esse valor fica de crédito e abate dos próximos cuidados.</p>` : ""}
+        <div class="row-actions rep-acts">
+          ${c.saldo > 0 || (c.feitos.length + c.reemb.length + c.adiant.length > 1) ? `<button class="btn primary" data-acertar="${U.esc(c.e)}">${ic("check")} ${c.saldo > 0 ? `Acertar ${U.brl2(c.saldo)}` : "Acertar e zerar"}</button>` : ""}
+          <button class="btn soft" data-novo="reembolso" data-pessoa-l="${U.esc(c.e)}">+ Reembolso</button>
+          <button class="btn soft" data-novo="adiantamento" data-pessoa-l="${U.esc(c.e)}">+ Adiantamento</button>
+        </div>
+      </div>
+      ${sec("Cuidados já feitos", c.feitos.length, c.feitos.map(x => linhaS(x, false)).join(""))}
+      ${sec("Reembolsos e adiantamentos em aberto", c.reemb.length + c.adiant.length, [...c.reemb, ...c.adiant].map(linhaL).join(""))}
+      ${sec("Ainda vão acontecer", c.futuros.length, c.futuros.map(x => linhaS(x, true)).join(""), "Entram na conta quando o cuidado terminar. Dá para dar baixa antes, se você já pagou.")}
+      ${c.semValor.length ? `<h2 class="sec">Sem valor definido <span class="count">${c.semValor.length}</span></h2><div class="list">${c.semValor.map(p => `<a class="item" href="#/proposta/${p.id}/editar"><div class="main"><div class="t">${nomeServ(p)}</div><div class="s">${U.esc(U.periodo(p.data_inicio, p.data_fim))} · toque para definir quanto ela recebe</div></div>${ic("seta")}</a>`).join("")}</div>` : ""}
+      ${sec("Já pago", null, [...c.pagos.map(x => linhaS(x, false)), ...c.quitados.map(linhaL)].join(""))}
+      <p class="muted fin-nota"><b>Reembolso</b>: algo que ela pagou e você devolve (Uber, ração, remédio). <b>Adiantamento</b>: dinheiro que você já mandou e abate do que deve. <b>Acertar</b> dá baixa em tudo que está na conta de uma vez.</p>`;
+  }
+  function novoLancamento(email, tipo) {
+    const m = U.modal(`<h3>${tipo === "reembolso" ? "Reembolso" : "Adiantamento"} · ${U.esc(nomeCuid(email))}</h3>
+      <p class="muted" style="margin-top:0">${tipo === "reembolso" ? "Algo que ela pagou e você vai devolver. Soma no que você deve." : "Dinheiro que você já mandou. Abate do que você deve."}</p>
+      <label class="f"><span>Valor (R$)</span><input id="lValor" type="text" inputmode="decimal" placeholder="0,00"></label>
+      <label class="f"><span>O que foi</span><input id="lDesc" type="text" maxlength="120" placeholder="${tipo === "reembolso" ? "Uber ida e volta, ração…" : "Pix adiantado"}"></label>
+      <label class="f"><span>Data</span><input id="lData" type="date" value="${U.today()}"></label>
+      <div class="acts"><button class="btn primary" data-ok>Salvar</button><button class="btn soft" data-close>Cancelar</button></div>`);
+    m.el.querySelector("#lValor").focus();
+    m.el.querySelector("[data-ok]").addEventListener("click", async ev => {
+      const v = Number(String(m.el.querySelector("#lValor").value).replace(/\./g, "").replace(",", "."));
+      if (!(v > 0)) { U.toast("Coloque o valor."); return; }
+      ev.target.disabled = true;
+      try { await db.addLancamento({ cuidador_email: email, tipo, valor: Math.round(v * 100) / 100, descricao: m.el.querySelector("#lDesc").value.trim(), data: m.el.querySelector("#lData").value || U.today() });
+        m.close(); U.toast(tipo === "reembolso" ? "Reembolso lançado" : "Adiantamento lançado"); await carregarRepasses(); pintar(); }
+      catch { ev.target.disabled = false; U.toast("Não consegui salvar."); }
+    });
+  }
+  async function acertar(email) {
+    const c = contas().find(x => x.e === email); if (!c) return;
+    const sobra = c.saldo < 0 ? Math.abs(c.saldo) : 0;
+    const msg = c.saldo > 0 ? `Mandou ${U.brl2(c.saldo)} para ${c.nome}? Os cuidados já feitos, reembolsos e adiantamentos da conta ganham baixa hoje.`
+      : `Dar baixa em tudo da conta de ${c.nome}? ${sobra ? `Os ${U.brl2(sobra)} adiantados a mais continuam como crédito.` : ""}`;
+    if (!(await U.confirmDialog(msg, { ok: "Dar baixa" }))) return;
+    try { await db.acertarPessoa(email, { repasseIds: c.feitos.map(x => x.p.id), lancIds: [...c.reemb, ...c.adiant].map(l => l.id), sobra }, U.today());
+      U.toast("Conta acertada"); await carregarRepasses(); pintar(); }
+    catch { U.toast("Não consegui salvar."); await carregarRepasses(); pintar(); }
   }
 
-
   const onClick = async e => {
+    const pe = e.target.closest("[data-pessoa]"); if (pe) { sessionStorage.setItem("petlar_rep_pessoa", pe.dataset.pessoa); pintar(); return; }
+    const nv = e.target.closest("[data-novo]"); if (nv) { novoLancamento(nv.dataset.pessoaL, nv.dataset.novo); return; }
+    const ac = e.target.closest("[data-acertar]"); if (ac) { acertar(ac.dataset.acertar); return; }
+    const lc = e.target.closest("[data-lanc]");
+    if (lc) { const ac2 = lc.dataset.acao;
+      if (ac2 === "apagar" && !(await U.confirmDialog("Apagar este lançamento?", { ok: "Apagar", danger: true }))) return;
+      lc.disabled = true;
+      try { if (ac2 === "apagar") await db.delLancamento(lc.dataset.lanc); else await db.quitarLancamento(lc.dataset.lanc, ac2 === "quitar" ? U.today() : null);
+        U.toast(ac2 === "apagar" ? "Apagado" : ac2 === "quitar" ? "Baixa dada" : "Desfeito"); await carregarRepasses(); pintar(); }
+      catch { lc.disabled = false; U.toast("Não consegui salvar."); } return; }
     const rp = e.target.closest("[data-rep]");
-    if (rp) { rp.disabled = true; try { await db.marcarRepasse(rp.dataset.rep, rp.dataset.acao === "pagar" ? U.today() : null); U.toast(rp.dataset.acao === "pagar" ? "Repasse marcado como pago" : "Desfeito"); await carregarRepasses(); pintar(); } catch { rp.disabled = false; U.toast("Não consegui salvar."); } return; }
+    if (rp) { rp.disabled = true; try { await db.marcarRepasse(rp.dataset.rep, rp.dataset.acao === "pagar" ? U.today() : null); U.toast(rp.dataset.acao === "pagar" ? "Baixa dada" : "Desfeito"); await carregarRepasses(); pintar(); } catch { rp.disabled = false; U.toast("Não consegui salvar."); } return; }
     const a = e.target.closest("[data-aba]");
     if (a) { aba = a.dataset.aba; sessionStorage.setItem("petlar_aba_fin", aba); pintar(); return; }
     const mm = e.target.closest("[data-mes]");

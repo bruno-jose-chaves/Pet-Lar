@@ -35,7 +35,7 @@ export async function removeAdmin(email) { return chk(await sb.from("admins").de
 // ---------- painel ----------
 export async function resumo(hoje) { return chk(await sb.rpc("painel_resumo", { p_hoje: hoje })); }
 
-const PROP_COLS = "id,numero,status,servico,tutor_id,tutor_nome,data_inicio,data_fim,cidade,valor_total,valor_cheio,resumo,enviada_em,created_at,updated_at";
+const PROP_COLS = "id,numero,status,servico,tutor_id,tutor_nome,data_inicio,data_fim,cidade,valor_total,valor_cheio,resumo,enviada_em,created_at,updated_at,cuidador_email";
 const PROP_PETS = "proposta_pets(pets(id,nome,especie,raca,porte,foto_path,ativo,medicacao,limitacoes,reativo))";
 
 export async function propostasAtivas(dia) {
@@ -54,7 +54,7 @@ export async function followUps(dias) {
 }
 
 // colunas das listas com ações rápidas (Propostas, Cobrar, Hoje)
-export const PROP_LISTA = "id,numero,status,servico,tutor_id,tutor_nome,criado_por,data_inicio,data_fim,valor_total,valor_cheio,resumo,created_at,enviada_em,cobrancas,cobrada_em,lembrar_em,reconfirmada_em,opcoes:payload->opcoes,escolhida:payload->escolhida,tutores(whatsapp),proposta_pets(pets(nome))";
+export const PROP_LISTA = "id,numero,status,servico,tutor_id,tutor_nome,criado_por,data_inicio,data_fim,valor_total,valor_cheio,resumo,created_at,enviada_em,cobrancas,cobrada_em,lembrar_em,reconfirmada_em,cuidador_email,opcoes:payload->opcoes,escolhida:payload->escolhida,tutores(whatsapp),proposta_pets(pets(nome))";
 // filtros da tela Propostas (f = { criado:{ini,fim}, servicoData:{ini,fim}, servicos:[], cidades:[], valor:{min,max} })
 function filtrarPropostas(r, f = {}) {
   // Q-08: o dia é o de Balneário (hora local), não o de Greenwich
@@ -391,4 +391,42 @@ export async function marcarRepasse(id, pagoEm) { invalidate("lista"); return ch
 export const valorRepasse = p => !p || !p.repasse_tipo || p.repasse_valor == null || p.repasse_valor === "" ? null
   : p.repasse_tipo === "pct" ? Math.round(Number(p.valor_total || 0) * Number(p.repasse_valor) / 100 * 100) / 100 : Number(p.repasse_valor);
 export async function repasseDaProposta(id) { return chk(await sb.from("propostas").select("id,valor_total,cuidador_email,repasse_tipo,repasse_valor,repasse_pago_em").eq("id", id).single()); }
+
+// ---------- v2.25 · Propostas › Aceitas e acertos com quem cuida ----------
+export async function propostasAceitas() {
+  return chk(await sb.from("propostas").select(`${PROP_LISTA},proposta_pets(pets(nome,especie))`.replace(",proposta_pets(pets(nome))", "")).eq("status", "aceita")
+    .order("data_inicio", { ascending: true }).limit(600));
+}
+// lançamentos: adiantamento (já paguei, abate) e reembolso (Uber, compras: soma)
+export async function listLancamentos(email) {
+  let q = sb.from("repasse_lancamentos").select("*").order("data", { ascending: false }).limit(300);
+  if (email) q = q.eq("cuidador_email", email);
+  return chk(await q);
+}
+export async function addLancamento(l) { return chk(await sb.from("repasse_lancamentos").insert(l).select("*").single()); }
+export async function quitarLancamento(id, quando) { return chk(await sb.from("repasse_lancamentos").update({ quitado_em: quando }).eq("id", id).select("id,quitado_em").single()); }
+export async function delLancamento(id) { return chk(await sb.from("repasse_lancamentos").delete().eq("id", id)); }
+// "Acertar": dá baixa em tudo o que está aberto da pessoa (cuidados já feitos + lançamentos). Se sobrou adiantamento, ele continua aberto como crédito.
+export async function acertarPessoa(email, { repasseIds, lancIds, sobra }, quando) {
+  if (repasseIds.length) chk(await sb.from("propostas").update({ repasse_pago_em: quando }).in("id", repasseIds));
+  if (lancIds.length) chk(await sb.from("repasse_lancamentos").update({ quitado_em: quando }).in("id", lancIds));
+  if (sobra > 0) await addLancamento({ cuidador_email: email, tipo: "adiantamento", descricao: `Sobra do acerto de ${quando.split("-").reverse().join("/")}`, valor: sobra, data: quando });
+  invalidate("lista");
+}
+// conta da pessoa: o que já dá para pagar (cuidados que já terminaram) + reembolsos − adiantamentos
+export function contaPessoa(servicos, lancs, hoje) {
+  const fim = p => p.data_fim || p.data_inicio || "";
+  const abertos = servicos.filter(x => x.v != null && !x.p.repasse_pago_em);
+  const feitos = abertos.filter(x => fim(x.p) <= hoje), futuros = abertos.filter(x => fim(x.p) > hoje);
+  const lAb = lancs.filter(l => !l.quitado_em);
+  const reemb = lAb.filter(l => l.tipo === "reembolso"), adiant = lAb.filter(l => l.tipo === "adiantamento");
+  const soma = (l, f) => Math.round(l.reduce((a, x) => a + Number(f(x) || 0), 0) * 100) / 100;
+  const tFeitos = soma(feitos, x => x.v), tReemb = soma(reemb, l => l.valor), tAdiant = soma(adiant, l => l.valor), tFut = soma(futuros, x => x.v);
+  const saldo = Math.round((tFeitos + tReemb - tAdiant) * 100) / 100;
+  return { feitos, futuros, reemb, adiant, tFeitos, tReemb, tAdiant, tFut, saldo };
+}
+export async function contarAcontecendo(hoje) {
+  const r = await sb.from("propostas").select("id", { count: "exact", head: true }).eq("status", "aceita").lte("data_inicio", hoje).gte("data_fim", hoje);
+  if (r.error) throw r.error; return r.count || 0;
+}
 

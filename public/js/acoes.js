@@ -196,7 +196,13 @@ function escolherAdiar() {
 }
 
 // v2.21 · seções da aba Propostas: A fazer (cobrar + serviço chegando) · Aguardando · Todas
-export const SEC_PROP = [["afazer", "A fazer", "#/propostas"], ["aguardando", "Aguardando", "#/propostas/aguardando"], ["todas", "Todas", "#/propostas/todas"]];
+export const SEC_PROP = [["afazer", "A fazer", "#/propostas"], ["aguardando", "Aguardando", "#/propostas/aguardando"], ["aceitas", "Aceitas", "#/propostas/aceitas"], ["todas", "Todas", "#/propostas/todas"]];
+// v2.25 · quem cuida: nomes (gestão) e etiqueta nas listas. Sem ninguém escalado, quem cuida é a Larissa.
+export const nomesQuem = () => Promise.all([db.equipeCuidadores().catch(() => []), db.nomesEquipe().catch(() => ({}))])
+  .then(([eq, todos]) => ({ ...todos, ...Object.fromEntries(eq.map(c => [c.email, c.nome])) }));
+export const nomeQuem = (email, nomes) => email ? (nomes[email] || email.split("@")[0]) : "Larissa";
+export const chipQuem = (p, nomes, sempre = p?.status === "aceita") => p?.cuidador_email || sempre
+  ? `<span class="pill quem ${p.cuidador_email ? "eq" : "lar"}" title="Quem cuida">${U.esc(nomeQuem(p.cuidador_email, nomes))}</span>` : "";
 export async function contarSecoesProp(root) {
   try {
     const hoje = U.today();
@@ -204,5 +210,6 @@ export async function contarSecoesProp(root) {
     const f = fila(env, rec, set);
     U.contarSecao(root, "afazer", f.aFazer);
     U.contarSecao(root, "aguardando", f.aguardando);
+    db.contarAcontecendo(hoje).then(n => U.contarSecao(root, "aceitas", n)).catch(() => {});
   } catch { }
 }

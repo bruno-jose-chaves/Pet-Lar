@@ -684,3 +684,21 @@ h2.sec.alerta{color:var(--erro)}
 .pr-larga th,.pr-larga td{padding:7px 4px}
 .pr-nota{font-size:.88em;margin:8px 0 0}
 .pr-num th,.pr-num td{padding:7px 3px}.pr-num thead th{text-align:right}
+/* v2.25 · etiqueta de quem cuida e filtros por pessoa */
+.pill.quem{font-weight:600;font-size:var(--fs-1)}
+.pill.quem.lar{background:#F3E9DF;color:#7A4E2D}
+.pill.quem.eq{background:#E6E9F7;color:#3C467A}
+.pill.quem::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:currentColor;margin-right:5px;vertical-align:1px;opacity:.7}
+.chips-quem{margin-top:-2px}
+.chips .ch-n{font-weight:700;margin-left:2px}
+/* v2.25 · conta de quem cuida */
+.rep-conta{margin:10px 0}
+.rep-tab{width:100%;border-collapse:collapse}
+.rep-tab th,.rep-tab td{padding:6px 0;border-bottom:1px solid var(--line,#e8e3dc);text-align:left;font-weight:500}
+.rep-tab td{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.rep-tab th small{color:var(--muted,#777);font-weight:400}
+.rep-tab tr.tot th,.rep-tab tr.tot td{font-weight:800;font-size:1.08em;border-bottom:0;padding-top:9px}
+.neg{color:#8C3B2A}
+.rep-acts{margin-top:12px;flex-wrap:wrap;gap:8px}
+.rep-acts .btn{min-height:44px}
+#repPessoa{margin-top:4px}

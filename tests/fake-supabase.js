@@ -7,7 +7,7 @@
   const T = window.__FAKE_DB = window.__FAKE_DB || {
     settings: [{ id: 1, pix_chave: null, pix_nome: "Larissa", pix_cidade: "BALNEARIO CAMBORIU", whatsapp: "(47) 99917-9091", instagram: "@petlar.bc", capacidade_hospedagem: 3, follow_up_dias: 2, expira_dias: 15 }],
     admins: [{ email: "teste@petlar.app", nome: "Teste", papel: window.__FAKE_PAPEL || "admin", created_at: nowISO() }],
-    tutores: [], pets: [], propostas: [], proposta_pets: [], pagamentos: [], diario: [], tutor_acessos: [], avaliacoes: [], erros: [],
+    tutores: [], pets: [], propostas: [], proposta_pets: [], pagamentos: [], diario: [], tutor_acessos: [], avaliacoes: [], erros: [], repasse_lancamentos: [],
   };
   const STORE = window.__FAKE_STORE = window.__FAKE_STORE || {};
   window.__FAKE_LOG = window.__FAKE_LOG || [];
@@ -99,7 +99,12 @@
       window.__FAKE_LOG.push(this.t + ":" + this.op);
       if (window.__FAKE_FAIL && window.__FAKE_FAIL(this)) return { data: null, error: { message: "falha simulada" } };
       const rows = T[this.t]; if (!rows) return { data: null, error: { message: "tabela " + this.t } };
-      const match = rows.filter(r => this.f.every(fn => fn(r)));
+      let match = rows.filter(r => this.f.every(fn => fn(r)));
+      // RLS simulada (v2.25): quem cuida só lê os próprios lançamentos e não escreve
+      if (this.t === "repasse_lancamentos" && (T.admins.find(x => x.email === session.user.email) || {}).papel === "cuidador") {
+        if (this.op !== "select") return { data: null, error: { message: "permissão" } };
+        match = match.filter(r => r.cuidador_email === session.user.email);
+      }
       let out;
       if (this.op === "insert") {
         out = this.val.map(v => { const r = { id: uid(), created_at: nowISO(), updated_at: nowISO(), ...JSON.parse(JSON.stringify(v)) }; if (this.t === "propostas" && r.criado_por === undefined) r.criado_por = "teste@petlar.app"; if (this.t === "tutor_acessos") { r.criado_em = r.criado_em || nowISO(); r.acessos = r.acessos ?? 0; r.expira_em = r.expira_em ?? new Date(Date.now() + 90 * 864e5).toISOString(); r.revogado_em = r.revogado_em ?? null; } if (this.t === "admins") { delete r.id; if (rows.some(a => a.email === r.email)) throw { message: "duplicate key" }; } if (this.t === "proposta_pets") delete r.id; trigInsert(this.t, r); rows.push(r); return r; });
@@ -150,7 +155,7 @@
       if (papelAtual() !== "cuidador") return Promise.resolve({ data: [], error: null });
       const lim = new Date(); lim.setDate(lim.getDate() - 60); const l = lim.toISOString().slice(0, 10);
       const rep = p => p.repasse_valor == null || p.repasse_valor === "" ? null : p.repasse_tipo === "pct" ? Math.round(Number(p.valor_total) * Number(p.repasse_valor)) / 100 : Number(p.repasse_valor);
-      const out = T.propostas.filter(p => p.status === "aceita" && p.cuidador_email === session.user.email && (p.data_fim || p.data_inicio || "9999") >= l)
+      const out = T.propostas.filter(p => p.status === "aceita" && p.cuidador_email === session.user.email && ((p.data_fim || p.data_inicio || "9999") >= l || (!p.repasse_pago_em && p.repasse_tipo)))
         .sort((a, b) => String(a.data_inicio).localeCompare(String(b.data_inicio))).map(p => { const t = T.tutores.find(x => x.id === p.tutor_id) || {};
           return { id: p.id, numero: p.numero, servico: p.servico, data_inicio: p.data_inicio, data_fim: p.data_fim, tutor: String(t.nome || p.tutor_nome || "").trim().split(" ")[0] || null,
             endereco: p.servico !== "hosp" ? t.endereco || null : null, bairro: p.servico !== "hosp" ? t.bairro || null : null, cidade: p.cidade || t.cidade || null,

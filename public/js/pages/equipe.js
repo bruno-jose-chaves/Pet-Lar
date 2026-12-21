@@ -73,17 +73,30 @@ export async function mount(root, ctx = {}) {
 
   // ---------- A receber ----------
   if (sec === "receber") {
-    const comValor = servs.filter(s => s.repasse != null).sort((a, b) => (b.data_inicio || "").localeCompare(a.data_inicio || ""));
-    const aReceber = comValor.filter(s => !s.repasse_pago_em), pagos = comValor.filter(s => s.repasse_pago_em);
-    const mes = hoje.slice(0, 7), soma = l => l.reduce((a, s) => a + Number(s.repasse || 0), 0);
-    const doMes = pagos.filter(s => s.repasse_pago_em.slice(0, 7) === mes);
-    const item = s => linha(s, `<div class="v">${U.brl2(s.repasse)}</div><small class="muted">${s.repasse_pago_em ? `pago ${U.fmt(s.repasse_pago_em)}` : fim(s) < hoje ? "a receber" : "quando terminar"}</small>`);
+    // v2.25: a mesma conta que a Larissa vê: cuidados já feitos + reembolsos − adiantamentos. Só o que ELA recebe (nunca o valor do cliente).
+    const lancs = await db.listLancamentos().catch(() => []);
+    const com = servs.map(s => ({ p: s, v: s.repasse == null ? null : Number(s.repasse) }));
+    const c = db.contaPessoa(com, lancs, hoje);
+    const pagos = com.filter(x => x.v != null && x.p.repasse_pago_em).sort((a, b) => b.p.repasse_pago_em.localeCompare(a.p.repasse_pago_em));
+    const quitados = lancs.filter(l => l.quitado_em);
+    const mes = hoje.slice(0, 7);
+    const recMes = pagos.filter(x => x.p.repasse_pago_em.slice(0, 7) === mes).reduce((a, x) => a + x.v, 0)
+      + quitados.filter(l => l.tipo === "reembolso" && l.quitado_em.slice(0, 7) === mes).reduce((a, l) => a + Number(l.valor), 0);
+    const item = (x, txt) => linha(x.p, `<div class="v">${U.brl2(x.v)}</div><small class="muted">${txt}</small>`);
+    const itemL = l => `<div class="item"><div class="main"><div class="t">${l.tipo === "reembolso" ? "Reembolso" : "Adiantamento"}${l.descricao ? ` · ${U.esc(l.descricao)}` : ""}</div><div class="s">${U.fmt(l.data)}${l.quitado_em ? ` · acertado ${U.fmt(l.quitado_em)}` : ""}</div></div>
+      <div class="r"><div class="v ${l.tipo === "adiantamento" ? "neg" : ""}">${l.tipo === "adiantamento" ? "− " : "+ "}${U.brl2(l.valor)}</div></div></div>`;
+    const sec = (t, l) => l ? `<h2 class="sec">${t}</h2><div class="list">${l}</div>` : "";
     root.innerHTML = `<h1 class="pg">A receber</h1>
-      <div class="kpis kpis-2"><div class="kpi"><span>A receber</span><b>${U.brl2(soma(aReceber))}</b><small>${U.plural(aReceber.length, "cuidado", "cuidados")}</small></div>
-      <div class="kpi"><span>Recebido no mês</span><b>${U.brl2(soma(doMes))}</b><small>${U.plural(doMes.length, "cuidado", "cuidados")}</small></div></div>
-      ${aReceber.length ? `<h2 class="sec">A receber <span class="count">${aReceber.length}</span></h2><div class="list">${aReceber.map(item).join("")}</div>` : ""}
-      ${pagos.length ? `<h2 class="sec">Já recebido</h2><div class="list">${pagos.slice(0, 30).map(item).join("")}</div>` : ""}
-      ${!comValor.length ? `<div class="empty">Nenhum valor combinado ainda. Quando a Larissa definir quanto você recebe por um cuidado, aparece aqui.</div>` : ""}
+      <div class="kpis kpis-2"><div class="kpi"><span>${c.saldo >= 0 ? "Para receber agora" : "Recebido adiantado"}</span><b>${U.brl2(Math.abs(c.saldo))}</b><small>${c.tFut ? `+ ${U.brl2(c.tFut)} dos próximos` : "cuidados já feitos"}</small></div>
+      <div class="kpi"><span>Recebido no mês</span><b>${U.brl2(recMes)}</b><small>${U.plural(pagos.filter(x => x.p.repasse_pago_em.slice(0, 7) === mes).length, "cuidado", "cuidados")}</small></div></div>
+      ${c.tReemb || c.tAdiant ? `<div class="panel"><table class="rep-tab"><tbody>
+        <tr><th>Cuidados já feitos</th><td>${U.brl2(c.tFeitos)}</td></tr><tr><th>Reembolsos</th><td>+ ${U.brl2(c.tReemb)}</td></tr>
+        <tr><th>Adiantamentos</th><td class="neg">− ${U.brl2(c.tAdiant)}</td></tr><tr class="tot"><th>${c.saldo >= 0 ? "Para receber" : "Adiantado a mais"}</th><td>${U.brl2(Math.abs(c.saldo))}</td></tr></tbody></table></div>` : ""}
+      ${sec("Cuidados já feitos", c.feitos.map(x => item(x, "a receber")).join(""))}
+      ${sec("Reembolsos e adiantamentos", [...c.reemb, ...c.adiant].map(itemL).join(""))}
+      ${sec("Próximos cuidados", c.futuros.map(x => item(x, "quando terminar")).join(""))}
+      ${sec("Já recebido", [...pagos.slice(0, 20).map(x => item(x, `pago ${U.fmt(x.p.repasse_pago_em)}`)), ...quitados.slice(0, 10).map(itemL)].join(""))}
+      ${!com.some(x => x.v != null) && !lancs.length ? `<div class="empty">Nenhum valor combinado ainda. Quando a Larissa definir quanto você recebe por um cuidado, aparece aqui.</div>` : ""}
       <p class="muted">Os valores são combinados com a Larissa em cada cuidado.</p>`;
     return;
   }

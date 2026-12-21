@@ -4,6 +4,7 @@
 import * as U from "../ui.js";
 import * as db from "../db.js";
 import * as F from "../filtros.js";
+import * as A from "../acoes.js";
 import { ic } from "../icones.js";
 
 const DOW = ["Dom", "Seg", "Ter", "Qua", "Qui", "Sex", "Sáb"];
@@ -15,24 +16,37 @@ export async function mount(root) {
   root.innerHTML = `<h1 class="pg">Agenda</h1>
     <div class="cal-head"><button class="btn soft small" id="prev" aria-label="Mês anterior">‹</button><b id="mesNome"></b><button class="btn soft small" id="hojeB">Hoje</button><button class="btn soft small" id="next" aria-label="Próximo mês">›</button></div>
     <div class="cal-bar"><div class="chips" id="modo" role="tablist"><button class="chip" data-m="mes" role="tab">Mês</button><button class="chip" data-m="lista" role="tab">Lista</button></div><div id="fbar"></div></div>
+    <div class="chips chips-quem hide" id="fQuem" aria-label="Agenda de quem"></div>
     <div id="alerta"></div>
     <div class="legend cal-leg"><span class="lg hosp">${ic("casa")} Hospedagem</span><span class="lg vis">${ic("passeio")} Visitas</span><span class="lg banho">${ic("banho")} Banho</span><span class="lg conf">Dia acima da capacidade (${cap})</span></div>
     <div id="cal" class="cal"></div><div id="lista" class="cal-lista"></div>
     <div id="selBox"><h2 class="sec" id="selT"></h2><div id="selL"></div></div>`;
   let modo = localStorage.getItem("petlar_agenda_modo") || "mes";
-  let props = [], fotos = {};
+  let props = [], fotos = {}, nomes = {};
+  // v2.25 · agenda de quem: todos, só a Larissa (ninguém escalado) ou cada pessoa da equipe
+  let quem = localStorage.getItem("petlar_agenda_quem") || "";
+  const ehDe = p => quem === "" || (quem === "lar" ? !p.cuidador_email : p.cuidador_email === quem);
+  A.nomesQuem().then(n => { nomes = n; if (props.length) { pintarQuem(); render(); } }).catch(() => {});
+  function pintarQuem() {
+    const pessoas = [...new Set([...Object.keys(nomes).filter(e => props.some(p => p.cuidador_email === e)), ...props.map(p => p.cuidador_email).filter(Boolean)])];
+    const ops = [["", "Todos"], ["lar", "Larissa"], ...pessoas.map(e => [e, A.nomeQuem(e, nomes)])];
+    if (quem && !ops.some(([k]) => k === quem)) ops.push([quem, A.nomeQuem(quem, nomes)]);
+    const el = U.$("#fQuem", root); el.innerHTML = ops.map(([k, t]) => `<button class="chip ${k === quem ? "on" : ""}" data-quem="${U.esc(k)}">${U.esc(t)}</button>`).join("");
+    el.classList.toggle("hide", !pessoas.length && !quem);
+  }
   const filtros = F.criar(U.$("#fbar", root), { chave: "agenda", aoMudar: () => render(), campos: [
     { k: "servicos", rotulo: "Serviço", tipo: "opcoes", opcoes: Object.entries(U.SERVICOS) },
     { k: "especie", rotulo: "Espécie", tipo: "opcoes", opcoes: [["cao", "Cão"], ["gato", "Gato"], ["outro", "Exótico"]] },
     { k: "tutor", rotulo: "Tutor ou pet", tipo: "texto", dica: "Parte do nome" },
   ] });
   const passa = p => { const v = filtros.valores; const pets = (p.proposta_pets || []).map(x => x.pets).filter(Boolean);
+    if (!ehDe(p)) return false;
     if (v.servicos?.length && !v.servicos.includes(p.servico)) return false;
     if (v.especie?.length && !pets.some(x => v.especie.includes(x.especie))) return false;
     if (v.tutor) { const t = v.tutor.toLowerCase(); if (!((p.tutor_nome || "").toLowerCase().includes(t) || pets.some(x => (x.nome || "").toLowerCase().includes(t)))) return false; }
     return true; };
   const nPets = p => Math.max(1, (p.proposta_pets || []).length);
-  const nomes = p => (p.proposta_pets || []).map(x => x.pets?.nome).filter(Boolean).join(", ") || p.tutor_nome || "Pet";
+  const nomesPet = p => (p.proposta_pets || []).map(x => x.pets?.nome).filter(Boolean).join(", ") || p.tutor_nome || "Pet";
   const doDiaTodos = d => props.filter(p => p.data_inicio <= d && (p.data_fim || p.data_inicio) >= d);
   const doDia = d => doDiaTodos(d).filter(passa); // o que aparece (com filtros)
   const tipo = p => p.servico === "hosp" ? "hosp" : p.servico === "banho" ? "banho" : "vis";
@@ -47,7 +61,7 @@ export async function mount(root) {
     U.$("#cal", root).innerHTML = `<div class="sk" style="grid-column:1/-1;height:360px"></div>`;
     props = await db.propostasPeriodo(ini, U.addDays(fim, 35)).catch(() => []); // + 35 dias: começo do mês seguinte e a Lista
     fotos = await db.fotoUrls(props.flatMap(p => (p.proposta_pets || []).map(x => x.pets?.foto_path))).catch(() => ({}));
-    render();
+    pintarQuem(); render();
   }
   function render() {
     const first = new Date(ano, mes, 1); const start = new Date(ano, mes, 1 - first.getDay());
@@ -61,7 +75,7 @@ export async function mount(root) {
       html += `<div class="day ${d.getMonth() !== mes ? "out" : ""} ${ds === hoje ? "today" : ""} ${ds === sel ? "sel" : ""} ${conf ? "conf" : ""}" data-d="${ds}">
         <span class="n">${d.getDate()}</span>
         <span class="badges" aria-label="${U.esc(resumoDia(contar(evs)) || "livre")}">${(c => ["hosp", "vis", "banho"].filter(k => c[k]).map(k => `<span class="bd ${k}">${ic(ICT[k])}${c[k]}</span>`).join(""))(contar(evs))}</span>
-        <span class="evs">${evs.slice(0, 3).map(p => `<span class="ev ${tipo(p)}${p.data_inicio === ds ? " ini" : ""}${(p.data_fim || p.data_inicio) === ds ? " fim" : ""}">${U.esc(nomes(p))}</span>`).join("")}${evs.length > 3 ? `<span class="more-ev">+${evs.length - 3}</span>` : ""}</span></div>`;
+        <span class="evs">${evs.slice(0, 3).map(p => `<span class="ev ${tipo(p)}${p.data_inicio === ds ? " ini" : ""}${(p.data_fim || p.data_inicio) === ds ? " fim" : ""}">${U.esc(nomesPet(p))}</span>`).join("")}${evs.length > 3 ? `<span class="more-ev">+${evs.length - 3}</span>` : ""}</span></div>`;
     }
     U.$("#cal", root).innerHTML = html;
     aplicarModo();
@@ -73,7 +87,7 @@ export async function mount(root) {
     const fim = p.data_fim || p.data_inicio;
     const marco = p.servico === "hosp" ? (p.data_inicio === dia ? "chega" : fim === dia ? "vai embora" : "hospedado") : p.data_inicio === dia && fim !== dia ? "1º dia" : fim === dia && p.data_inicio !== dia ? "último dia" : "";
     return `<a class="item svc-${tipo(p)}" href="#/proposta/${p.id}"><div class="av">${fp ? `<img src="${fotos[fp.foto_path]}" alt="" loading="lazy">` : U.PAW}</div>
-      <div class="main"><div class="t">${U.esc(nomes(p))}</div><div class="s">${U.svcPill(p.servico)} ${U.esc(U.periodo(p.data_inicio, p.data_fim))} · ${U.esc(p.tutor_nome || "")}</div></div>
+      <div class="main"><div class="t">${U.esc(nomesPet(p))}</div><div class="s">${U.svcPill(p.servico)} ${A.chipQuem(p, nomes, true)} ${U.esc(U.periodo(p.data_inicio, p.data_fim))} · ${U.esc(p.tutor_nome || "")}</div></div>
       <div class="r">${marco ? `<span class="pill marco-${tipo(p)}">${marco}</span>` : ""}</div></a>`;
   }
   function renderLista() {
@@ -94,6 +108,7 @@ export async function mount(root) {
     U.$("#lista", root).classList.toggle("hide", modo !== "lista");
     if (modo === "lista") renderLista();
   }
+  U.$("#fQuem", root).addEventListener("click", e => { const c = e.target.closest("[data-quem]"); if (!c) return; quem = c.dataset.quem; localStorage.setItem("petlar_agenda_quem", quem); pintarQuem(); render(); });
   U.$("#modo", root).addEventListener("click", e => { const c = e.target.closest("[data-m]"); if (!c) return; modo = c.dataset.m; localStorage.setItem("petlar_agenda_modo", modo); aplicarModo(); });
   function renderSel() {
     const evs = doDia(sel);

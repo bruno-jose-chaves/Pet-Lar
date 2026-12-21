@@ -71,7 +71,23 @@ Para mudar o nível de alguém: **Configurações → Quem tem acesso**, escolha
 
 Também dá para ver e mudar pelo resumo do serviço aceito (caixa **Quem cuida**), onde fica o botão **Marcar repasse como pago**.
 
-**Pagar:** Financeiro → aba **Repasses**: o que falta pagar, separado por pessoa, com o botão **Paguei**. "Sem valor definido" lista quem foi escalado mas ainda não tem valor.
+**Pagar (Financeiro → Repasses):** cada pessoa tem uma **conta**:
+
+| Linha | O que é |
+|---|---|
+| Cuidados já feitos | Repasse dos cuidados que já terminaram e ainda não tiveram baixa |
+| Reembolsos | Algo que ela pagou e você devolve (Uber, ração, remédio). Botão **+ Reembolso** |
+| Adiantamentos | Dinheiro que você já mandou antes. Abate do que deve. Botão **+ Adiantamento** |
+| **Para mandar agora** | Feitos + reembolsos − adiantamentos. Se der negativo, aparece **Você adiantou a mais**: fica de crédito |
+
+- **Acertar R$ X**: depois de mandar o Pix, dá baixa em tudo da conta de uma vez. Se você adiantou a mais, a sobra continua como crédito para os próximos.
+- **Dar baixa** em uma linha só (um cuidado, um Uber) também funciona, e **Desfazer** volta atrás.
+- "Ainda vão acontecer" mostra os próximos cuidados dela (entram na conta quando terminarem).
+- "Sem valor definido": escalada, mas sem valor combinado. Toque para definir.
+
+**Ela vê só o que vai receber**: o repasse dela, os reembolsos e adiantamentos dela. Nunca o valor que o cliente paga, nem o telefone do tutor.
+
+**Etiqueta e agenda por pessoa:** nas listas de propostas e na Agenda, cada serviço aceito tem a etiqueta de quem cuida (Larissa, quando ninguém foi escalado). Na **Agenda**, os botões **Todos · Larissa · (nome)** mostram o calendário de cada uma separado.
 
 **O que ela vê no celular:** Agenda (avisos "Entra hoje", "Sai hoje", "Entra amanhã", "Sai amanhã", o que está acontecendo hoje e os próximos), Pets (ficha: alimentação, remédios, comportamento, limitações, veterinário, aviso de reativo) e A receber (a receber e recebido no mês).
 
@@ -457,6 +473,7 @@ O painel segue a **tabela v2.4** (10/12/2026). Para consultar com exemplos por n
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.25 | 21/12/2026 | Propostas › **Aceitas** (Acontecendo agora · Próximas · Terminadas · Todas, filtro por quem cuida). Etiqueta de quem cuida nas listas. Agenda separada por pessoa. Repasses viram uma **conta** por pessoa com reembolsos (Uber etc.), adiantamentos e **Acertar** |
 | 2.24 | 21/12/2026 | Novo nível **Quem cuida** (login da equipe: agenda com entradas e saídas, ficha dos pets sem telefone do tutor, A receber). No orçamento, escolha quem cuida e quanto recebe (valor ou %). Financeiro › **Repasses**. Aba **Tabela de preços**. Corrigido: telefone do tutor não aparecia ao editar uma proposta |
 | 2.23.1 | 14/12/2026 | Corrigido: proposta com duas opções de banho não abria |
 | 2.23 | 14/12/2026 | Banho com plano quinzenal ou semanal (ou mais de um pet) mostra **quanto sai cada banho** no PDF, na imagem e na mensagem do WhatsApp |

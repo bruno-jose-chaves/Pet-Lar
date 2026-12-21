@@ -166,7 +166,7 @@ with sync_playwright() as p:
     check("Sair do editor com alteração pendente salva antes", DB("T.propostas[0].payload.obs") == "Recado de teste antes de sair")
 
     # ---------- Lista de propostas ----------
-    check("Propostas: seções A fazer · Aguardando · Todas (cada proposta num lugar só)", pg.locator(".secoes .sec-b").count() == 3 and pg.locator(".secoes .sec-b.on").get_attribute("data-sec") == "afazer")
+    check("Propostas: seções A fazer · Aguardando · Aceitas · Todas (cada proposta num lugar só)", pg.locator(".secoes .sec-b").count() == 4 and pg.locator(".secoes .sec-b.on").get_attribute("data-sec") == "afazer")
     go("#/propostas/todas"); pg.wait_for_timeout(800)
     check("Propostas › Todas: botões de situação com contagem", pg.locator("#fil").is_visible() and pg.locator("#fil .chip[data-v=aceita] b").count() == 1)
     tap("#fil .chip[data-v='']"); pg.wait_for_timeout(600)

@@ -10,6 +10,7 @@ const ROUTES = [
   { re: /^#?\/?(hoje)?$/, mod: "hoje", nav: "hoje", title: "Hoje" },
   { re: /^#\/propostas(?:\/(aguardando))?$/, mod: "cobrar", nav: "propostas", title: "Propostas" }, // v2.21: A fazer · Aguardando
   { re: /^#\/propostas\/(todas)$/, mod: "propostas", nav: "propostas", title: "Propostas" },
+  { re: /^#\/propostas\/aceitas$/, mod: "aceitas", nav: "propostas", title: "Propostas" }, // v2.25
   { re: /^#\/propostas\/aberto$/, ir: () => "#/propostas/aguardando" },
   { re: /^#\/proposta\/(nova|[\w-]+)(?:\/(duplicar|enviar|editar))?$/, mod: "proposta", nav: "propostas", title: "Proposta", wide: true },
   { re: /^#\/pets$/, mod: "pets", nav: "clientes", title: "Clientes" },
@@ -239,7 +240,7 @@ async function start() {
   if (!session) loginView();
 }
 
-export const VERSAO = "2.24";
+export const VERSAO = "2.25";
 
 // L-39 · no celular, o nome da tela na barra de cima só aparece quando o título grande da página sai da tela.
 let obsTit = null, obsMut = null;
