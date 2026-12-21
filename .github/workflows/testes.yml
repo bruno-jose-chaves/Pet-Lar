@@ -14,7 +14,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install playwright
-      - run: python -m playwright install --with-deps webkit
+      - run: python -m playwright install --with-deps webkit chromium
       - run: python tests/test_precos.py
       - run: python tests/test_portal.py
       - run: python tests/test_app.py
+      - run: python tests/test_equipe.py
