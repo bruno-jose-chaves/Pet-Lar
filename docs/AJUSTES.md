@@ -343,6 +343,7 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - **Financeiro › Repasses:** a pagar por pessoa, "Paguei"/"Desfazer", sem valor definido, pagos.
 - **Tabela de preços** (menu Preços): a mesma tabela do gerador (agora num arquivo só, `js/tabela.js`), com exemplos por número de dias.
 - **Banco:** migração `20261221120000_petlar_cuidador.sql`. Enquanto não for aplicada, o painel esconde "Quem cuida" e Repasses (o resto funciona normal).
+- **21/12, 17h30:** migração aplicada no Supabase pelo conector (nome `petlar_cuidador`). Conferido: 5 colunas novas em propostas, 6 funções, política das fotos, nível `cuidador` aceito, visitante sem login não chama as funções. Conferido no ar (celular): aba Repasses, nível "Quem cuida" em Acessos, caixa Quem cuida no orçamento, telefone preenchido ao editar, Tabela de preços sem rolagem lateral.
 - Testes: `tests/test_equipe.py` (50 checagens, celular).
 - **CI (GitHub › testes):** falhava desde antes porque o teste de preços usa chromium e só o webkit era instalado. Agora instala os dois e roda também o teste da equipe.
 - **Supabase Preview (GitHub):** continua acusando falha porque as migrações aplicadas pelo conector ganham um número de versão diferente do arquivo do repositório. Não afeta o site.
