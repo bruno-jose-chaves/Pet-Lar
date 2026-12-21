@@ -1,5 +1,6 @@
 // Tela de proposta: gerador (tabela v2.4) + salvar no banco + enviar (PDF, imagem, WhatsApp, Pix)
 import * as U from "../ui.js";
+import { DIARIO_ATIVO } from "../config.js";
 import { T as TABELA } from "../tabela.js";
 import * as db from "../db.js";
 import { pixPayload, pixQR } from "../pix.js";
@@ -973,7 +974,7 @@ export async function mount(root, ctx) {
       ${META.id && st !== "recusada" && st !== "aceita" ? `<button class="btn soft" data-st="recusada">${ic("x")} Cliente recusou</button>` : ""}
       ${META.id && st !== "enviada" && st !== "rascunho" ? `<button class="btn soft" data-st="enviada">${ic("voltar")} Voltar para “Enviada”</button>` : ""}
       ${META.id && st === "aceita" ? `<button class="btn soft" data-st="cancelada">Cancelar serviço</button>` : ""}
-      ${META.id && st === "aceita" ? `<a class="btn soft" href="#/diario/${META.id}" data-close>${ic("diario")} Diário do serviço</a>` : ""}
+      ${META.id && st === "aceita" && DIARIO_ATIVO ? `<a class="btn soft" href="#/diario/${META.id}" data-close>${ic("diario")} Diário do serviço</a>` : ""}
       <button class="btn soft" data-salvar>${ic("salvar")} Salvar agora</button>
       ${META.id ? `<button class="btn soft" data-dup>${ic("copiar")} Duplicar proposta</button>` : ""}
       ${META.id ? `<button class="btn danger" data-del>Excluir proposta</button>` : ""}

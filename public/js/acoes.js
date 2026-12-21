@@ -3,6 +3,7 @@
 import * as U from "./ui.js";
 import * as db from "./db.js";
 import { ic } from "./icones.js";
+import { DIARIO_ATIVO } from "./config.js";
 
 // Separa as enviadas em: cobrar agora, recém-enviadas, adiadas e antigas (sem resposta há muito tempo)
 export function agrupar(todas, fu = 2, exp = 15, fuSeg = 3) {
@@ -117,7 +118,7 @@ export async function confirmarNoWhats(p) {
   const link = a?.token ? db.linkPortal(a.token) : "";
   const nome = (p.tutor_nome || "").split(" ")[0], pets = nomesPets(p).join(" e ");
   const msg = `Oi${nome ? ", " + nome : ""}! Tudo confirmado ✅ ${pets ? `Vou adorar cuidar de ${pets}` : "Vou adorar cuidar do seu pet"}${p.data_inicio ? ` (${U.periodo(p.data_inicio, p.data_fim)})` : ""}. 🐾` +
-    (link ? `\n\nNeste link você acompanha o diário com fotos, confere a ficha do pet e vê os pagamentos:\n${link}` : "");
+    (link ? `\n\nNeste link você ${DIARIO_ATIVO ? "acompanha o diário com fotos, " : ""}confere a ficha do pet e vê os pagamentos:\n${link}` : "");
   const m = U.modal(`<h3>Avisar ${U.esc(nome || "o cliente")}?</h3><p class="muted" style="margin:-4px 0 10px">Mensagem de confirmação${link ? " com o link da área do tutor" : ""}.</p>
     <pre class="msg-prev">${U.esc(msg)}</pre>
     <div class="acts"><a class="btn wa" href="${U.waLink(whats, msg)}" target="_blank" rel="noopener" data-close>Abrir WhatsApp</a><button class="btn soft" data-close>Agora não</button></div>`);

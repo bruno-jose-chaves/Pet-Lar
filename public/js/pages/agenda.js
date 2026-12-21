@@ -43,7 +43,7 @@ export async function mount(root) {
     if (!ehDe(p)) return false;
     if (v.servicos?.length && !v.servicos.includes(p.servico)) return false;
     if (v.especie?.length && !pets.some(x => v.especie.includes(x.especie))) return false;
-    if (v.tutor) { const t = v.tutor.toLowerCase(); if (!((p.tutor_nome || "").toLowerCase().includes(t) || pets.some(x => (x.nome || "").toLowerCase().includes(t)))) return false; }
+    if (v.tutor && !U.casa(v.tutor, p.tutor_nome, ...pets.map(x => x.nome))) return false;
     return true; };
   const nPets = p => Math.max(1, (p.proposta_pets || []).length);
   const nomesPet = p => (p.proposta_pets || []).map(x => x.pets?.nome).filter(Boolean).join(", ") || p.tutor_nome || "Pet";

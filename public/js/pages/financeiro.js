@@ -47,7 +47,7 @@ export async function mount(root) {
     const porProp = new Map();
     for (const g of abertos) {
       const p = g.propostas || {};
-      if (q && !`${p.tutor_nome} ${petsDe(p).join(" ")} ${p.numero}`.toLowerCase().includes(q)) continue;
+      if (q && !U.casa(q, p.tutor_nome, petsDe(p).join(" "), p.numero, p.tutores?.whatsapp)) continue;
       if (!porProp.has(g.proposta_id)) porProp.set(g.proposta_id, { id: g.proposta_id, p, abertas: [], pagas: pagos.filter(x => x.proposta_id === g.proposta_id) });
       porProp.get(g.proposta_id).abertas.push(g);
     }
@@ -88,7 +88,7 @@ export async function mount(root) {
     const g = grupos(), hoje = U.today();
     const sec = (t, l, cls = "") => l.length ? `<h2 class="sec ${cls}">${t} <span class="count">${U.brl(l.reduce((a, c) => a + c.falta, 0))}</span></h2><div class="fin-lista">${l.map(cartao).join("")}</div>` : "";
     const vazio = !g.vencido.length && !g.semana.length && !g.depois.length;
-    return `<div class="fin-busca"><input type="search" id="busca" placeholder="Buscar tutor ou pet" value="${U.esc(busca)}" aria-label="Buscar tutor ou pet"></div>
+    return `<div class="fin-busca"><input type="search" id="busca" placeholder="Tutor, pet ou telefone" value="${U.esc(busca)}" aria-label="Buscar tutor, pet ou telefone"></div>
       ${vazio ? `<div class="empty">${busca ? "Ninguém com esse nome tem valor em aberto." : "Ninguém está devendo. 🎉"}</div>` : ""}
       ${sec("Vencido", g.vencido, "alerta")}${sec("Vence nesta semana", g.semana)}${sec("Depois", g.depois)}
       <p class="muted fin-nota">Aparecem aqui os sinais e saldos das propostas aceitas. Toque no nome para abrir a proposta.</p>`;

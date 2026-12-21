@@ -39,7 +39,7 @@ with sync_playwright() as p:
     if engine == "webkit": opts.update(is_mobile=True, user_agent=p.devices["iPhone 15 Pro Max"]["user_agent"])
     ctx = br.new_context(**opts)
     ctx.route("**/vendor/supabase.js", lambda r: r.fulfill(body=FAKE, content_type="application/javascript"))
-    ctx.add_init_script("try{localStorage.setItem('petlar_aj_aberto','1')}catch(e){}")  # passo 4 da proposta aberto (ela pode fechar)
+    ctx.add_init_script("window.__PETLAR_DIARIO = true; try{localStorage.setItem('petlar_aj_aberto','1')}catch(e){}")  # passo 4 da proposta aberto (ela pode fechar)
     pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("console", lambda m: errs.append("CSP: " + m.text) if "Content Security Policy" in m.text or "Refused to" in m.text else None)
@@ -79,8 +79,9 @@ with sync_playwright() as p:
     with pg.expect_file_chooser() as fc: tap("#petList .ph")
     fc.value.set_files(str(ROOT / "tests" / "foto_teste.jpg")); pg.wait_for_timeout(700)
     check("Enquadrar: abre a tela de enquadrar a foto", pg.locator(".rc-modal .rc-palco canvas").count() == 1)
+    z0 = float(pg.input_value(".rc-modal input[type=range]"))
     for _ in range(3): pg.click(".rc-modal [data-z='+']")
-    check("Enquadrar: botão + aproxima", float(pg.input_value(".rc-modal input[type=range]")) > 1.4)
+    check("Enquadrar: botão + aproxima", float(pg.input_value(".rc-modal input[type=range]")) > z0 + 100)
     pg.focus(".rc-palco"); pg.keyboard.press("ArrowLeft"); pg.keyboard.press("ArrowUp")
     pg.click(".rc-modal [data-girar]"); pg.click(".rc-modal [data-usar]"); pg.wait_for_timeout(600)
     check("Enquadrar: foto quadrada aplicada no pet", pg.evaluate("(async()=>{const s=G.S.pets[0].foto; if(!s) return false; const i=new Image(); i.src=s; await i.decode(); return i.width===i.height && i.width>=200})()"))
@@ -624,7 +625,7 @@ with sync_playwright() as p:
     # ---------- v1.1: assistente e gestora (outra sessão) ----------
     def sessao(papel):
         c = br.new_context(**opts); c.route("**/vendor/supabase.js", lambda r: r.fulfill(body=FAKE, content_type="application/javascript"))
-        c.add_init_script(f"window.__FAKE_PAPEL = '{papel}';")
+        c.add_init_script(f"window.__FAKE_PAPEL = '{papel}'; window.__PETLAR_DIARIO = true;")
         q = c.new_page(); q.on("pageerror", lambda e: errs.append(papel + ": " + str(e))); q.goto(URL); q.wait_for_timeout(1500); return c, q
     # ---------- C-02: completar cadastros ----------
     pg.evaluate("() => window.__FAKE_DB.tutores.push({id:'tSemZap',nome:'Cliente Sem Zap',whatsapp:null,created_at:new Date().toISOString()})")

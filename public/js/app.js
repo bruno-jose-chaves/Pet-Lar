@@ -1,8 +1,9 @@
 // Pet Lar · painel — roteador, login e moldura do app
-import { $, esc, toast, modal } from "./ui.js";
+import { $, esc, toast, modal, fmtFone } from "./ui.js";
 import { perfil, gestao, cuidador, PAPEIS } from "./perfil.js";
 
 import { ic } from "./icones.js";
+import { DIARIO_ATIVO } from "./config.js";
 const svg = k => ic(k);
 
 // rota → módulo (cada tela é carregada só quando abre)
@@ -22,7 +23,8 @@ const ROUTES = [
   { re: /^#\/config$/, mod: "config", nav: "mais", title: "Configurações" },
   { re: /^#\/ajuda$/, mod: "ajuda", nav: "mais", title: "Como usar" },
   { re: /^#\/cobrar(?:\/reconfirmar)?$/, ir: () => "#/propostas" }, // endereços antigos
-  { re: /^#\/diario\/([\w-]+)$/, mod: "diario", nav: "hoje", title: "Diário" },
+  DIARIO_ATIVO ? { re: /^#\/diario\/([\w-]+)$/, mod: "diario", nav: "hoje", title: "Diário" }
+    : { re: /^#\/diario\/([\w-]+)$/, ir: () => "#/proposta/" + location.hash.split("/")[2] }, // v2.27: relatório de visita em espera
   { re: /^#\/clientes$/, ir: () => { try { return localStorage.getItem("petlar_clientes_sec") || "#/tutores"; } catch { return "#/tutores"; } } },
   { re: /^#\/completar$/, mod: "completar", nav: "clientes", title: "Clientes" },
   { re: /^#\/fichas$/, mod: "fichas", nav: "clientes", title: "Fichas" }, // v2.26
@@ -241,7 +243,7 @@ async function start() {
   if (!session) loginView();
 }
 
-export const VERSAO = "2.26";
+export const VERSAO = "2.27";
 
 // L-39 · no celular, o nome da tela na barra de cima só aparece quando o título grande da página sai da tela.
 let obsTit = null, obsMut = null;
@@ -266,3 +268,10 @@ window.addEventListener("hashchange", () => { if (started) route(); });
 window.addEventListener("beforeunload", e => { if (navGuard && window.__dirty) { e.preventDefault(); e.returnValue = ""; } });
 // supabase.js é carregado com defer; o módulo roda depois dele
 start().catch(e => { console.error(e); $("#root").innerHTML = `<div class="login"><div class="box"><p class="msg err">Sem conexão com o servidor. Verifique a internet e recarregue.</p></div></div>`; });
+
+// v2.27 · telefone padronizado assim que sai do campo: (47) 99999-9999
+document.addEventListener("focusout", e => {
+  const el = e.target; if (!el.matches?.('input[inputmode="tel"], input[type="tel"], input[name="whatsapp"], input[data-k="tutorWhats"]')) return;
+  const v = fmtFone(el.value); if (v !== el.value) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }
+});
+

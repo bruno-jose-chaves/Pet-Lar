@@ -1,5 +1,6 @@
 // Ficha do pet: foto, dados, anamnese, tutor e histórico
 import * as U from "../ui.js";
+import { DIARIO_ATIVO } from "../config.js";
 import * as db from "../db.js";
 import { gestao } from "../perfil.js";
 import { ic } from "../icones.js";
@@ -65,7 +66,7 @@ export async function mount(root, { params }) {
         <div class="panel"><h3>Tutor</h3><div id="tutorBox"></div></div>
         ${id ? `<h2 class="sec">Histórico <span class="count">${props.length}</span></h2>
         <div class="list">${props.length ? props.map(p => `<a class="item" href="#/proposta/${p.id}"><div class="main"><div class="t">${U.SERVICOS[p.servico]} · ${U.esc(p.numero || "")}</div><div class="s">${U.esc(U.periodo(p.data_inicio, p.data_fim))}</div></div><div class="r">${gestao() ? `<div class="v">${U.brl(p.valor_total)}</div>` : ""}${U.pill(p.status)}</div></a>`).join("") : `<div class="empty">Ainda sem propostas.</div>`}</div>
-        <h2 class="sec">Diário <span class="count" id="dCnt"></span></h2><div id="diarioPet">${U.skeleton(2)}</div>
+        ${DIARIO_ATIVO ? `<h2 class="sec">Diário <span class="count" id="dCnt"></span></h2><div id="diarioPet">${U.skeleton(2)}</div>` : ""}
         ${gestao() ? `<div class="danger-zone"><button class="btn danger" id="bDel">Excluir pet</button></div>` : ""}` : ""}
       </div>
     </div><input type="file" accept="image/*" id="file" class="hide">`;
@@ -124,7 +125,7 @@ export async function mount(root, { params }) {
   if (rm) rm.addEventListener("click", async () => { await db.savePet({ id, foto_path: null }); db.removeFoto(pet.foto_path).catch(() => {}); U.toast("Foto removida"); mount(root, { params }); });
   const bp = U.$("#bProp", root);
   if (bp) bp.addEventListener("click", () => { if (tutor) sessionStorage.setItem("petlar_nova_tutor", tutor.id); });
-  if (id) diarioPet().catch(() => { const b = U.$("#diarioPet", root); if (b) b.innerHTML = `<div class="empty">Não consegui carregar o diário.</div>`; });
+  if (id && DIARIO_ATIVO) diarioPet().catch(() => { const b = U.$("#diarioPet", root); if (b) b.innerHTML = `<div class="empty">Não consegui carregar o diário.</div>`; });
   async function diarioPet() {
     const { TIPOS } = await import("./diario.js");
     const regs = await db.diarioDoPet(id, 60); const fts = await db.fotoUrls(regs.map(r => r.foto_path)).catch(() => ({}));

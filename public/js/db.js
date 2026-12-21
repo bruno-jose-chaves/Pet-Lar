@@ -1,4 +1,5 @@
 // Conexão com o Supabase + funções de dados (todas as consultas do app passam por aqui)
+import { fmtFone as U_fmtFone } from "./ui.js";
 const URL_SB = "https://jyzqcazwargpywjmayoh.supabase.co";
 const KEY_SB = "sb_publishable_5VCBmavQviKh0GrvUWmp_A_3Z_HeARk"; // chave pública (segurança fica no RLS do banco)
 
@@ -78,7 +79,8 @@ export async function listPropostas({ status, q, page = 0, size = 20, f, ordem =
   r = r.range(page * size, page * size + size - 1);
   if (status === "aberto") r = r.in("status", ["rascunho", "enviada"]);
   else if (status) r = r.eq("status", status);
-  if (q) { const t = q.replace(/[%,()]/g, " ").trim(); r = r.or(`tutor_nome.ilike.%${t}%,numero.ilike.%${t}%`); }
+  if (q) { const t = limpaQ(q); const ids = await buscaIds("propostas", t, 1000);
+    if (ids) r = r.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]); else r = r.or(`tutor_nome.ilike.%${t}%,numero.ilike.%${t}%`); }
   return chk(await filtrarPropostas(r, f));
 }
 export async function contarStatus(status, f) {
@@ -95,14 +97,23 @@ export async function setPropostaPets(id, petIds) {
   if (petIds.length) chk(await sb.from("proposta_pets").insert(petIds.map(pet_id => ({ proposta_id: id, pet_id }))));
 }
 
+// ---------- v2.27 · busca aproximada no banco (sem acento, pelo pet, por telefone em qualquer formato) ----------
+// devolve os ids em ordem de relevância; null = o banco ainda não tem a função (usa a busca antiga)
+export async function buscaIds(tipo, q, lim = 300) {
+  const { data, error } = await sb.rpc("busca_ids", { p_tipo: tipo, p_q: q, p_lim: lim });
+  if (error) return null; return data.map(r => r.id);
+}
+const limpaQ = q => String(q || "").replace(/[%,()]/g, " ").trim();
+
 // ---------- tutores ----------
 export async function searchTutores(q, limit = 6) {
-  const t = q.replace(/[%,()]/g, " ").trim();
+  const t = limpaQ(q); const ids = await buscaIds("tutores", t, limit * 3);
+  if (ids) { if (!ids.length) return []; const l = chk(await sb.from("tutores").select("id,nome,whatsapp,cidade").in("id", ids)); return ids.map(i => l.find(x => x.id === i)).filter(Boolean).slice(0, limit); }
   return chk(await sb.from("tutores").select("id,nome,whatsapp,cidade").ilike("nome", `%${t}%`).order("nome").limit(limit));
 }
 export async function listTutores({ q, page = 0, size = 30, comPropostas = false } = {}) {
   let r = sb.from("tutores").select(`id,nome,whatsapp,cidade,bairro,created_at,pets(id,nome,especie,foto_path)${comPropostas ? ",propostas(status,created_at,valor_total,data_inicio,servico)" : ""}`, { count: "exact" }).order("nome").range(page * size, page * size + size - 1);
-  if (q) r = r.ilike("nome", `%${q.replace(/[%,()]/g, " ").trim()}%`);
+  if (q) { const ids = await buscaIds("tutores", limpaQ(q)); if (ids) r = r.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]); else r = r.ilike("nome", `%${limpaQ(q)}%`); }
   return chk(await r);
 }
 export async function getTutor(id) { return chk(await sb.from("tutores").select("*").eq("id", id).single()); }
@@ -128,6 +139,7 @@ export async function outrosComWhats(w, id) {
 }
 export async function saveTutor(t) {
   const { id, ...v } = t;
+  if ("whatsapp" in v) v.whatsapp = v.whatsapp ? U_fmtFone(v.whatsapp) : v.whatsapp; // v2.27: telefone sempre no mesmo formato
   if (id) return chk(await sb.from("tutores").update(v).eq("id", id).select().single());
   return chk(await sb.from("tutores").insert(v).select().single());
 }
@@ -139,7 +151,7 @@ export async function petsDoTutor(tutorId) { return chk(await sb.from("pets").se
 export async function getPets(ids) { if (!ids.length) return []; return chk(await sb.from("pets").select(PET_COLS).in("id", ids)); }
 export async function listPets({ q, page = 0, size = 30, servicos = false } = {}) {
   let r = sb.from("pets").select(`id,nome,especie,raca,porte,foto_path,ativo,tutor_id,medicacao,limitacoes,reativo,created_at,tutores(nome)${servicos ? ",proposta_pets(propostas(status,servico,data_inicio,data_fim))" : ""}`, { count: "exact" }).order("nome").range(page * size, page * size + size - 1);
-  if (q) r = r.ilike("nome", `%${q.replace(/[%,()]/g, " ").trim()}%`);
+  if (q) { const ids = await buscaIds("pets", limpaQ(q)); if (ids) r = r.in("id", ids.length ? ids : ["00000000-0000-0000-0000-000000000000"]); else r = r.ilike("nome", `%${limpaQ(q)}%`); }
   return chk(await r);
 }
 export async function petDetalhe(id) {
@@ -437,8 +449,10 @@ export async function petsDasAceitas() {
   const hoje = new Date().toISOString().slice(0, 10), vistos = new Map();
   for (const r of rows) for (const pp of r.proposta_pets || []) {
     const pet = pp.pets; if (!pet || pet.ativo === false) continue;
-    const x = { pet, servico: r.servico, ini: r.data_inicio, fim: r.data_fim || r.data_inicio };
+    const x = { pet, servico: r.servico, ini: r.data_inicio, fim: r.data_fim || r.data_inicio, jaVeio: !!r.data_inicio && r.data_inicio <= hoje };
     const ant = vistos.get(pet.id), futuro = v => (v.fim || "") >= hoje;
+    if (ant && x.jaVeio) ant.jaVeio = true;
+    if (ant && ant.jaVeio) x.jaVeio = true;
     // fica a estadia mais relevante: a próxima/atual mais cedo; senão a passada mais recente
     if (!ant || (futuro(x) && (!futuro(ant) || x.ini < ant.ini))) vistos.set(pet.id, x);
   }

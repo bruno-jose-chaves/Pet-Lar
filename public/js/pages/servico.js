@@ -1,6 +1,7 @@
 // Serviço confirmado: quem, quando, onde e os cuidados.
 // Assistente: sem valores. Gestão (v2.12): é assim que abre uma proposta aceita, com valores, pagamentos e "Editar proposta".
 import * as U from "../ui.js";
+import { DIARIO_ATIVO } from "../config.js";
 import * as db from "../db.js";
 import { ic } from "../icones.js";
 import { gestao } from "../perfil.js";
@@ -34,7 +35,7 @@ export async function mount(root, { params }) {
     <h1 class="pg">${U.esc(pets.map(x => x.nome).filter(Boolean).join(" e ") || p.tutor_nome || "Serviço")}</h1>
     <p class="muted" style="margin-top:-6px">${U.svcPill(p.servico)} ${U.esc(U.periodo(p.data_inicio, p.data_fim) || "sem data")} · ${U.esc(p.numero || "")}</p>
     ${G ? `<p class="serv-st">${U.pill(p.status)} serviço confirmado</p>` : ""}
-    <div class="row-actions" style="margin-bottom:12px"><a class="btn primary" href="#/diario/${p.id}">${ic("diario")} Abrir diário</a>${G ? `<a class="btn soft" href="#/proposta/${p.id}/editar">${ic("nota")} Editar proposta</a>` : ""}</div>
+    <div class="row-actions" style="margin-bottom:12px">${DIARIO_ATIVO ? `<a class="btn primary" href="#/diario/${p.id}">${ic("diario")} Abrir diário</a>` : ""}${G ? `<a class="btn soft" href="#/proposta/${p.id}/editar">${ic("nota")} Editar proposta</a>` : ""}</div>
     ${valores}
     ${quemCuida}
     <div class="grid2">

@@ -164,6 +164,18 @@
               passeia: pe.passeia, reativo: pe.reativo, foto_path: pe.foto_path, alimentacao: pe.alimentacao, medicacao: pe.medicacao, comportamento: pe.comportamento, limitacoes: pe.limitacoes, veterinario: pe.veterinario, observacoes: pe.observacoes })) }; });
       return Promise.resolve({ data: out, error: null });
     }
+    if (fn === "busca_ids") { // v2.27: mesma ideia da função do banco (sem acento, pet, telefone)
+      if (window.__FAKE_SEM_BUSCA) return Promise.resolve({ data: null, error: { message: "function not found" } });
+      const nz = t => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase(), dg = t => String(t ?? "").replace(/\D/g, "");
+      const q = nz(args.p_q).trim(), pal = q.split(/\s+/).filter(Boolean); let dq = dg(args.p_q); if (dq.length >= 12 && dq.startsWith("55")) dq = dq.slice(2);
+      const tut = id => T.tutores.find(t => t.id === id) || {};
+      const base = args.p_tipo === "propostas" ? T.propostas.map(p => ({ id: p.id, txt: nz([p.tutor_nome, p.numero, tut(p.tutor_id).nome, ...T.proposta_pets.filter(x => x.proposta_id === p.id).map(x => (T.pets.find(pe => pe.id === x.pet_id) || {}).nome)].join(" ")), fone: dg(tut(p.tutor_id).whatsapp) }))
+        : args.p_tipo === "tutores" ? T.tutores.map(t => ({ id: t.id, txt: nz([t.nome, ...T.pets.filter(p => p.tutor_id === t.id).map(p => p.nome)].join(" ")), fone: dg(t.whatsapp) }))
+        : T.pets.map(p => ({ id: p.id, txt: nz([p.nome, p.raca, tut(p.tutor_id).nome].join(" ")), fone: dg(tut(p.tutor_id).whatsapp) }));
+      const quase = (w, txt) => txt.split(/[^a-z0-9]+/).some(x => x.length >= w.length - 1 && [...w].filter((c, i) => x[i] !== c).length <= 1 && Math.abs(x.slice(0, w.length).length - w.length) <= 1);
+      const out = base.filter(b => pal.length && (pal.every(w => b.txt.includes(w) || (w.length >= 4 && quase(w, b.txt))) || (dq.length >= 4 && b.fone.includes(dq)))).map(b => ({ id: b.id, nota: 1 }));
+      return Promise.resolve({ data: out, error: null });
+    }
     if (fn === "uso_armazenamento") { const r = { foto: { tipo: "foto", arquivos: 0, bytes: 0 }, video: { tipo: "video", arquivos: 0, bytes: 0 } };
       for (const [k, v] of Object.entries(STORE)) { const t = /^data:video|\.(mp4|mov|webm)$/.test(String(v).slice(0, 12)) || /\.(mp4|mov|webm)$/.test(k) ? "video" : "foto"; r[t].arquivos++; r[t].bytes += Math.round(String(v).length * .75); }
       return Promise.resolve({ data: Object.values(r).filter(x => x.arquivos), error: null }); }

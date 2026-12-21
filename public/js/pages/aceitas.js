@@ -10,7 +10,7 @@ export async function mount(root) {
   let quando = sessionStorage.getItem("petlar_aceitas_quando") || "agora";
   let quem = sessionStorage.getItem("petlar_aceitas_quem") || "";
   root.innerHTML = `<h1 class="pg">Propostas</h1>${U.secoes(A.SEC_PROP, "aceitas")}
-    <div class="toolbar"><div class="grow search"><input type="text" id="q" aria-label="Buscar por tutor, pet ou número" placeholder="Buscar por tutor, pet ou número" autocomplete="off"></div></div>
+    <div class="toolbar"><div class="grow search"><input type="text" id="q" aria-label="Buscar por tutor, pet, telefone ou número" placeholder="Tutor, pet, telefone ou número" autocomplete="off"></div></div>
     <a class="pend-card fx-entrada" href="#/fichas">${"🐾"}<span><b>Completar as fichas dos pets</b><small>Um pet por vez: foto, alimentação, remédios, comportamento</small></span></a>
     <div class="chips" id="fQuando" role="tablist" aria-label="Quando">${QUANDO.map(([k, t]) => `<button class="chip" data-q="${k}" role="tab">${t}<b class="ch-n"></b></button>`).join("")}</div>
     <div class="chips chips-quem" id="fQuem" aria-label="Quem cuida"></div>
@@ -47,7 +47,7 @@ export async function mount(root) {
     <div class="r"><div class="v">${U.brl(p.valor_total)}</div>${marco(p) ? `<small class="muted">${marco(p)}</small>` : ""}</div></a>`;
 
   function pintar() {
-    const base = props.filter(ehDe).filter(p => !busca || `${p.tutor_nome} ${pets(p)} ${p.numero}`.toLowerCase().includes(busca));
+    const base = props.filter(ehDe).filter(p => !busca || U.casa(busca, p.tutor_nome, pets(p), p.numero, p.tutores?.whatsapp));
     const cont = Object.fromEntries(QUANDO.map(([k]) => [k, k === "todas" ? base.length : base.filter(p => fase(p) === k).length]));
     U.$$("#fQuando .chip", root).forEach(c => { c.classList.toggle("on", c.dataset.q === quando); c.setAttribute("aria-selected", c.dataset.q === quando); c.querySelector(".ch-n").textContent = cont[c.dataset.q] ? ` ${cont[c.dataset.q]}` : ""; });
     U.$("#fQuem", root).innerHTML = [["", "Todos"], ["lar", "Larissa"], ...pessoas.map(e => [e, A.nomeQuem(e, nomes)])]

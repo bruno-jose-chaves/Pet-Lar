@@ -5,6 +5,7 @@
 import * as U from "./ui.js";
 import { ic } from "./icones.js";
 import { enquadrar } from "./recorte.js";
+import { DIARIO_ATIVO } from "./config.js";
 
 const FN = "https://jyzqcazwargpywjmayoh.supabase.co/functions/v1/portal";
 const KEY = "sb_publishable_5VCBmavQviKh0GrvUWmp_A_3Z_HeARk";
@@ -142,6 +143,7 @@ const tiraFotos = regs => regs.filter(r => r.foto).map(r => ehVideo(r) ? `<butto
   : `<button class="pt-tira-i" data-foto="${r.id}" aria-label="Abrir foto"><img src="${U.esc(r.foto)}" alt="" loading="lazy"></button>`).join("");
 
 function pagina() {
+  if (!DIARIO_ATIVO) D.diario = []; // v2.27: relatório de visita em espera (sem Hoje, Fotos e Dias anteriores)
   const g = grupos(), h = D.hoje;
   const ps = D.pets;
   const nomesPets = juntarN(ps.map(p => p.nome).filter(Boolean)) || "Seus pets";
@@ -168,7 +170,7 @@ function pagina() {
     ${g.abertas.map(o => `<button class="pt-aviso" data-orc="${o.id}">${ic("pdf")}<span><b>Orçamento esperando sua resposta</b><small>${U.esc(o.resumo || U.SERVICOS[o.servico] || "")}</small></span>${ic("seta")}</button>`).join("")}
     ${g.pix.map(o => `<button class="pt-aviso pix" data-pix="${o.id}">${ic("pix")}<span><b>Falta o sinal de ${U.brl2(sinalDe(o).valor)}</b><small>${U.esc(U.SERVICOS[o.servico] || "")}, ${U.esc(U.periodo(o.data_inicio, o.data_fim))}</small></span>${ic("seta")}</button>`).join("")}
 
-    ${servAgora || regsHoje.length ? `<section class="pt-bloco pt-hoje" id="hoje">
+    ${(servAgora && DIARIO_ATIVO) || regsHoje.length ? `<section class="pt-bloco pt-hoje" id="hoje">
       <div class="pt-bloco-h"><h2>Hoje</h2><span class="pt-bloco-s">${U.esc(diaLongo(h))}</span></div>
       ${regsHoje.some(r => r.foto) ? `<div class="pt-tira">${tiraFotos(regsHoje)}</div>` : ""}
       <ul class="pt-rotina">${rotinaDe(regsHoje, servAgora ? ps.filter(p => servAgora.pets.includes(p.id)) : ps)}</ul>
@@ -450,3 +452,10 @@ async function carregar() {
 carregar();
 // abriu outro link com a página já aberta: recarrega com o código novo
 window.addEventListener("hashchange", () => { const h = decodeURIComponent(location.hash.replace(/^#\/?/, "")).trim(); if (ehToken(h) && h !== TOKEN) location.reload(); });
+
+// v2.27 · telefone padronizado assim que sai do campo: (47) 99999-9999
+document.addEventListener("focusout", e => {
+  const el = e.target; if (!el.matches?.('input[inputmode="tel"], input[type="tel"], input[name="whatsapp"], input[data-k="tutorWhats"]')) return;
+  const v = U.fmtFone(el.value); if (v !== el.value) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }
+});
+

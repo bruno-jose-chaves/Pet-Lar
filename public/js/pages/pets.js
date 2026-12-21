@@ -9,7 +9,7 @@ export async function mount(root) {
   root.innerHTML = `<h1 class="pg">Clientes</h1>${U.secoes(U.secCli(gestao()), "pets")}
     <div class="chips" id="abas"><button class="chip" data-v="ativos">Com a Lari agora</button><button class="chip" data-v="proximos">Próximos</button><button class="chip" data-v="todos">Todos</button></div>
     <div id="fbar"></div>
-    <div class="toolbar hide" id="tb"><div class="grow search"><input type="text" id="q" aria-label="Buscar pet pelo nome" placeholder="Buscar pet pelo nome" autocomplete="off"></div></div>
+    <div class="toolbar hide" id="tb"><div class="grow search"><input type="text" id="q" aria-label="Buscar pet, raça ou tutor" placeholder="Pet, raça, tutor ou telefone" autocomplete="off"></div></div>
     <div class="chips hide" id="esp" aria-label="Espécie"><button class="chip" data-e="">Todos</button><button class="chip" data-e="cao">${"Cães"}</button><button class="chip" data-e="gato">Gatos</button><button class="chip" data-e="outro">Exóticos</button></div>
     <div id="lista">${U.skeleton(4)}</div><div class="more" id="more"></div>
     ${gestao() ? `<a class="btn primary fab" href="#/pet/novo">+ Novo pet</a>` : ""}`;
@@ -35,7 +35,7 @@ export async function mount(root) {
     if (v.situacao?.length === 1 && (v.situacao[0] === "ativo") !== (p.ativo !== false)) return false;
     if (v.foto?.length === 1 && (v.foto[0] === "com") !== !!p.foto_path) return false;
     if (v.cuidados?.length && !v.cuidados.some(c => c === "reativo" ? p.reativo : !!(p[c] || "").trim())) return false;
-    if (v.tutor && !(tutorNome || "").toLowerCase().includes(v.tutor.toLowerCase())) return false;
+    if (v.tutor && !U.casa(v.tutor, tutorNome)) return false;
     return true; };
   const sync = () => { U.$$("#abas .chip", root).forEach(c => c.classList.toggle("on", c.dataset.v === aba)); U.$("#tb", root).classList.toggle("hide", aba !== "todos");
     U.$("#esp", root).classList.toggle("hide", aba !== "todos"); U.$$("#esp .chip", root).forEach(c => c.classList.toggle("on", c.dataset.e === esp)); };

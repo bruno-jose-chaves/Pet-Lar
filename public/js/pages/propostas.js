@@ -25,7 +25,7 @@ export async function mount(root, ctx = {}) {
   let st = secao === "aberto" ? "aberto" : (sessionStorage.getItem("petlar_filtro_todas") || ""), q = "", page = 0, total = 0, items = [];
   if (!FILTROS.some(([k]) => k === st) && secao === "todas") st = "";
   root.innerHTML = `<h1 class="pg">Propostas</h1>${U.secoes(A.SEC_PROP, secao)}
-    <div class="toolbar"><div class="grow search"><input type="text" id="q" aria-label="Buscar por tutor ou número" placeholder="Buscar por tutor ou número" autocomplete="off"></div><button class="btn soft small" id="bSel">Selecionar</button></div>
+    <div class="toolbar"><div class="grow search"><input type="text" id="q" aria-label="Buscar por tutor, pet, telefone ou número" placeholder="Tutor, pet, telefone ou número" autocomplete="off"></div><button class="btn soft small" id="bSel">Selecionar</button></div>
     <div id="fbar"></div>
     <div class="chips ${secao === "aberto" ? "hide" : ""}" id="fil">${FILTROS.map(([k, t]) => `<button class="chip" data-v="${k}">${t}</button>`).join("")}</div>
     <div id="funil" class="muted" style="margin:-4px 0 10px"></div>
@@ -65,7 +65,7 @@ export async function mount(root, ctx = {}) {
     const myQ = q;
     try {
       let gs = await db.propostasPorCliente(); if (myQ !== q || st !== "cliente") return;
-      if (q) gs = gs.filter(x => x.nome.toLowerCase().includes(q.toLowerCase()));
+      if (q) gs = gs.filter(x => U.casa(q, x.nome));
       if (filtros.ativos()) U.$("#more", root).innerHTML = `<p class="muted">Na visão por cliente os filtros não se aplicam.</p>`;
       U.$("#lista", root).innerHTML = gs.length ? `<p class="muted" style="margin:0 0 8px">Toque no cliente para ver o histórico completo de orçamentos dele.</p><div class="list">${gs.map(x => `<a class="item" href="${x.tutor_id ? "#/tutor/" + x.tutor_id : "#/propostas"}" ${x.tutor_id ? "" : `data-busca="${U.esc(x.nome)}"`}>
         <div class="av round">${U.USER}</div>

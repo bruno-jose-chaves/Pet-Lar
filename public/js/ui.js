@@ -182,3 +182,33 @@ export function secoes(itens, atual, rotulo = "Seções") {
 }
 export function contarSecao(root, k, n) { const b = root.querySelector(`[data-secn="${k}"]`); if (b) { b.textContent = n; b.classList.toggle("hide", !n); } }
 export const secCli = g => [["tutores", "Tutores", "#/tutores"], ["pets", "Pets", "#/pets"], ...(g ? [["completar", "Incompletos", "#/completar"]] : [])];
+
+// ---------- v2.27 · busca sem acento e telefone padronizado ----------
+// "Chloé" = "chloe"; "(47) 99643-0203" = "4799643 0203"
+export const norm = t => String(t ?? "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+export const digitos = t => String(t ?? "").replace(/\D/g, "");
+// distância de edição pequena (para erro de digitação: "luis" acha "luiz")
+function perto(a, b) {
+  if (Math.abs(a.length - b.length) > 1) return false;
+  let i = 0, j = 0, dif = 0;
+  while (i < a.length && j < b.length) { if (a[i] === b[j]) { i++; j++; continue; } if (++dif > 1) return false;
+    if (a.length > b.length) i++; else if (b.length > a.length) j++; else { i++; j++; } }
+  return dif + (a.length - i) + (b.length - j) <= 1;
+}
+// a busca bate se cada palavra aparece (ou quase, com 1 letra diferente) em algum dos textos, ou se os números do telefone batem
+export function casa(q, ...textos) {
+  const nq = norm(q).trim(); if (!nq) return true;
+  let dq = digitos(q); if (dq.length >= 12 && dq.startsWith("55")) dq = dq.slice(2);
+  const txt = norm(textos.filter(Boolean).join(" ")), pals = txt.split(/[^a-z0-9]+/).filter(Boolean);
+  if (dq.length >= 4 && textos.some(t => digitos(t).includes(dq))) return true;
+  return nq.split(/\s+/).every(w => txt.includes(w) || (w.length >= 4 && pals.some(p => perto(w, p) || (p.length > w.length && perto(w, p.slice(0, w.length))))));
+}
+// (47) 99999-9999 · tira +55, espaços e marcas invisíveis que vêm do WhatsApp
+export function fmtFone(v) {
+  const s = String(v ?? "").replace(/[\u200e\u200f\u202a-\u202e\u2066-\u2069]/g, "").trim(); let d = digitos(s);
+  if (!d) return s;
+  if ((d.length === 12 || d.length === 13) && d.startsWith("55")) d = d.slice(2);
+  if (d.length === 11) return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
+  if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
+  return s;
+}

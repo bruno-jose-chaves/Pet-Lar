@@ -29,14 +29,19 @@ export async function mount(root) {
   try { lista = await db.petsDasAceitas(); } catch { root.innerHTML = `<h1 class="pg">Fichas dos pets</h1><div class="empty">Não consegui carregar. Confira a internet.</div>`; return; }
   const fotos = await db.fotoUrls(lista.map(x => x.pet.foto_path)).catch(() => ({}));
   let modo = sessionStorage.getItem("petlar_fichas_modo") || "faltando";
-  let pulados = new Set(), feitasAgora = 0, idx = 0;
-  const fila = () => lista.filter(x => modo === "todas" || faltando(x.pet).length);
+  let quem = sessionStorage.getItem("petlar_fichas_quem") || ""; // "" todos · "veio" já ficaram aqui · "nao" ainda não vieram
+  // "Depois" manda o pet para o fim da fila; ele volta depois que você passar pelos outros (fica lembrado enquanto o app estiver aberto)
+  let pulados = new Set(JSON.parse(sessionStorage.getItem("petlar_fichas_pulados") || "[]")), feitasAgora = 0, idx = 0;
+  const guardarPulados = () => sessionStorage.setItem("petlar_fichas_pulados", JSON.stringify([...pulados]));
+  const doGrupo = x => quem === "" || (quem === "veio" ? x.jaVeio : !x.jaVeio);
+  const fila = () => lista.filter(doGrupo).filter(x => modo === "todas" || faltando(x.pet).length);
   const completas = () => lista.filter(x => !faltando(x.pet).length).length;
 
   root.innerHTML = `<h1 class="pg">Fichas dos pets</h1>
-    <p class="muted fx-dica">Pets das propostas aceitas. Arraste → para preencher, ← para depois.</p>
+    <p class="muted fx-dica">Arraste → para preencher, ← para depois (vai para o fim da fila).</p>
     <div class="fx-topo"><div class="fx-prog"><div class="fx-bar"><i id="fxBar"></i></div><span id="fxCont"></span></div>
       <div class="chips" id="fxModo"><button class="chip" data-modo="faltando">Faltando</button><button class="chip" data-modo="todas">Todas</button></div></div>
+    <div class="chips fx-quem" id="fxQuem"><button class="chip" data-quem="">Todos</button><button class="chip" data-quem="veio">Já ficaram aqui</button><button class="chip" data-quem="nao">Ainda não vieram</button></div>
     <div class="fx-deck" id="fxDeck"></div>
     <div class="fx-acts" id="fxActs"><button class="fx-b nao" data-acao="depois" aria-label="Deixar para depois">${ic("x")}<span>Depois</span></button>
       <button class="fx-b sim" data-acao="preencher" aria-label="Preencher a ficha">${ic("nota")}<span>Preencher</span></button></div>
@@ -53,7 +58,8 @@ export async function mount(root) {
         ${!atras && !foto ? `<button class="fx-cam" data-foto="${p.id}">${ic("camera")} Pôr foto</button>` : ""}
         <span class="fx-stamp sim">Preencher</span><span class="fx-stamp nao">Depois</span></div>
       <div class="fx-info"><div class="fx-nome">${U.esc(p.nome || "Pet sem nome")}<small>${U.esc(U.descPet(p) || "")}${p.idade ? ` · ${U.esc(U.idadeTxt(p.idade))}` : ""}</small></div>
-        <div class="fx-sub">${U.esc(p.tutores?.nome || "")}${p.tutores?.nome ? " · " : ""}${U.esc(svcTxt(x))}</div>
+        <div class="fx-tutor">${ic("tutores")} <span>Tutor: <b>${U.esc(p.tutores?.nome || "sem tutor")}</b></span></div>
+        <div class="fx-sub">${U.esc(svcTxt(x))}${x.jaVeio ? ` <span class="fx-tag veio">já ficou aqui</span>` : ` <span class="fx-tag nao">ainda não veio</span>`}</div>
         <div class="fx-pct"><div class="fx-bar"><i style="width:${pct(p)}%"></i></div><b>${pct(p)}%</b></div>
         ${falta.length ? `<div class="fx-falta">${falta.map(c => `<span>${c.t}</span>`).join("")}</div>` : `<div class="fx-ok">${ic("check")} Ficha completa</div>`}</div>
     </article>`;
@@ -61,8 +67,12 @@ export async function mount(root) {
   function pintar() {
     const f = fila(), tot = lista.length, ok = completas();
     U.$("#fxBar", root).style.width = (tot ? ok / tot * 100 : 0) + "%";
-    U.$("#fxCont", root).innerHTML = `<b>${ok} de ${tot}</b> fichas completas${feitasAgora ? ` · ${feitasAgora} agora 🎉` : ""}`;
+    const nPul = f.filter(x => pulados.has(x.pet.id)).length;
+    U.$("#fxCont", root).innerHTML = `<b>${ok} de ${tot}</b> fichas completas${feitasAgora ? ` · ${feitasAgora} agora 🎉` : ""}${nPul ? ` · ${nPul} para depois` : ""}`;
     U.$$("#fxModo .chip", root).forEach(c => c.classList.toggle("on", c.dataset.modo === modo));
+    U.$$("#fxQuem .chip", root).forEach(c => { const k = c.dataset.quem; c.classList.toggle("on", k === quem);
+      const n = lista.filter(x => k === "" || (k === "veio" ? x.jaVeio : !x.jaVeio)).filter(x => modo === "todas" || faltando(x.pet).length).length;
+      c.innerHTML = `${{ "": "Todos", veio: "Já ficaram aqui", nao: "Ainda não vieram" }[k]} <b class="ch-n">${n}</b>`; });
     const resto = f.filter(x => !pulados.has(x.pet.id));
     if (idx >= resto.length) idx = 0;
     const deck = U.$("#fxDeck", root), acts = U.$("#fxActs", root);
@@ -70,7 +80,7 @@ export async function mount(root) {
       acts.classList.add("hide");
       deck.innerHTML = `<div class="fx-fim">${!lista.length ? `<b>Nenhum pet nas propostas aceitas ainda.</b>`
         : !f.length ? `<span class="fx-festa">🎉</span><b>Todas as fichas estão completas!</b><p class="muted">Quando entrar uma proposta nova, o pet aparece aqui.</p>`
-        : `<b>Você passou por todas.</b><p class="muted">${U.plural(f.length, "ficha ainda está incompleta", "fichas ainda estão incompletas")}.</p><button class="btn primary" data-recomecar>Ver de novo</button>`}
+        : `<b>Você passou por todas.</b><p class="muted">${U.plural(f.length, "ficha ainda está incompleta", "fichas ainda estão incompletas")} (as que você deixou para depois).</p><button class="btn primary" data-recomecar>Ver as que deixei para depois</button>`}
         ${modo === "faltando" && lista.length ? `<button class="btn soft" data-modo="todas" style="margin-top:8px">Ver todas as fichas</button>` : ""}</div>`;
       return;
     }
@@ -86,7 +96,7 @@ export async function mount(root) {
     card.style.transform = `translateX(${dir * 120}%) rotate(${dir * 16}deg)`; card.style.opacity = "0";
     setTimeout(depois, 260);
   }
-  function depois() { const x = atual(); if (!x) return; sair(-1, () => { pulados.add(x.pet.id); pintar(); }); }
+  function depois() { const x = atual(); if (!x) return; sair(-1, () => { pulados.add(x.pet.id); guardarPulados(); pintar(); }); }
   function preencher() { const x = atual(); if (x) abrirForm(x); }
   function ligarArraste(card) {
     if (!card) return; let x0 = null, dx = 0, id = null;
@@ -152,8 +162,9 @@ export async function mount(root) {
   root.addEventListener("click", e => {
     const f = e.target.closest("[data-foto]"); if (f) { alvo = f.dataset.foto; U.$("#fxFile", root).click(); return; }
     const a = e.target.closest("[data-acao]"); if (a) { a.dataset.acao === "depois" ? depois() : preencher(); return; }
-    const md = e.target.closest("[data-modo]"); if (md) { modo = md.dataset.modo; sessionStorage.setItem("petlar_fichas_modo", modo); pulados = new Set(); idx = 0; pintar(); return; }
-    if (e.target.closest("[data-recomecar]")) { pulados = new Set(); idx = 0; pintar(); }
+    const md = e.target.closest("[data-modo]"); if (md) { modo = md.dataset.modo; sessionStorage.setItem("petlar_fichas_modo", modo); idx = 0; pintar(); return; }
+    const qm = e.target.closest("[data-quem]"); if (qm) { quem = qm.dataset.quem; sessionStorage.setItem("petlar_fichas_quem", quem); idx = 0; pintar(); return; }
+    if (e.target.closest("[data-recomecar]")) { pulados = new Set(); guardarPulados(); idx = 0; pintar(); }
   });
   U.$("#fxFile", root).addEventListener("change", async e => {
     const file = e.target.files[0]; e.target.value = ""; if (!file || !alvo) return;

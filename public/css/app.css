@@ -377,7 +377,7 @@ a.btn,.btn{text-decoration:none}
 /* enquadrar foto */
 .rc-modal{max-width:460px}
 .rc-dica{margin:-4px 0 10px;font-size:var(--fs-3)}
-.rc-palco{position:relative;width:100%;aspect-ratio:1;border-radius:var(--r-g);overflow:hidden;touch-action:none;cursor:grab;background:var(--char);user-select:none;-webkit-user-select:none}
+.rc-palco{position:relative;width:100%;border-radius:var(--r-g);overflow:hidden;touch-action:none;cursor:grab;background:var(--char);user-select:none;-webkit-user-select:none}
 .rc-palco:active{cursor:grabbing}
 .rc-palco:focus-visible{outline:3px solid var(--terra);outline-offset:2px}
 .rc-palco canvas{display:block}
@@ -708,7 +708,7 @@ h2.sec.alerta{color:var(--erro)}
 .fx-prog{flex:1;min-width:180px}.fx-prog span{font-size:var(--fs-1);color:var(--muted)}
 .fx-bar{height:8px;border-radius:99px;background:var(--sand2);overflow:hidden;margin-bottom:4px}
 .fx-bar i{display:block;height:100%;background:var(--sage);border-radius:99px;transition:width .4s ease}
-.fx-deck{position:relative;height:clamp(360px,calc(100vh - 372px),540px);height:clamp(360px,calc(100dvh - 372px),540px);max-width:440px;margin:0 auto;touch-action:pan-y}
+.fx-deck{position:relative;height:clamp(360px,calc(100vh - 420px),540px);height:clamp(360px,calc(100dvh - 420px),540px);max-width:440px;margin:0 auto;touch-action:pan-y}
 .fx-card{position:absolute;inset:0;background:var(--card);border:1px solid var(--line);border-radius:24px;overflow:hidden;display:flex;flex-direction:column;
   box-shadow:0 10px 28px rgba(48,37,31,.12);user-select:none;-webkit-user-select:none;cursor:grab;will-change:transform}
 .fx-card.atras{transform:scale(.95) translateY(12px);opacity:.7;pointer-events:none;box-shadow:none}
@@ -746,3 +746,13 @@ h2.sec.alerta{color:var(--erro)}
 .fx-link{display:block;text-align:center;margin-top:10px}
 @media (prefers-reduced-motion:reduce){.fx-card,.fx-bar i{transition:none!important;animation:none!important}}
 .fx-dica{margin:-6px 0 0;font-size:var(--fs-1)}.fx-topo .chips{margin:0}
+.fx-quem{margin:-4px 0 10px;flex-wrap:nowrap;overflow-x:auto}.fx-quem .chip{white-space:nowrap}
+.fx-tutor{display:flex;align-items:center;gap:6px;margin:8px 0 2px;font-size:1.02rem;color:var(--char)}.fx-tutor svg{width:18px;height:18px;color:var(--terra)}
+.fx-tag{display:inline-block;border-radius:99px;padding:1px 8px;font-size:.78rem;font-weight:600;margin-left:4px}
+.fx-tag.veio{background:var(--sage-t);color:var(--sage-f)}.fx-tag.nao{background:var(--sand2);color:var(--muted)}
+/* v2.27 · enquadrar: foto inteira + círculo móvel, prévia ao lado da barra */
+.rc-prev{flex:0 0 auto;width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid var(--line2);background:var(--cream)}
+.rc-prev canvas{width:46px;height:46px;display:block}
+.rc-atalhos{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}.rc-atalhos .chip{min-height:40px}
+.rc-ctrl .btn{min-height:44px}
+

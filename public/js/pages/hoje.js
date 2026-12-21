@@ -5,6 +5,7 @@ import { gestao, admin } from "../perfil.js";
 import * as A from "../acoes.js";
 import { ic } from "../icones.js";
 import { resumoEnviadoEm } from "./diario.js";
+import { DIARIO_ATIVO } from "../config.js";
 
 export function itemProposta(p, fotos = {}, extra = "") {
   const pets = (p.proposta_pets || []).map(x => x.pets).filter(Boolean);
@@ -19,6 +20,7 @@ export function itemProposta(p, fotos = {}, extra = "") {
 
 // v2.18 · cartão do atendimento de hoje: o botão grande leva direto para a visita (diário)
 function cardVisita(p, fotos, r, svc, hoje, tarde) {
+  if (!DIARIO_ATIVO) return cardSimples(p, fotos, svc);
   const pets = (p.proposta_pets || []).map(x => x.pets).filter(Boolean);
   const nomes = pets.map(x => x.nome).filter(Boolean).join(" e ") || p.tutor_nome || "Sem nome";
   const env = resumoEnviadoEm(p.id, hoje), n = r?.n || 0, tutor1 = (p.tutor_nome || "").split(" ")[0];
@@ -32,6 +34,15 @@ function cardVisita(p, fotos, r, svc, hoje, tarde) {
       <span class="vis-card-t"><b>${U.esc(nomes)}</b><small>${U.svcPill(p.servico)} ${U.esc(svc)}${p.tutor_nome ? " · " + U.esc(p.tutor_nome) : ""}</small></span></a>
     <p class="vis-card-st">${st}</p>
     <a class="btn ${env ? "soft" : "primary"} vis-card-b" href="#/diario/${p.id}">${ic(env ? "diario" : "check")} ${acao}</a></div>`;
+}
+
+// v2.27: sem o relatório de visita, o cartão de hoje só mostra quem é e abre o serviço
+function cardSimples(p, fotos, svc) {
+  const pets = (p.proposta_pets || []).map(x => x.pets).filter(Boolean);
+  const nomes = pets.map(x => x.nome).filter(Boolean).join(" e ") || p.tutor_nome || "Sem nome";
+  return `<div class="vis-card"><a class="vis-card-top" href="#/proposta/${p.id}">
+      <span class="vis-card-avs">${pets.slice(0, 3).map(x => `<span class="vis-av">${x.foto_path && fotos[x.foto_path] ? `<img src="${fotos[x.foto_path]}" alt="" loading="lazy">` : ic(U.iconePet(x))}</span>`).join("") || `<span class="vis-av">${U.PAW}</span>`}
+      <span class="vis-card-t"><b>${U.esc(nomes)}</b><small>${U.svcPill(p.servico)} ${U.esc(svc)}${p.tutor_nome ? " · " + U.esc(p.tutor_nome) : ""}</small></span></a></div>`;
 }
 
 export async function mount(root) {
@@ -63,7 +74,7 @@ export async function mount(root) {
   const fotos = await db.fotoUrls(paths).catch(() => ({}));
   const svcHoje = p => p.servico === "hosp" ? (p.data_inicio === hoje ? "chega hoje" : p.data_fim === hoje ? "vai embora hoje" : "hospedado") : p.servico === "visitas" ? "visita hoje" : p.servico === "banho" ? "banho" : "rotina";
   U.$("#cHoje", root).textContent = ativos.length;
-  const reg = await db.diarioHoje(ativos.map(p => p.id), hoje).catch(() => ({}));
+  const reg = DIARIO_ATIVO ? await db.diarioHoje(ativos.map(p => p.id), hoje).catch(() => ({})) : {};
   const tarde = new Date().getHours() >= 17;
   U.$("#hoje", root).innerHTML = ativos.length ? `<div class="vis-cards">${ativos.map(p => cardVisita(p, fotos, reg[p.id], svcHoje(p), hoje, tarde)).join("")}</div>` : `<div class="empty">Nenhum serviço hoje. Dia de descanso? 😌</div>`;
   U.$("#cProx", root).textContent = prox.length;

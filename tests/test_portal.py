@@ -88,6 +88,7 @@ with sync_playwright() as p:
     if mob and engine == "webkit": opts.update(is_mobile=True, user_agent=p.devices["iPhone 15 Pro Max"]["user_agent"])
     ctx = br.new_context(**opts); st = criar_estado()
     ctx.route("**/functions/v1/portal", lambda r: responder(st, r))
+    ctx.add_init_script("window.__PETLAR_DIARIO = true;")  # v2.27: relatório de visita em espera; o teste liga para continuar testando
     pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("console", lambda m: errs.append("CSP: " + m.text) if "Content Security Policy" in m.text or "Refused to" in m.text else None)

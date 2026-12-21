@@ -1,5 +1,6 @@
 // Ficha do tutor: dados, pets (um ou vários), histórico de orçamentos e quanto já contratou
 import * as U from "../ui.js";
+import { DIARIO_ATIVO } from "../config.js";
 import * as db from "../db.js";
 import { gestao } from "../perfil.js";
 import { ic } from "../icones.js";
@@ -83,13 +84,13 @@ export async function mount(root, { params }) {
     const nomePets = pets.map(p => p.nome).filter(Boolean);
     const quem = nomePets.length ? (nomePets.length === 1 ? (pets[0].especie === "gato" ? "a " : "o ") + nomePets[0] : "os seus pets") : "o seu pet";
     if (!a) {
-      box.innerHTML = `<p class="muted" style="margin:0 0 10px">Um link só de ${U.esc(t.nome.split(" ")[0])}, sem senha, para ver o diário com fotos, confirmar orçamentos, pagar o sinal no Pix e atualizar a ficha dos pets.</p>
+      box.innerHTML = `<p class="muted" style="margin:0 0 10px">Um link só de ${U.esc(t.nome.split(" ")[0])}, sem senha, para ${DIARIO_ATIVO ? "ver o diário com fotos, " : ""}confirmar orçamentos, pagar o sinal no Pix e atualizar a ficha dos pets.</p>
         <button class="btn primary" id="pCriar">${ic("link")} Criar link da área do tutor</button>`;
       U.$("#pCriar", box).onclick = async e => { e.currentTarget.disabled = true; try { await db.criarAcessoTutor(id); pintarPortal(); } catch (err) { U.toast(U.erroTxt("criar", err)); e.currentTarget.disabled = false; } };
       return;
     }
     const url = db.linkPortal(a.token); const vencido = a.expira_em && new Date(a.expira_em) < new Date();
-    const msg = `Oi, ${t.nome.split(" ")[0]}! Criei um cantinho para você acompanhar ${quem} aqui na Pet Lar: fotos e diário de cada dia, orçamentos e a ficha. É só tocar no link, não precisa de senha:\n${url}\n\nEsse link é só seu, tá? Não encaminhe para outras pessoas.`;
+    const msg = `Oi, ${t.nome.split(" ")[0]}! Criei um cantinho para você acompanhar ${quem} aqui na Pet Lar: ${DIARIO_ATIVO ? "fotos e diário de cada dia, " : ""}orçamentos e a ficha. É só tocar no link, não precisa de senha:\n${url}\n\nEsse link é só seu, tá? Não encaminhe para outras pessoas.`;
     box.innerHTML = `<div class="portal-url"><span>${ic("link")}</span><input readonly value="${U.esc(url)}" aria-label="Link da área do tutor"></div>
       <div class="kv" style="margin:10px 0">
         <span>Criado em</span><b>${U.fmtY(a.criado_em.slice(0, 10))}</b>
