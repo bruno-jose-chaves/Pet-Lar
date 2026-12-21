@@ -400,7 +400,7 @@ Um botão verde **Falar com a Lari** fica sempre embaixo. Quando ele confirma um
 
 ## Regras de preço
 
-O painel segue a **tabela v2.4** (10/12/2026). A nota completa está no Obsidian ("Pet Lar - Servicos e Precos").
+O painel segue a **tabela v2.4** (10/12/2026). Para consultar com exemplos por número de dias, abra o menu **Preços** (no celular, em **Mais**). A nota completa está no Obsidian ("Pet Lar - Servicos e Precos").
 
 | Item | Regra |
 |---|---|
@@ -411,7 +411,7 @@ O painel segue a **tabela v2.4** (10/12/2026). A nota completa está no Obsidian
 | Hospedagem só no fim de semana | **+20%** em todas as diárias quando a estadia tem até 4 dias, só entre sexta e segunda, com sábado ou domingo (ex.: sexta a domingo, sábado a segunda, sexta a segunda). Não soma com feriado. Não aparece para o cliente |
 | Visita estendida (3h) | **Mesma tabela da hospedagem** (P R$ 100 · M R$ 120 · G R$ 140 · GG R$ 160 · gato R$ 100), pet a mais 60%. **+20% no sábado e no domingo** |
 | Pet adicional | Visita: +60% se passeia (R$ 36), +R$ 15 se não passeia. Hospedagem e estendida: 60% da diária |
-| Banho em casa | P R$ 90 · M R$ 120 · G R$ 160 · GG R$ 200 · gato R$ 100. Quinzenal −10% · semanal −15% · 2º pet −10% |
+| Banho em casa | P R$ 90 · M R$ 120 · G R$ 160 · GG R$ 200 · gato R$ 100. Quinzenal −10% · semanal −15% · 2º pet −10%. Com mais de um banho, a proposta mostra **quanto sai cada banho** |
 | Exótico | Visitas: igual a qualquer pet (o 2º pet em diante +R$ 15). Hospedagem: valor de gato, com aviso para conferir. Banho: não tem |
 | Deslocamento | Itajaí e Camboriú R$ 30 por deslocamento. Outra cidade: valor digitado. **Opcional:** desmarque "Cobrar deslocamento" no passo 1 para não cobrar |
 | Feriados | +20% (24/12, 25/12, 31/12, 01/01 e Carnaval). Não aparece para o cliente |
@@ -464,13 +464,16 @@ O painel segue a **tabela v2.4** (10/12/2026). A nota completa está no Obsidian
 | 2.21 | 13/12/2026 | **Sem repetições:** Propostas virou **A fazer · Aguardando · Todas** (antes a mesma proposta aparecia em Em aberto, Cobrar e Reconfirmar). Proposta sem resposta com o serviço chegando fica só em "Serviço chegando". Hoje sem os números que repetiam as listas (serviços hoje e próximos 7 dias) e sem o aviso de rascunhos; próximos 7 dias como prévia, com atalho para a Agenda |
 | 2.20 | 13/12/2026 | **Resolveu sem a gente** agora manda para Recusadas quem ainda não tinha respondido (antes só saía da lista e continuava em aberto), com Desfazer |
 | 2.19 | 10/12/2026 | **Tabela v2.4:** visita R$ 60 (2ª do dia R$ 30); hospedagem P 100 · M 120 · G 140 · GG 160 e +20% quando é só fim de semana; visita estendida pela tabela da hospedagem com +20% no sábado e domingo. **Deslocamento opcional** e opção de **esconder do tutor** o adicional e o desconto |
+| 2.18.1 | 04/12/2026 | Visita do dia: botão **Mandar só o link da página**. Botões maiores para tocar no celular |
 | 2.18 | 04/12/2026 | **Visita guiada e página do tutor nova.** Hoje abre com um cartão por atendimento e o botão **Começar visita**; os botões ficam verdes com a hora; **Terminar e avisar** manda o resumo com o link da página do pet. Fotos e vídeos voltam para o painel. A área do tutor virou **uma página só**, sem abas e sem tela de aceite: hoje com fotos, dias anteriores, ficha e pagamentos |
 | 2.17 | 03/12/2026 | **Gato não ganha passeio** no texto da proposta (hospedagem e pacote). Nova espécie **Exótico** (pássaro, peixe, hamster…) na proposta, na ficha do pet e nos filtros. Diário e área do tutor sem "passeio" para gato e exótico, e sem xixi/cocô para exótico |
 | 2.16 | 01/12/2026 | **Menos abas**: Hoje, Propostas, Agenda, Clientes e Financeiro. Respostas virou as seções **Cobrar** e **Reconfirmar** dentro de Propostas; Tutores, Pets e Completar cadastros viraram **Clientes** (Tutores · Pets · Incompletos). "Por cliente" saiu de Propostas (o histórico fica na ficha do tutor) |
 | 2.15 | 30/11/2026 | **Cópia do banco** pelo próprio painel (Configurações › Cópia do banco, só administrador): baixa um arquivo com todos os dados; a tela Hoje lembra quando passar de 7 dias |
 | 2.14 | 30/11/2026 | **Ordenar** em todas as listas. Propostas abre em "Em aberto" com a quantidade em cada botão. Respostas pela data do serviço. Pets com Cães/Gatos e próximo serviço. Tutores com último serviço e total contratado. Completar cadastros por tipo e com "não sei". Proposta: passo 4 recolhível, total na barra do celular, nome do pet pode ficar para depois. Depois do aceite, mensagem de confirmação com o link da área do tutor. Configurações com atalhos |
 | 2.13 | 30/11/2026 | **Agenda** mais clara no celular: cor por serviço, ícone + número em cada dia e visão **Lista**. Pet da proposta é gravado mesmo sem nome. Configurações mostram os números padrão |
+| 2.12.1 | 30/11/2026 | Corrigido: pet sem nome na proposta não ficava ligado à proposta |
 | 2.12 | 27/11/2026 | **Financeiro** novo (A receber, Recebido, Resumo; sinal e saldo juntos; Recebi com valor parcial; Cobrar com Pix). Financeiro na barra de baixo e Pets em Mais. Proposta aceita abre como resumo do serviço. Ficha do pet abre como perfil. Tutor com ações no alto e aviso de cadastro repetido. Hoje com atalho de cobranças. Não cria mais tutor repetido ao salvar proposta |
+| 2.11.1 | 27/11/2026 | Não duplica tutor com o mesmo WhatsApp; pet sem nome não trava a proposta; corrigido erro ao sair de Propostas |
 | 2.11 | 27/11/2026 | Rótulos em letras normais (sem tudo em maiúsculas), sem animações para quem pediu "reduzir movimento" no celular, painel abre mais rápido em internet fraca (arquivos guardados no aparelho até a próxima versão), logo mais leve, filtro por data de criação certo também à noite |
 | 2.10 | 19/11/2026 | Visual mais uniforme: letras em 8 tamanhos, cantos e botões padronizados (pequeno, normal e principal), cores num arquivo só. No celular, o nome da tela some da barra de cima enquanto o título grande está à vista (sem repetir). Janelas que abrem por cima prendem o teclado dentro delas e devolvem o foco ao fechar |
 | 2.9 | 18/11/2026 | Aba **Respostas** com quatro botões no alto (Cobrar, Reconfirmar, Aguardando, Paradas) em vez de uma lista longa; em Reconfirmar, filtro de prazo (Hoje, até 3 dias, até 7 dias) |

@@ -344,4 +344,7 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - **Tabela de preços** (menu Preços): a mesma tabela do gerador (agora num arquivo só, `js/tabela.js`), com exemplos por número de dias.
 - **Banco:** migração `20261221120000_petlar_cuidador.sql`. Enquanto não for aplicada, o painel esconde "Quem cuida" e Repasses (o resto funciona normal).
 - Testes: `tests/test_equipe.py` (50 checagens, celular).
+- **CI (GitHub › testes):** falhava desde antes porque o teste de preços usa chromium e só o webkit era instalado. Agora instala os dois e roda também o teste da equipe.
+- **Supabase Preview (GitHub):** continua acusando falha porque as migrações aplicadas pelo conector ganham um número de versão diferente do arquivo do repositório. Não afeta o site.
+- Manual: completadas no histórico as versões 2.11.1, 2.12.1 e 2.18.1, que faltavam.
 
