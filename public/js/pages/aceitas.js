@@ -11,6 +11,7 @@ export async function mount(root) {
   let quem = sessionStorage.getItem("petlar_aceitas_quem") || "";
   root.innerHTML = `<h1 class="pg">Propostas</h1>${U.secoes(A.SEC_PROP, "aceitas")}
     <div class="toolbar"><div class="grow search"><input type="text" id="q" aria-label="Buscar por tutor, pet ou número" placeholder="Buscar por tutor, pet ou número" autocomplete="off"></div></div>
+    <a class="pend-card fx-entrada" href="#/fichas">${"🐾"}<span><b>Completar as fichas dos pets</b><small>Um pet por vez: foto, alimentação, remédios, comportamento</small></span></a>
     <div class="chips" id="fQuando" role="tablist" aria-label="Quando">${QUANDO.map(([k, t]) => `<button class="chip" data-q="${k}" role="tab">${t}<b class="ch-n"></b></button>`).join("")}</div>
     <div class="chips chips-quem" id="fQuem" aria-label="Quem cuida"></div>
     <div id="lista">${U.skeleton(4)}</div>

@@ -358,3 +358,8 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - **Banco:** tabela `repasse_lancamentos` (gestão mexe, quem cuida só lê os próprios) e `cuidador_servicos` passa a trazer também cuidados antigos ainda não pagos. Migração `20261221200000_petlar_acertos.sql`, aplicada pelo conector em 21/12 (`petlar_acertos` e `petlar_cuidador_servicos_pendentes`).
 - Testes: test_equipe 68/68 (webkit e chromium), app 280/280, portal 92/92, preços 36/36.
 
+## v2.26 (21/12/2026) · editar acesso e fichas dos pets (pedido do Bruno)
+- **Corrigido:** em Configurações › Quem tem acesso não dava para editar nada além do nível. Agora **editar** abre nome e e-mail (e-mail em minúsculas, validado, sem repetir). Trocar o e-mail leva junto serviços e repasses (as ligações no banco são "on update cascade"). O próprio e-mail fica travado. A pessoa entra com o novo e-mail por "Primeiro acesso" ou senha provisória.
+- **Fichas dos pets** (`#/fichas`, nova): pets das propostas aceitas como cartões. Direita/Preencher abre só o que falta (foto, nome, raça, idade, porte, alimentação, remédios, comportamento, limitações, veterinário) com botões rápidos; esquerda/Depois pula. Barra "N de M fichas completas", contador do que foi completado agora, aviso "Ficha completa 🎉", tela final com "Ver de novo". Ordem: quem está/vai chegar primeiro. Atalhos em Propostas › Aceitas e Clientes › Incompletos.
+- Testes: `tests/test_fichas.py` (20, webkit e chromium; inclui arrastar com o dedo) e no CI. app 280/280, equipe 68/68, portal 92/92, preços 36/36.
+

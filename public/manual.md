@@ -12,6 +12,7 @@ O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e 
 - [Níveis de acesso](#niveis-de-acesso)
 - [Quem cuida (equipe)](#quem-cuida-equipe)
 - [Tabela de preços](#tabela-de-precos)
+- [Fichas dos pets](#fichas-dos-pets)
 - [As abas](#as-abas)
 - [Como fazer uma proposta](#como-fazer-uma-proposta)
 - [Proposta com duas opções](#proposta-com-duas-opcoes)
@@ -55,6 +56,21 @@ Se esquecer a senha, digite o e-mail e toque em **Esqueci a senha**. Chega um li
 O banco de dados também aplica essas regras. Mesmo que alguém tente abrir uma tela escondida, os dados não chegam.
 
 Para mudar o nível de alguém: **Configurações → Quem tem acesso**, escolha o nível na caixinha ao lado do nome. Sempre precisa existir pelo menos um Administrador.
+
+Para corrigir **nome ou e-mail**: toque em **editar** ao lado da pessoa. Se trocar o e-mail, ela passa a entrar com o novo (toca em **Primeiro acesso** com o e-mail novo, ou você manda uma **senha provisória**). Os serviços e repasses dela continuam ligados. Seu próprio e-mail não dá para trocar por aqui.
+
+## Fichas dos pets
+
+Uma tela para completar as fichas dos pets das propostas aceitas, **um pet por vez**, como cartões. Abra por **Propostas → Aceitas** ou **Clientes → Incompletos** (cartão "Completar as fichas dos pets").
+
+| Ação | O que faz |
+|---|---|
+| Arrastar para a **direita** ou **Preencher** | Abre só o que falta daquele pet. Botões rápidos: "Não toma remédio", "Nenhuma", "Ração 2x ao dia", "Tranquilo"… "Mostrar os outros campos" abre a ficha toda |
+| Arrastar para a **esquerda** ou **Depois** | Pula para o próximo |
+| **Pôr foto** | No cartão ou no formulário. Enquadra e salva na hora |
+| Faltando / Todas | Só as incompletas, ou todas (para revisar) |
+
+A ficha conta como completa com: foto, nome, raça, idade, porte (cão), alimentação, remédios, comportamento, limitações e veterinário. Primeiro aparecem os pets que estão ou vão ficar com vocês, depois os que já passaram. A barra no alto mostra quantas fichas estão completas.
 
 ## Quem cuida (equipe)
 
@@ -473,6 +489,7 @@ O painel segue a **tabela v2.4** (10/12/2026). Para consultar com exemplos por n
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.26 | 21/12/2026 | **Editar nome e e-mail** de quem tem acesso. Tela **Fichas dos pets**: um pet por vez, arrasta para preencher só o que falta (com foto e botões rápidos) ou para deixar para depois |
 | 2.25 | 21/12/2026 | Propostas › **Aceitas** (Acontecendo agora · Próximas · Terminadas · Todas, filtro por quem cuida). Etiqueta de quem cuida nas listas. Agenda separada por pessoa. Repasses viram uma **conta** por pessoa com reembolsos (Uber etc.), adiantamentos e **Acertar** |
 | 2.24 | 21/12/2026 | Novo nível **Quem cuida** (login da equipe: agenda com entradas e saídas, ficha dos pets sem telefone do tutor, A receber). No orçamento, escolha quem cuida e quanto recebe (valor ou %). Financeiro › **Repasses**. Aba **Tabela de preços**. Corrigido: telefone do tutor não aparecia ao editar uma proposta |
 | 2.23.1 | 14/12/2026 | Corrigido: proposta com duas opções de banho não abria |

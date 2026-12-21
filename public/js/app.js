@@ -25,6 +25,7 @@ const ROUTES = [
   { re: /^#\/diario\/([\w-]+)$/, mod: "diario", nav: "hoje", title: "Diário" },
   { re: /^#\/clientes$/, ir: () => { try { return localStorage.getItem("petlar_clientes_sec") || "#/tutores"; } catch { return "#/tutores"; } } },
   { re: /^#\/completar$/, mod: "completar", nav: "clientes", title: "Clientes" },
+  { re: /^#\/fichas$/, mod: "fichas", nav: "clientes", title: "Fichas" }, // v2.26
   { re: /^#\/precos$/, mod: "precos", nav: "mais", title: "Tabela de preços" }, // v2.24
   // v2.24 · quem cuida (papel "cuidador"): só estas telas
   { re: /^#\/equipe$/, mod: "equipe", nav: "eagenda", title: "Agenda" },
@@ -240,7 +241,7 @@ async function start() {
   if (!session) loginView();
 }
 
-export const VERSAO = "2.25";
+export const VERSAO = "2.26";
 
 // L-39 · no celular, o nome da tela na barra de cima só aparece quando o título grande da página sai da tela.
 let obsTit = null, obsMut = null;

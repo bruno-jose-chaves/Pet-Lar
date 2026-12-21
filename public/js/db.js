@@ -30,6 +30,7 @@ export async function saveSettings(v) { invalidate("settings"); return chk(await
 export async function listAdmins() { return chk(await sb.from("admins").select("email,nome,papel,created_at").order("created_at")); }
 export async function addAdmin(email, nome, papel = "gestora") { return chk(await sb.from("admins").insert({ email: email.trim().toLowerCase(), nome, papel })); }
 export async function setPapel(email, papel) { return chk(await sb.from("admins").update({ papel }).eq("email", email)); }
+export async function editarAdmin(email, v) { const r = chk(await sb.from("admins").update(v).eq("email", email).select("email").single()); invalidate("equipe"); invalidate("cuidadores"); return r; }
 export async function removeAdmin(email) { return chk(await sb.from("admins").delete().eq("email", email)); }
 
 // ---------- painel ----------
@@ -430,3 +431,17 @@ export async function contarAcontecendo(hoje) {
   if (r.error) throw r.error; return r.count || 0;
 }
 
+// v2.26 · pets das propostas aceitas (para completar as fichas): primeiro quem está ou vai chegar, depois quem já passou
+export async function petsDasAceitas() {
+  const rows = chk(await sb.from("propostas").select(`id,servico,data_inicio,data_fim,proposta_pets(pets(${PET_COLS},tutores(nome)))`).eq("status", "aceita").order("data_inicio", { ascending: false }).limit(400));
+  const hoje = new Date().toISOString().slice(0, 10), vistos = new Map();
+  for (const r of rows) for (const pp of r.proposta_pets || []) {
+    const pet = pp.pets; if (!pet || pet.ativo === false) continue;
+    const x = { pet, servico: r.servico, ini: r.data_inicio, fim: r.data_fim || r.data_inicio };
+    const ant = vistos.get(pet.id), futuro = v => (v.fim || "") >= hoje;
+    // fica a estadia mais relevante: a próxima/atual mais cedo; senão a passada mais recente
+    if (!ant || (futuro(x) && (!futuro(ant) || x.ini < ant.ini))) vistos.set(pet.id, x);
+  }
+  const l = [...vistos.values()]; const fut = v => (v.fim || "") >= hoje;
+  return [...l.filter(fut).sort((a, b) => (a.ini || "").localeCompare(b.ini || "")), ...l.filter(v => !fut(v)).sort((a, b) => (b.ini || "").localeCompare(a.ini || ""))];
+}
