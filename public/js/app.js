@@ -1,6 +1,6 @@
 // Pet Lar · painel — roteador, login e moldura do app
 import { $, esc, toast, modal } from "./ui.js";
-import { perfil, gestao, PAPEIS } from "./perfil.js";
+import { perfil, gestao, cuidador, PAPEIS } from "./perfil.js";
 
 import { ic } from "./icones.js";
 const svg = k => ic(k);
@@ -24,9 +24,15 @@ const ROUTES = [
   { re: /^#\/diario\/([\w-]+)$/, mod: "diario", nav: "hoje", title: "Diário" },
   { re: /^#\/clientes$/, ir: () => { try { return localStorage.getItem("petlar_clientes_sec") || "#/tutores"; } catch { return "#/tutores"; } } },
   { re: /^#\/completar$/, mod: "completar", nav: "clientes", title: "Clientes" },
+  { re: /^#\/precos$/, mod: "precos", nav: "mais", title: "Tabela de preços" }, // v2.24
+  // v2.24 · quem cuida (papel "cuidador"): só estas telas
+  { re: /^#\/equipe$/, mod: "equipe", nav: "eagenda", title: "Agenda" },
+  { re: /^#\/equipe\/(pets|receber)$/, mod: "equipe", nav: "e", title: "Pet Lar" },
+  { re: /^#\/equipe\/(pet|servico)\/([\w-]+)$/, mod: "equipe", nav: "e", title: "Pet Lar" },
 ];
+const SO_CUIDADOR_OK = new Set(["equipe", "config"]);
 // telas só da gestão (admin e gestora); o banco também bloqueia
-const SO_GESTAO = new Set(["propostas", "financeiro", "cobrar", "completar"]);
+const SO_GESTAO = new Set(["propostas", "financeiro", "cobrar", "completar", "precos"]);
 
 let current = null; // {destroy}
 let session = null;
@@ -36,9 +42,10 @@ export function setNavGuard(fn) { navGuard = fn; }
 export function replaceHash(h) { history.replaceState(null, "", h); lastHash = h; }
 
 function shell() {
+  if (cuidador()) return shellCuidador();
   const g = gestao();
   // v2.16: 5 abas + Mais. Propostas reúne Respostas; Clientes reúne Tutores, Pets e Completar cadastros.
-  const top = [["hoje", "Hoje"], g && ["propostas", "Propostas"], ["agenda", "Agenda"], ["clientes", "Clientes"], g && ["financeiro", "Financeiro"], ["config", "Configurações"], ["ajuda", "Como usar"]].filter(Boolean);
+  const top = [["hoje", "Hoje"], g && ["propostas", "Propostas"], ["agenda", "Agenda"], ["clientes", "Clientes"], g && ["financeiro", "Financeiro"], g && ["precos", "Preços"], ["config", "Configurações"], ["ajuda", "Como usar"]].filter(Boolean);
   const bottom = g ? [["hoje", "Hoje"], ["propostas", "Propostas"], ["agenda", "Agenda"], ["clientes", "Clientes"], ["financeiro", "Financeiro"]] : [["hoje", "Hoje"], ["agenda", "Agenda"], ["clientes", "Clientes"]];
   const ico = k => svg(k === "clientes" ? "tutores" : k);
   document.body.classList.toggle("papel-assistente", !g);
@@ -57,8 +64,35 @@ function shell() {
   $("#navMais").addEventListener("click", e => {
     e.preventDefault();
     const m = modal(`<h3>Mais</h3><div class="acts">
+      ${g ? `<a class="btn soft" href="#/precos" data-close>${ic("financeiro")} Tabela de preços</a>` : ""}
       <a class="btn soft" href="#/config" data-close>${ic("config")} Configurações</a>
       <a class="btn soft" href="#/ajuda" data-close>${ic("ajuda")} Como usar</a>
+      <p class="muted" style="margin:4px 0 0;text-align:center">${esc(perfil.email || "")} · ${esc(PAPEIS[perfil.papel]?.nome || "")}</p>
+      <button class="btn danger" data-sair>${ic("sair")} Sair</button></div>`);
+    m.el.querySelector("[data-sair]").addEventListener("click", async () => { m.close(); await sair(); });
+  });
+}
+
+// v2.24 · menu de quem cuida: Agenda, Pets e A receber (nada de propostas, clientes ou financeiro da Pet Lar)
+function shellCuidador() {
+  const itens = [["equipe", "eagenda", "agenda", "Agenda"], ["equipe/pets", "epets", "pets", "Pets"], ["equipe/receber", "ereceber", "financeiro", "A receber"]];
+  document.body.classList.add("papel-assistente", "papel-cuidador");
+  $("#root").innerHTML = `<div class="app">
+    <header class="appbar">
+      <a class="brand" href="#/equipe"><img src="/assets/avatar.webp" alt="" width="36" height="36"><img class="wm-img" src="/assets/wordmark.webp" alt="Pet Lar" width="106" height="24"></a>
+      <span class="page-title" id="pageTitle"></span>
+      <nav class="topnav" aria-label="Menu">${itens.map(([h, k, , t]) => `<a href="#/${h}" data-nav="${k}">${t}</a>`).join("")}<a href="#/config" data-nav="mais">Minha conta</a></nav>
+      <span class="sp"></span><span class="save-state" id="saveState"></span>
+    </header>
+    <main class="view" id="view"></main>
+    <nav class="bottomnav" aria-label="Menu">
+      ${itens.map(([h, k, i, t]) => `<a href="#/${h}" data-nav="${k}">${svg(i)}<span>${t}</span></a>`).join("")}
+      <a href="#" data-nav="mais" id="navMais">${svg("mais")}<span>Mais</span></a>
+    </nav></div>`;
+  $("#navMais").addEventListener("click", e => {
+    e.preventDefault();
+    const m = modal(`<h3>Mais</h3><div class="acts">
+      <a class="btn soft" href="#/config" data-close>${ic("config")} Minha conta e senha</a>
       <p class="muted" style="margin:4px 0 0;text-align:center">${esc(perfil.email || "")} · ${esc(PAPEIS[perfil.papel]?.nome || "")}</p>
       <button class="btn danger" data-sair>${ic("sair")} Sair</button></div>`);
     m.el.querySelector("[data-sair]").addEventListener("click", async () => { m.close(); await sair(); });
@@ -89,12 +123,15 @@ async function route() {
   let r = ROUTES.find(x => x.re.test(h)) || ROUTES[0];
   if (r.ir) { location.replace(r.ir()); return; } // #/clientes → última seção usada
   const params = (h.match(r.re) || []).slice(1);
+  if (cuidador() && !SO_CUIDADOR_OK.has(r.mod)) { location.replace("#/equipe"); return; } // quem cuida só vê as telas dela
+  if (!cuidador() && r.mod === "equipe") { location.replace("#/hoje"); return; }
   if (!gestao() && SO_GESTAO.has(r.mod)) { location.replace("#/hoje"); return; }
   if (!gestao() && r.mod === "proposta") r = { ...r, mod: "servico", title: "Serviço", wide: false };
   if (current && current.destroy) { try { current.destroy(); } catch { } }
   current = null;
   document.body.classList.toggle("editing", r.mod === "proposta");
-  document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === r.nav));
+  const navAtual = r.mod === "equipe" ? (params[0] === "pets" || params[0] === "pet" ? "epets" : params[0] === "receber" ? "ereceber" : "eagenda") : r.nav;
+  document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === navAtual));
   if (r.nav === "clientes" && ["tutores", "pets", "completar"].includes(r.mod)) try { localStorage.setItem("petlar_clientes_sec", "#/" + r.mod); } catch { }
   const mais = document.getElementById("navMais"); if (mais) mais.classList.toggle("on", !document.querySelector(".bottomnav a.on:not(#navMais)"));
   const view = $("#view"); view.className = "view" + (r.wide ? " wide" : ""); $("#pageTitle").textContent = r.title; $("#saveState").textContent = "";
@@ -202,7 +239,7 @@ async function start() {
   if (!session) loginView();
 }
 
-export const VERSAO = "2.23.1";
+export const VERSAO = "2.24";
 
 // L-39 · no celular, o nome da tela na barra de cima só aparece quando o título grande da página sai da tela.
 let obsTit = null, obsMut = null;

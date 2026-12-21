@@ -375,3 +375,20 @@ export async function copiaDoBanco() {
   }
   return out;
 }
+
+// v2.24 · quem cuida (papel "cuidador"): só pela função do banco, que já filtra e esconde o telefone
+export async function cuidadorServicos() { const { data, error } = await sb.rpc("cuidador_servicos"); if (error) throw error; return data || []; }
+// gestão: lista de quem cuida, para escolher no orçamento
+// null = o banco ainda não tem o recurso (migração 20261221120000 não aplicada)
+export const equipeOk = () => equipeCuidadores().then(() => true, () => false);
+export const equipeCuidadores = () => cached("cuidadores", 300000, async () => { const { data, error } = await sb.rpc("equipe_cuidadores"); if (error) throw error; return data || []; });
+// gestão: repasses (quanto vai para quem cuida) dos serviços aceitos
+export async function listRepasses() {
+  return chk(await sb.from("propostas").select("id,numero,servico,data_inicio,data_fim,valor_total,tutor_nome,cuidador_email,repasse_tipo,repasse_valor,repasse_pago_em," + PROP_PETS)
+    .eq("status", "aceita").not("cuidador_email", "is", null).order("data_inicio", { ascending: false }).limit(300));
+}
+export async function marcarRepasse(id, pagoEm) { invalidate("lista"); return chk(await sb.from("propostas").update({ repasse_pago_em: pagoEm }).eq("id", id).select("id,repasse_pago_em").single()); }
+export const valorRepasse = p => !p || !p.repasse_tipo || p.repasse_valor == null || p.repasse_valor === "" ? null
+  : p.repasse_tipo === "pct" ? Math.round(Number(p.valor_total || 0) * Number(p.repasse_valor) / 100 * 100) / 100 : Number(p.repasse_valor);
+export async function repasseDaProposta(id) { return chk(await sb.from("propostas").select("id,valor_total,cuidador_email,repasse_tipo,repasse_valor,repasse_pago_em").eq("id", id).single()); }
+

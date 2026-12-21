@@ -7,9 +7,10 @@ import { perfil, gestao, admin, PAPEIS } from "../perfil.js";
 import { ic } from "../icones.js";
 
 export async function mount(root) {
-  const [s, admins, user] = await Promise.all([db.getSettings(), admin() ? db.listAdmins().catch(() => []) : [], db.sb.auth.getUser().then(r => r.data.user)]);
+  const [s, admins, user] = await Promise.all([db.getSettings().catch(() => ({})), admin() ? db.listAdmins().catch(() => []) : [], db.sb.auth.getUser().then(r => r.data.user)]);
   const G = gestao(), A = admin();
-  const optPapel = sel => Object.entries(PAPEIS).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${v.nome}</option>`).join("");
+  const temEquipe = A ? await db.equipeOk() : true; // v2.24: "Quem cuida" só aparece quando o banco já aceita
+  const optPapel = sel => Object.entries(PAPEIS).filter(([k]) => temEquipe || k !== "cuidador" || k === sel).map(([k, v]) => `<option value="${k}" ${k === sel ? "selected" : ""}>${v.nome}</option>`).join("");
   root.addEventListener("click", e => { const a = e.target.closest("[data-ir]"); if (!a) return; e.preventDefault(); document.getElementById(a.dataset.ir)?.scrollIntoView({ behavior: U.suave(), block: "start" }); });
   const PADRAO = { capacidade_hospedagem: 3, follow_up_dias: 2, follow_up_dias_seg: 3, reconfirmar_dias: 2, expira_dias: 15 }; // campo vazio mostra o valor que o painel já usa
   for (const [k, v] of Object.entries(PADRAO)) if (s[k] == null || s[k] === "") s[k] = v;

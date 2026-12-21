@@ -141,6 +141,24 @@
         recebido_mes: T.pagamentos.filter(g => g.pago_em && g.pago_em.slice(0, 7) === mes).reduce((a, g) => a + Number(g.valor), 0),
         follow_up: env.filter(p => p.enviada_em && Date.now() - new Date(p.enviada_em) > 2 * 86400000).length } });
     }
+    // v2.24 · quem cuida (espelha as funções do banco)
+    const papelAtual = () => (T.admins.find(x => x.email === session.user.email) || {}).papel || "admin";
+    if (window.__FAKE_SEM_EQUIPE && /cuidador/.test(fn)) return Promise.resolve({ data: null, error: { message: "function not found" } });
+    if (fn === "equipe_cuidadores") return Promise.resolve(["admin", "gestora"].includes(papelAtual())
+      ? { data: T.admins.filter(a => a.papel === "cuidador").map(a => ({ email: a.email, nome: a.nome || a.email.split("@")[0] })), error: null } : { data: [], error: null });
+    if (fn === "cuidador_servicos") {
+      if (papelAtual() !== "cuidador") return Promise.resolve({ data: [], error: null });
+      const lim = new Date(); lim.setDate(lim.getDate() - 60); const l = lim.toISOString().slice(0, 10);
+      const rep = p => p.repasse_valor == null || p.repasse_valor === "" ? null : p.repasse_tipo === "pct" ? Math.round(Number(p.valor_total) * Number(p.repasse_valor)) / 100 : Number(p.repasse_valor);
+      const out = T.propostas.filter(p => p.status === "aceita" && p.cuidador_email === session.user.email && (p.data_fim || p.data_inicio || "9999") >= l)
+        .sort((a, b) => String(a.data_inicio).localeCompare(String(b.data_inicio))).map(p => { const t = T.tutores.find(x => x.id === p.tutor_id) || {};
+          return { id: p.id, numero: p.numero, servico: p.servico, data_inicio: p.data_inicio, data_fim: p.data_fim, tutor: String(t.nome || p.tutor_nome || "").trim().split(" ")[0] || null,
+            endereco: p.servico !== "hosp" ? t.endereco || null : null, bairro: p.servico !== "hosp" ? t.bairro || null : null, cidade: p.cidade || t.cidade || null,
+            recado: p.recado_cuidador || null, repasse: rep(p), repasse_pago_em: p.repasse_pago_em || null,
+            pets: T.proposta_pets.filter(x => x.proposta_id === p.id).map(x => T.pets.find(pe => pe.id === x.pet_id)).filter(Boolean).map(pe => ({ id: pe.id, nome: pe.nome, especie: pe.especie, raca: pe.raca, porte: pe.porte, idade: pe.idade,
+              passeia: pe.passeia, reativo: pe.reativo, foto_path: pe.foto_path, alimentacao: pe.alimentacao, medicacao: pe.medicacao, comportamento: pe.comportamento, limitacoes: pe.limitacoes, veterinario: pe.veterinario, observacoes: pe.observacoes })) }; });
+      return Promise.resolve({ data: out, error: null });
+    }
     if (fn === "uso_armazenamento") { const r = { foto: { tipo: "foto", arquivos: 0, bytes: 0 }, video: { tipo: "video", arquivos: 0, bytes: 0 } };
       for (const [k, v] of Object.entries(STORE)) { const t = /^data:video|\.(mp4|mov|webm)$/.test(String(v).slice(0, 12)) || /\.(mp4|mov|webm)$/.test(k) ? "video" : "foto"; r[t].arquivos++; r[t].bytes += Math.round(String(v).length * .75); }
       return Promise.resolve({ data: Object.values(r).filter(x => x.arquivos), error: null }); }

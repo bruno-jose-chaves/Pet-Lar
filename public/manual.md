@@ -10,6 +10,8 @@ O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e 
 
 - [Primeiro acesso](#primeiro-acesso)
 - [Níveis de acesso](#niveis-de-acesso)
+- [Quem cuida (equipe)](#quem-cuida-equipe)
+- [Tabela de preços](#tabela-de-precos)
 - [As abas](#as-abas)
 - [Como fazer uma proposta](#como-fazer-uma-proposta)
 - [Proposta com duas opções](#proposta-com-duas-opcoes)
@@ -47,11 +49,35 @@ Se esquecer a senha, digite o e-mail e toque em **Esqueci a senha**. Chega um li
 |---|---|---|
 | **Administrador** | Bruno | Tudo. É o único que dá, muda e tira acessos. |
 | **Gestora** | Larissa | Todo o negócio: propostas, valores, financeiro, Pix e configurações. Não mexe em acessos. |
+| **Quem cuida** | Quem trabalha com a Pet Lar (ex.: a irmã da Larissa) | Só o que precisa para cuidar: **Agenda** com quem entra e sai, **Pets** com a ficha de cuidados e o primeiro nome do dono, e **A receber** com o que vai ganhar. **Não vê** telefone dos tutores, valores das propostas, clientes, financeiro nem o Pix. Só aparecem os serviços em que ela foi escalada. Endereço só nas visitas na casa do tutor. |
 | **Assistente** | Uma ajudante, no futuro | A rotina dos pets: Hoje, Agenda, Pets e Tutores. Pode editar a ficha e a foto dos pets e o contato dos tutores. **Não vê** valores, propostas, financeiro nem o Pix. Na agenda, só aparecem serviços confirmados. |
 
 O banco de dados também aplica essas regras. Mesmo que alguém tente abrir uma tela escondida, os dados não chegam.
 
 Para mudar o nível de alguém: **Configurações → Quem tem acesso**, escolha o nível na caixinha ao lado do nome. Sempre precisa existir pelo menos um Administrador.
+
+## Quem cuida (equipe)
+
+**Dar acesso:** Configurações → Quem tem acesso → coloque o e-mail e o nome, nível **Quem cuida**. A pessoa entra em propostas.petlar.workers.dev, toca em **Primeiro acesso** e cria a senha (ou você manda uma senha provisória).
+
+**Escalar e combinar o pagamento:** no orçamento, a caixa **Quem cuida** (só você vê, não vai para o tutor):
+
+| Campo | O que é |
+|---|---|
+| Pessoa | Quem vai cuidar. "Ninguém / a própria Larissa" deixa sem ninguém |
+| Ela recebe | **Valor fixo (R$)** ou **% do total** |
+| Quanto | O valor ou a porcentagem. Embaixo aparece quanto ela recebe e quanto fica para a Pet Lar |
+| Recado para quem cuida | Aparece só para ela, no serviço |
+
+Também dá para ver e mudar pelo resumo do serviço aceito (caixa **Quem cuida**), onde fica o botão **Marcar repasse como pago**.
+
+**Pagar:** Financeiro → aba **Repasses**: o que falta pagar, separado por pessoa, com o botão **Paguei**. "Sem valor definido" lista quem foi escalado mas ainda não tem valor.
+
+**O que ela vê no celular:** Agenda (avisos "Entra hoje", "Sai hoje", "Entra amanhã", "Sai amanhã", o que está acontecendo hoje e os próximos), Pets (ficha: alimentação, remédios, comportamento, limitações, veterinário, aviso de reativo) e A receber (a receber e recebido no mês).
+
+## Tabela de preços
+
+Menu **Preços** (no computador, em cima; no celular, em **Mais**). Mostra a tabela que o gerador usa, por serviço, com exemplos de quanto fica por número de dias. Só Administrador e Gestora veem.
 
 ## As abas
 
@@ -431,6 +457,7 @@ O painel segue a **tabela v2.4** (10/12/2026). A nota completa está no Obsidian
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.24 | 21/12/2026 | Novo nível **Quem cuida** (login da equipe: agenda com entradas e saídas, ficha dos pets sem telefone do tutor, A receber). No orçamento, escolha quem cuida e quanto recebe (valor ou %). Financeiro › **Repasses**. Aba **Tabela de preços**. Corrigido: telefone do tutor não aparecia ao editar uma proposta |
 | 2.23.1 | 14/12/2026 | Corrigido: proposta com duas opções de banho não abria |
 | 2.23 | 14/12/2026 | Banho com plano quinzenal ou semanal (ou mais de um pet) mostra **quanto sai cada banho** no PDF, na imagem e na mensagem do WhatsApp |
 | 2.22 | 14/12/2026 | Proposta de banho: "Banho e tosa" (sem falar em secagem silenciosa) e "Ambiente que não estressa seu pet" |

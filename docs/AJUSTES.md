@@ -334,3 +334,14 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 ## v2.23 (14/12/2026)
 - `R.porBanho` = total ÷ número de banhos (já com desconto e deslocamento), quando o serviço é banho e há mais de 1 banho. Aparece no PDF ("sai R$ 102,50 por banho · 4 banhos", no lugar do selo), na comparação de duas opções, na imagem e na mensagem do WhatsApp. Teste de preço novo (35/35).
 - **v2.23.1:** corrigido erro que impedia abrir propostas com **duas opções de banho** (ex.: PL-2026-118 da Rose): a conta do valor por banho (`vb`) era usada antes de existir. Teste novo cobre o caso (preços 36/36).
+
+## v2.24 (21/12/2026) · equipe e tabela de preços (pedido do Bruno)
+- **Corrigido:** ao editar uma proposta, o WhatsApp do tutor não aparecia. A proposta guardava uma cópia do número; agora ele vem do cadastro do tutor (o mais atual).
+- **Nível "Quem cuida"** (login de quem trabalha com a Pet Lar): só Agenda (avisos de quem entra e sai hoje e amanhã), Pets (ficha de cuidados + primeiro nome do dono, **sem telefone**, para não ter concorrência) e A receber. Endereço só aparece em visita na casa do tutor. Vê só os serviços em que foi escalada, de 60 dias atrás em diante.
+- **Segurança no banco:** quem cuida não lê nenhuma tabela. Tudo chega por uma função (`cuidador_servicos`) que devolve só os campos permitidos. Fotos só dos pets dos serviços dela.
+- **No orçamento (só gestão):** caixa "Quem cuida" com pessoa, valor fixo ou % do total, conta "ela recebe / fica para a Pet Lar" e recado só para ela. Também no resumo do serviço aceito, com "Marcar repasse como pago".
+- **Financeiro › Repasses:** a pagar por pessoa, "Paguei"/"Desfazer", sem valor definido, pagos.
+- **Tabela de preços** (menu Preços): a mesma tabela do gerador (agora num arquivo só, `js/tabela.js`), com exemplos por número de dias.
+- **Banco:** migração `20261221120000_petlar_cuidador.sql`. Enquanto não for aplicada, o painel esconde "Quem cuida" e Repasses (o resto funciona normal).
+- Testes: `tests/test_equipe.py` (50 checagens, celular).
+

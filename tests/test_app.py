@@ -248,7 +248,7 @@ with sync_playwright() as p:
 
     # ---------- Financeiro ----------
     go("#/financeiro"); pg.wait_for_timeout(900)
-    check("Financeiro: botões A receber / Recebido / Resumo, com R$ 360 a receber", pg.locator("#finAbas .fin-aba").count() == 3 and "R$ 360" in pg.inner_text("#finAbas [data-aba=receber]"), pg.inner_text("#finAbas").replace("\n"," "))
+    check("Financeiro: botões A receber / Recebido / Repasses / Resumo, com R$ 360 a receber", pg.locator("#finAbas .fin-aba").count() == 4 and "R$ 360" in pg.inner_text("#finAbas [data-aba=receber]"), pg.inner_text("#finAbas").replace("\n"," "))
     check("Financeiro: sinal e saldo do mesmo serviço no mesmo cartão", pg.locator(".fin-card").count() == 1 and pg.locator(".fin-card .parc").count() == 2)
     check("Financeiro: Cobrar sempre disponível com WhatsApp", pg.locator(".fin-card [data-cobrar]").count() == 1)
     pg.locator("[data-pagar]").first.click(); pg.wait_for_timeout(300)
@@ -435,7 +435,7 @@ with sync_playwright() as p:
     if pg.locator(".modal").count(): pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
     check("Lista: aceitou a opção 2 → valor, serviço e sinal da opção 2", DB("(()=>{const p=T.propostas.find(x=>x.id==='c4'); return p.status==='aceita' && p.valor_total===350 && p.servico==='visitas' && p.payload.escolhida===2 && T.pagamentos.filter(g=>g.proposta_id==='c4').map(g=>g.valor).join()==='175,175'})()"))
     go("#/proposta/c2"); pg.wait_for_timeout(1200)
-    check("Proposta aceita abre como resumo (valores, parcelas e Editar)", pg.locator(".serv-val").count() == 1 and pg.locator(".serv-val .parc").count() == 2 and pg.locator("a[href='#/proposta/c2/editar']").count() == 1)
+    check("Proposta aceita abre como resumo (valores, parcelas e Editar)", pg.locator(".serv-val").count() == 1 and pg.locator(".serv-val .parc").count() == 2 and pg.locator(".row-actions a[href='#/proposta/c2/editar']").count() == 1)
     no_hscroll("Resumo do serviço")
     pg.click("a[href='#/proposta/c2/editar']"); pg.wait_for_timeout(1500)
     check("Editar proposta abre o formulário", pg.locator("#pEnviar").count() == 1)

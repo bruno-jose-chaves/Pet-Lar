@@ -6,6 +6,7 @@ import * as U from "../ui.js";
 import * as db from "../db.js";
 import { pixPayload } from "../pix.js";
 import * as F from "../filtros.js";
+import { ic } from "../icones.js";
 
 const FORMAS = [["pix", "Pix"], ["dinheiro", "Dinheiro"], ["cartao", "Cartão"]];
 const FORMA_TXT = Object.fromEntries(FORMAS);
@@ -18,7 +19,7 @@ const parcelaTxt = d => String(d || "").replace(/\s*\(50%\)/, "");
 export async function mount(root) {
   const agora = new Date(); let ano = agora.getFullYear(), mes = agora.getMonth();
   let aba = sessionStorage.getItem("petlar_aba_fin") || "receber", busca = "";
-  let abertos = [], pagos = [], rec = [], recAnt = [], vend = [], vendAnt = [], cfg = {};
+  let abertos = [], pagos = [], rec = [], recAnt = [], vend = [], vendAnt = [], cfg = {}, reps = [], equipe = [];
   root.innerHTML = `<h1 class="pg">Financeiro</h1>
     <div class="fin-abas" id="finAbas" role="tablist"></div><div id="finOrd"></div>
     <div id="corpo">${U.skeleton(4)}</div>`;
@@ -130,10 +131,11 @@ export async function mount(root) {
   function pintar() {
     if (!root.isConnected) return;
     const falta = soma(abertos), venc = abertos.filter(g => g.vencimento && g.vencimento < U.today());
-    const ABAS = [["receber", "A receber", U.brl(falta), venc.length ? `${U.brl(soma(venc))} vencido` : ""], ["recebido", "Recebido", U.brl(soma(rec)), MES(ano, mes).split(" ")[0].toLowerCase()], ["resumo", "Resumo", "", "do mês"]];
+    const ABAS = [["receber", "A receber", U.brl(falta), venc.length ? `${U.brl(soma(venc))} vencido` : ""], ["recebido", "Recebido", U.brl(soma(rec)), MES(ano, mes).split(" ")[0].toLowerCase()], reps && ["repasses", "Repasses", reps.length ? U.brl(reps.filter(p => !p.repasse_pago_em).reduce((x, p) => x + (db.valorRepasse(p) || 0), 0)) : "", "quem cuida"], ["resumo", "Resumo", "", "do mês"]].filter(Boolean);
+    if (aba === "repasses" && !reps) aba = "receber";
     U.$("#finAbas", root).innerHTML = ABAS.map(([k, t, v, s]) => `<button class="fin-aba ${k === aba ? "on" : ""}" role="tab" aria-selected="${k === aba}" data-aba="${k}"><span>${t}</span>${v ? `<b>${v}</b>` : ""}${s ? `<small class="${k === "receber" && venc.length ? "alerta" : ""}">${s}</small>` : ""}</button>`).join("");
     U.$("#finOrd", root).classList.toggle("hide", aba !== "receber");
-    U.$("#corpo", root).innerHTML = aba === "receber" ? pintarReceber() : aba === "recebido" ? pintarRecebido() : pintarResumo();
+    U.$("#corpo", root).innerHTML = aba === "receber" ? pintarReceber() : aba === "recebido" ? pintarRecebido() : aba === "repasses" ? pintarRepasses() : pintarResumo();
     const b = U.$("#busca", root);
     if (b) b.oninput = U.debounce(() => { busca = b.value.trim(); const pos = b.selectionStart; pintar(); const nb = U.$("#busca", root); nb.focus(); nb.setSelectionRange(pos, pos); }, 250);
   }
@@ -163,9 +165,30 @@ export async function mount(root) {
     });
   }
 
-  async function recarregar() { await Promise.all([carregarAbertos(), carregarMes()]); pintar(); }
+  async function recarregar() { await Promise.all([carregarAbertos(), carregarMes(), carregarRepasses()]); pintar(); }
+  // ---------- Repasses (v2.24): quanto vai para quem cuida ----------
+  async function carregarRepasses() { [reps, equipe] = await Promise.all([db.listRepasses().catch(() => null), db.equipeCuidadores().catch(() => [])]); }
+  const nomeCuid = e => (equipe.find(c => c.email === e) || {}).nome || (e || "").split("@")[0];
+  function pintarRepasses() {
+    const hoje = U.today(), com = reps.map(p => ({ p, v: db.valorRepasse(p) })).filter(x => x.v != null);
+    const semValor = reps.filter(p => db.valorRepasse(p) == null);
+    const aPagar = com.filter(x => !x.p.repasse_pago_em), pagosR = com.filter(x => x.p.repasse_pago_em).slice(0, 30);
+    const porPessoa = {}; for (const x of aPagar) (porPessoa[x.p.cuidador_email] ||= []).push(x);
+    const linhaR = x => `<div class="pwrap"><a class="item" href="#/proposta/${x.p.id}"><div class="main"><div class="t">${U.esc(petsDe(x.p).join(" e ") || x.p.tutor_nome || "Serviço")}</div>
+      <div class="s">${U.svcPill(x.p.servico)} ${U.esc(U.periodo(x.p.data_inicio, x.p.data_fim))} · ${U.esc(x.p.numero || "")}</div></div>
+      <div class="r"><div class="v">${U.brl2(x.v)}</div><small class="muted">${x.p.repasse_pago_em ? `pago ${U.fmt(x.p.repasse_pago_em)}` : (x.p.data_fim || x.p.data_inicio) < hoje ? "serviço terminou" : "em andamento"}</small></div></a>
+      <div class="qa">${x.p.repasse_pago_em ? `<button class="qa-b" data-rep="${x.p.id}" data-acao="desfazer">Desfazer</button>` : `<button class="qa-b ok" data-rep="${x.p.id}" data-acao="pagar">${ic("check")} Paguei</button>`}</div></div>`;
+    return `${Object.keys(porPessoa).length ? Object.entries(porPessoa).map(([e, l]) => `<h2 class="sec">${U.esc(nomeCuid(e))} <span class="count">${U.brl2(l.reduce((a, x) => a + x.v, 0))}</span></h2><div class="list">${l.map(linhaR).join("")}</div>`).join("")
+        : `<div class="empty">Nenhum repasse a pagar. 🎉</div>`}
+      ${semValor.length ? `<h2 class="sec">Sem valor definido <span class="count">${semValor.length}</span></h2><p class="muted" style="margin:-4px 0 8px">Tem gente escalada, mas o valor do repasse não foi definido. Toque para abrir e definir.</p><div class="list">${semValor.map(p => `<a class="item" href="#/proposta/${p.id}/editar"><div class="main"><div class="t">${U.esc(petsDe(p).join(" e ") || p.tutor_nome || "Serviço")}</div><div class="s">${U.esc(nomeCuid(p.cuidador_email))} · ${U.esc(U.periodo(p.data_inicio, p.data_fim))}</div></div>${ic("seta")}</a>`).join("")}</div>` : ""}
+      ${pagosR.length ? `<h2 class="sec">Pagos</h2><div class="list">${pagosR.map(linhaR).join("")}</div>` : ""}
+      <p class="muted fin-nota">Quem cuida, e quanto recebe, você define em cada orçamento (caixa <b>Quem cuida</b>) ou no resumo do serviço aceito.</p>`;
+  }
+
 
   const onClick = async e => {
+    const rp = e.target.closest("[data-rep]");
+    if (rp) { rp.disabled = true; try { await db.marcarRepasse(rp.dataset.rep, rp.dataset.acao === "pagar" ? U.today() : null); U.toast(rp.dataset.acao === "pagar" ? "Repasse marcado como pago" : "Desfeito"); await carregarRepasses(); pintar(); } catch { rp.disabled = false; U.toast("Não consegui salvar."); } return; }
     const a = e.target.closest("[data-aba]");
     if (a) { aba = a.dataset.aba; sessionStorage.setItem("petlar_aba_fin", aba); pintar(); return; }
     const mm = e.target.closest("[data-mes]");

@@ -1,5 +1,6 @@
 // Tela de proposta: gerador (tabela v2.4) + salvar no banco + enviar (PDF, imagem, WhatsApp, Pix)
 import * as U from "../ui.js";
+import { T as TABELA } from "../tabela.js";
 import * as db from "../db.js";
 import { pixPayload, pixQR } from "../pix.js";
 import { setNavGuard, replaceHash } from "../app.js";
@@ -125,6 +126,15 @@ const TEMPLATE = `
       <label class="f">Recado / observações (aparece no PDF)<textarea data-k="obs" placeholder="Ex.: Vou mandar fotinhos todo dia e na virada fico com ele por causa dos fogos"></textarea></label>
       </div>
     </div>
+    <div class="card cuidador-box" id="cardCuid">
+      <h4>${ic("pets")} Quem cuida <span class="hint">só você vê; não vai para o tutor</span></h4>
+      <label class="f">Pessoa<select data-k="cuidador_email" id="cuidSel"><option value="">Ninguém / a própria Larissa</option></select></label>
+      <div class="row"><label class="f">Ela recebe<select data-k="repasse_tipo"><option value="valor">Valor fixo (R$)</option><option value="pct">Porcentagem do total (%)</option></select></label>
+        <label class="f">Quanto<input type="number" min="0" step="1" inputmode="decimal" data-k="repasse_valor" placeholder="Ex.: 150"></label></div>
+      <p class="muted" id="repasseInfo" style="margin:0 0 8px"></p>
+      <label class="f">Recado para quem cuida <span class="hint">aparece só para ela</span><textarea data-k="recado_cuidador" rows="2" placeholder="Ex.: chave na portaria, ração no armário de cima"></textarea></label>
+      <p class="hint" id="cuidVazio" style="display:none">Ninguém cadastrado ainda. Em Configurações › Acessos, dê acesso com o nível <b>Quem cuida</b>.</p>
+    </div>
     <div class="calc">
       <div style="font-size:11px;letter-spacing:.14em;text-transform:uppercase;opacity:.6;margin-bottom:6px">Conta (só você vê)</div>
       <div class="lines" id="calcLines"></div>
@@ -161,14 +171,7 @@ export async function mount(root, ctx) {
 
   /* ======== núcleo do gerador (preços e prévia) ======== */
   /* ================= CONFIG — Tabela v2.2 (nov/2026) ================= */
-  const T = {
-    visita:60, desloc:30, extraPasseio:0.60, extraSemPasseio:15, feriado:0.20, fimDeSemana:0.20,
-    hosp:{P:100,M:120,G:140,GG:160,gato:100}, hospExtra:0.60, // tabela v2.4 (10/12/2026). A visita estendida usa esta mesma tabela
-    banho:{P:90,M:120,G:160,GG:200,gato:100},
-    combo:{P:70,M:90,G:120,GG:150,gato:80}, banho2pet:0.10,
-    pacotes:{1:{v:4,d:.05},3:{v:13,d:.10},5:{v:21,d:.15}}, segundaVisita:0.50, semanasMes:4.3,
-    banhoPlano:{avulso:{n:1,d:0},quinzenal:{n:2,d:.10},semanal:{n:4,d:.15}},
-  };
+  const T = TABELA; // v2.24: a tabela mora em js/tabela.js (a aba Tabela de preços lê do mesmo lugar)
   const AVATAR = "/assets/avatar.webp";
   const CONTATO = {whats:"(47) 99917-9091", insta:"@petlar.bc"};
   const LOGO = "/assets/logo-petlar.webp"; // logo oficial (Manual de Identidade, versão principal empilhada)
@@ -182,7 +185,7 @@ export async function mount(root, ctx) {
     pets:[newPet()],
     v_ini:"", v_fim:"", v_dia:"1", v_combo:false,
     p_plano:"3", p_outro:"", p_ini:"", e_qtd:1, e_data:"", h_in:"", h_out:"", h_leva:false,
-    b_plano:"avulso", b_data:"", descManual:"", valorFechado:"", obs:"", alt:null, editando:1, recomendada:1, escolhida:null, adds:[], cidadeNome:"", deslocValor:30, cobrarDesloc:true, mostrarDesc:true, tutor_id:null, tutorWhats:"" }; }
+    b_plano:"avulso", b_data:"", descManual:"", valorFechado:"", obs:"", alt:null, editando:1, recomendada:1, escolhida:null, adds:[], cidadeNome:"", deslocValor:30, cobrarDesloc:true, mostrarDesc:true, cuidador_email:"", repasse_tipo:"valor", repasse_valor:"", recado_cuidador:"", tutor_id:null, tutorWhats:"" }; }
   function newPet(){ return {id:Math.random().toString(36).slice(2,8), pet_id:null, foto_path:null, nome:"", especie:"cao", raca:"", idade:"", porte:"P", passeia:true, foto:"", alimentacao:"", medicacao:"", comportamento:"", limitacoes:"", veterinario:"", reativo:false}; }
 
   const store = { get(k){ try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;} },
@@ -697,7 +700,11 @@ export async function mount(root, ctx) {
 
   /* ================= UPDATE ================= */
   let saveT;
-  function update(rerenderPets){ if(rerenderPets) renderPets(); syncChips(); renderOptTabs(); renderPage(); markDirty(); renderEnvio(); resumoAj(); }
+  function update(rerenderPets){ if(rerenderPets) renderPets(); syncChips(); renderOptTabs(); renderPage(); markDirty(); renderEnvio(); resumoAj(); infoRepasse(); }
+  // v2.24 · quanto vai para quem cuida e quanto fica para a Pet Lar (interno)
+  function repasseDe(total){ const v=Number(S.repasse_valor); if(!S.cuidador_email || S.repasse_valor===""||!(v>=0)) return null; return S.repasse_tipo==="pct" ? Math.round(total*v)/100 : v; }
+  function infoRepasse(){ const el=$("#repasseInfo"); if(!el) return; const R=withOpt(principal(), calc); const tot=R.ok?R.final:(Number(S.valorFechado)||Number(META.valor_total)||0), rp=repasseDe(tot);
+    el.innerHTML = !S.cuidador_email ? "" : rp==null ? "Defina quanto ela recebe para aparecer no Financeiro › Repasses e na tela dela." : `Ela recebe <b>${brl2(rp)}</b> · fica para a Pet Lar <b>${brl2(tot-rp)}</b>`; }
   // v2.14 · passo 4 recolhível: fechado mostra um resumo; abre sozinho quando tem algo preenchido; lembra a escolha no aparelho
   function resumoAj(){
     const v = k => (($(`[data-k=${k}]`)||{}).value||"").trim(), nAdd = ($("#addList")||{children:[]}).children.length;
@@ -737,6 +744,14 @@ export async function mount(root, ctx) {
 
   /* ================= INIT ================= */
   bindForm(); renderPets(); renderAdds(); syncChips(); renderOptTabs(); renderPage();
+  // v2.24 · lista de quem cuida (carrega depois; o resto da tela não espera)
+  db.equipeCuidadores().catch(() => null).then(lista => {
+    const sel = $("#cuidSel"); if (!sel) return;
+    if (!lista) { $("#cardCuid").style.display = "none"; return; } // banco ainda sem o recurso
+    const ops = lista.map(c => [c.email, c.nome]); if (S.cuidador_email && !ops.some(([e]) => e === S.cuidador_email)) ops.push([S.cuidador_email, S.cuidador_email.split("@")[0]]);
+    sel.insertAdjacentHTML("beforeend", ops.map(([e, n]) => `<option value="${esc(e)}">${esc(n)}</option>`).join(""));
+    sel.value = S.cuidador_email || ""; $("#cuidVazio").style.display = ops.length ? "none" : "block"; infoRepasse();
+  });
 
   /* ================= PIX no A4 ================= */
   function sinalDe(R) { return Math.round((R.final || 0) / 2 * 100) / 100; }
@@ -914,6 +929,9 @@ export async function mount(root, ctx) {
     const valDays = Number(S.validade) || 7;
     const row = { tutor_id: S.tutor_id || null, tutor_nome: S.tutor.trim() || null, servico: svc, ...per, cidade: cidadeNome() || null,
       valor_total: R.ok ? R.final : vf, valor_cheio: R.ok ? R.full : vf, resumo: resumoDe(R), payload: payloadDe(), validade_ate: U.addDays(S.data || U.today(), valDays) };
+    // v2.24 · quem cuida e repasse (colunas próprias, para a tela de quem cuida e o Financeiro › Repasses)
+    if (S.cuidador_email || META.tinhaCuidador) Object.assign(row, { cuidador_email: S.cuidador_email || null, repasse_tipo: S.cuidador_email && S.repasse_valor !== "" ? (S.repasse_tipo || "valor") : null,
+      repasse_valor: S.cuidador_email && S.repasse_valor !== "" ? Number(S.repasse_valor) : null, recado_cuidador: S.cuidador_email ? (S.recado_cuidador || "").trim() || null : null });
     if (!META.id) { const r = await db.insertProposta(row); Object.assign(META, { id: r.id, numero: r.numero, status: r.status, updated_at: r.updated_at }); if (alive) replaceHash("#/proposta/" + r.id); }
     else { const r = await db.updateProposta(META.id, row); META.updated_at = r.updated_at; }
     const petsSalvar = S.alt && S.escolhida ? withOpt(Number(S.escolhida), petsDaOpcao) : S.pets; // aceita com uma opção: só os pets dela
@@ -1091,6 +1109,10 @@ export async function mount(root, ctx) {
     const row = await db.getProposta(param);
     if (row.criado_por) db.nomesEquipe().then(eq => { if (Object.keys(eq).length > 1) { META.autor = eq[row.criado_por.toLowerCase()] || row.criado_por.split("@")[0]; renderHead(); } }).catch(() => {});
     S = Object.assign(blank(), row.payload || {});
+    // v2.24: quem cuida vem das colunas (podem ter mudado no resumo do serviço)
+    if ("cuidador_email" in row) { META.tinhaCuidador = !!row.cuidador_email; Object.assign(S, { cuidador_email: row.cuidador_email || "", repasse_tipo: row.repasse_tipo || "valor", repasse_valor: row.repasse_valor ?? "", recado_cuidador: row.recado_cuidador || "" }); }
+    if (!S.tutor_id && row.tutor_id) S.tutor_id = row.tutor_id;
+    META.valor_total = row.valor_total;
     if (!Array.isArray(S.adds)) S.adds = [];
     if (!S.pets || !S.pets.length) S.pets = [newPet()];
     // dados mais recentes dos pets do cadastro + fotos (em paralelo)
@@ -1105,6 +1127,8 @@ export async function mount(root, ctx) {
       Object.assign(META, { id: null, numero: null, status: "rascunho" }); S.data = U.today(); delete S.importada; S.escolhida = null;
     } else Object.assign(META, { id: row.id, numero: row.numero, status: row.status, enviada_em: row.enviada_em, updated_at: row.updated_at });
     if (S.tutor_id) db.petsDoTutor(S.tutor_id).then(r => { tutorPetsCache = r; renderTutorPets(); }).catch(() => {});
+    // v2.24: o WhatsApp vem do cadastro do tutor (a proposta guardava uma cópia, que ficava vazia se o número entrou depois)
+    if (S.tutor_id) { const t = await db.getTutor(S.tutor_id).catch(() => null); if (t) { S.tutorWhats = t.whatsapp || S.tutorWhats || ""; if (!S.tutor) S.tutor = t.nome || ""; } }
   } else if (tutorParaNova) {
     const t = await db.getTutor(tutorParaNova).catch(() => null); if (t) { await linkTutor(t); }
   }
@@ -1114,7 +1138,7 @@ export async function mount(root, ctx) {
   window.G = { get S() { return S; }, set S(v) { S = v; }, blank, newPet, calc, withOpt, principal, bindValues, update, renderAdds, renderPets, save, META, setStatus };
 
   if (S.importada && META.id) $("#impBanner").innerHTML = `<div class="warn" style="margin-bottom:12px">${ic("importado")} <b>Orçamento importado do histórico</b> (feito antes do sistema${S.importada.quando ? ", " + U.esc(S.importada.quando) : ""}). O valor que foi passado ao cliente está em “Valor final combinado”. Complete o que faltar: datas, WhatsApp, fotos e a ficha dos pets.${S.importada.nota ? "<br>" + U.esc(S.importada.nota) : ""}</div>`;
-  bindValues(); renderLinked(); renderHead(); renderPets(); renderAdds(); syncChips(); renderOptTabs(); renderPage(); loadPagtos();
+  bindValues(); renderLinked(); renderHead(); renderPets(); renderAdds(); syncChips(); renderOptTabs(); renderPage(); loadPagtos(); infoRepasse();
   document.fonts && document.fonts.ready.then(fitPreview);
   clearTimeout(autoT); dirty = false; window.__dirty = false; setState(META.id ? "Salvo ✓" : "");
   if (acao === "duplicar") { replaceHash("#/proposta/nova"); markDirty(); toast("Cópia criada. Ajuste e ela salva sozinha."); }

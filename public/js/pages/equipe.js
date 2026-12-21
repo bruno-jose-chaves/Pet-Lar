@@ -1,0 +1,109 @@
+// v2.24 · telas de quem cuida (papel "cuidador"): Agenda com entradas e saídas, Pets e A receber.
+// Tudo vem de uma função do banco (cuidador_servicos) que só devolve os serviços em que a pessoa foi escalada,
+// com o primeiro nome do tutor e SEM telefone. Quem cuida não lê nenhuma tabela direto.
+import * as U from "../ui.js";
+import * as db from "../db.js";
+import { ic } from "../icones.js";
+
+const ESP = p => p?.especie === "gato" ? "gato" : p?.especie === "outro" ? "exotico" : "cao";
+const nomeDia = d => { const t = U.pd(d).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }); return t.replace(/^./, c => c.toUpperCase()); };
+const nomesPets = s => (s.pets || []).map(p => p.nome || (p.especie === "gato" ? "gatinho" : "cãozinho")).join(" e ") || "Pet";
+const CAMPOS = [["alimentacao", "O que come e quando"], ["medicacao", "Remédios"], ["comportamento", "Jeitinho e comportamento"], ["limitacoes", "Saúde e cuidados"], ["observacoes", "Observações"], ["veterinario", "Veterinário"]];
+
+export async function mount(root, ctx = {}) {
+  const [sec, id] = ctx.params || [];
+  root.innerHTML = U.skeleton(4);
+  let servs = [];
+  try { servs = await db.cuidadorServicos(); }
+  catch { root.innerHTML = `<div class="empty">Não consegui carregar. Confira a internet e tente de novo.</div>`; return; }
+  const fotos = await db.fotoUrls(servs.flatMap(s => (s.pets || []).map(p => p.foto_path))).catch(() => ({}));
+  const av = p => `<span class="vis-av">${p?.foto_path && fotos[p.foto_path] ? `<img src="${fotos[p.foto_path]}" alt="" loading="lazy">` : ic(ESP(p))}</span>`;
+  const avs = s => `<span class="vis-card-avs">${(s.pets || []).slice(0, 3).map(av).join("") || `<span class="vis-av">${U.PAW}</span>`}</span>`;
+  const hoje = U.today(), amanha = U.addDays(hoje, 1);
+  const fim = s => s.data_fim || s.data_inicio;
+  const linha = (s, extra = "") => `<a class="item eq-item" href="#/equipe/servico/${s.id}">${avs(s)}
+    <div class="main"><div class="t">${U.esc(nomesPets(s))}</div><div class="s">${U.svcPill(s.servico)} ${U.esc(U.periodo(s.data_inicio, s.data_fim))}${s.tutor ? ` · tutor: ${U.esc(s.tutor)}` : ""}</div>
+    ${s.servico !== "hosp" && (s.bairro || s.cidade) ? `<div class="s">${U.esc([s.bairro, s.cidade].filter(Boolean).join(", "))}</div>` : ""}</div>${extra ? `<div class="r">${extra}</div>` : ""}</a>`;
+
+  // ---------- detalhe de um serviço ----------
+  if (sec === "servico") {
+    const s = servs.find(x => x.id === id);
+    if (!s) { root.innerHTML = `<a class="backlink" href="#/equipe">‹ Agenda</a><div class="empty">Serviço não encontrado.</div>`; return; }
+    root.innerHTML = `<a class="backlink" href="#/equipe">‹ Agenda</a>
+      <header class="vis-head">${avs(s)}<div><h1 class="pg vis-tit">${U.esc(nomesPets(s))}</h1><div class="muted">${U.svcPill(s.servico)} ${U.esc(U.periodo(s.data_inicio, s.data_fim))}</div></div></header>
+      <div class="panel eq-info">
+        ${s.tutor ? `<p><b>Tutor:</b> ${U.esc(s.tutor)}</p>` : ""}
+        ${s.servico !== "hosp" && s.endereco ? `<p><b>Endereço:</b> ${U.esc([s.endereco, s.bairro, s.cidade].filter(Boolean).join(", "))}</p>` : s.servico === "hosp" ? `<p><b>Onde:</b> hospedagem (o pet fica com a gente)</p>` : ""}
+        ${s.recado ? `<p class="eq-recado">${ic("nota")} ${U.esc(s.recado)}</p>` : ""}
+        ${s.repasse != null ? `<p><b>Você recebe:</b> ${U.brl2(s.repasse)} ${s.repasse_pago_em ? `<span class="pill aceita">pago em ${U.fmt(s.repasse_pago_em)}</span>` : `<span class="pill enviada">a receber</span>`}</p>` : ""}
+        <p class="muted" style="margin:6px 0 0">Dúvida sobre o pet ou o tutor? Fale com a Larissa.</p>
+      </div>
+      <h2 class="sec">Ficha ${(s.pets || []).length > 1 ? "dos pets" : "do pet"}</h2>
+      ${(s.pets || []).map(p => `<a class="item eq-item" href="#/equipe/pet/${p.id}">${av(p)}<div class="main"><div class="t">${U.esc(p.nome || "Pet")}</div><div class="s">${U.esc(U.descPet(p))}</div></div>${ic("seta")}</a>`).join("")}`;
+    return;
+  }
+
+  // ---------- ficha de um pet ----------
+  if (sec === "pet") {
+    const meus = servs.filter(s => (s.pets || []).some(p => p.id === id));
+    const p = meus[0]?.pets.find(x => x.id === id);
+    if (!p) { root.innerHTML = `<a class="backlink" href="#/equipe/pets">‹ Pets</a><div class="empty">Pet não encontrado.</div>`; return; }
+    const prox = meus.filter(s => fim(s) >= hoje).sort((a, b) => a.data_inicio.localeCompare(b.data_inicio));
+    root.innerHTML = `<a class="backlink" href="#/equipe/pets">‹ Pets</a>
+      <header class="vis-head"><span class="vis-avs">${av(p)}</span><div><h1 class="pg vis-tit">${U.esc(p.nome || "Pet")}</h1><div class="muted">${U.esc(U.descPet(p))}${meus[0].tutor ? ` · tutor: ${U.esc(meus[0].tutor)}` : ""}</div></div></header>
+      ${p.reativo ? `<div class="warn">${ic("alerta")} Reativo: atenção com outros cães e pessoas.</div>` : ""}
+      ${p.especie === "cao" ? `<p class="muted">${p.passeia === false ? "Não passeia." : "Passeia."}</p>` : ""}
+      <div class="panel eq-ficha">${CAMPOS.map(([k, l]) => `<div class="eq-campo"><b>${l}</b><p class="${p[k] ? "" : "muted"}">${p[k] ? U.esc(p[k]) : "Não informado"}</p></div>`).join("")}</div>
+      ${prox.length ? `<h2 class="sec">Próximos cuidados</h2><div class="list">${prox.map(s => linha(s)).join("")}</div>` : ""}`;
+    return;
+  }
+
+  // ---------- Pets ----------
+  if (sec === "pets") {
+    const mapa = new Map();
+    for (const s of servs) for (const p of s.pets || []) { const a = mapa.get(p.id); const ref = fim(s) >= hoje ? s.data_inicio : "9" + s.data_inicio;
+      if (!a || ref < a.ref) mapa.set(p.id, { p, s, ref }); }
+    const lista = [...mapa.values()].sort((a, b) => a.ref.localeCompare(b.ref));
+    root.innerHTML = `<h1 class="pg">Pets</h1><p class="muted" style="margin-top:-4px">Os pets dos cuidados com você. Toque para ver a ficha.</p>
+      ${lista.length ? `<div class="list">${lista.map(({ p, s }) => `<a class="item eq-item" href="#/equipe/pet/${p.id}">${av(p)}<div class="main"><div class="t">${U.esc(p.nome || "Pet")}</div>
+        <div class="s">${U.esc(U.descPet(p))}${s.tutor ? ` · tutor: ${U.esc(s.tutor)}` : ""}</div><div class="s">${fim(s) >= hoje ? `próximo: ${U.esc(U.periodo(s.data_inicio, s.data_fim))}` : `último: ${U.esc(U.periodo(s.data_inicio, s.data_fim))}`}</div></div>${ic("seta")}</a>`).join("")}</div>`
+        : `<div class="empty">Ainda não tem pet com você. Quando a Larissa te escalar num cuidado, ele aparece aqui.</div>`}`;
+    return;
+  }
+
+  // ---------- A receber ----------
+  if (sec === "receber") {
+    const comValor = servs.filter(s => s.repasse != null).sort((a, b) => (b.data_inicio || "").localeCompare(a.data_inicio || ""));
+    const aReceber = comValor.filter(s => !s.repasse_pago_em), pagos = comValor.filter(s => s.repasse_pago_em);
+    const mes = hoje.slice(0, 7), soma = l => l.reduce((a, s) => a + Number(s.repasse || 0), 0);
+    const doMes = pagos.filter(s => s.repasse_pago_em.slice(0, 7) === mes);
+    const item = s => linha(s, `<div class="v">${U.brl2(s.repasse)}</div><small class="muted">${s.repasse_pago_em ? `pago ${U.fmt(s.repasse_pago_em)}` : fim(s) < hoje ? "a receber" : "quando terminar"}</small>`);
+    root.innerHTML = `<h1 class="pg">A receber</h1>
+      <div class="kpis kpis-2"><div class="kpi"><span>A receber</span><b>${U.brl2(soma(aReceber))}</b><small>${U.plural(aReceber.length, "cuidado", "cuidados")}</small></div>
+      <div class="kpi"><span>Recebido no mês</span><b>${U.brl2(soma(doMes))}</b><small>${U.plural(doMes.length, "cuidado", "cuidados")}</small></div></div>
+      ${aReceber.length ? `<h2 class="sec">A receber <span class="count">${aReceber.length}</span></h2><div class="list">${aReceber.map(item).join("")}</div>` : ""}
+      ${pagos.length ? `<h2 class="sec">Já recebido</h2><div class="list">${pagos.slice(0, 30).map(item).join("")}</div>` : ""}
+      ${!comValor.length ? `<div class="empty">Nenhum valor combinado ainda. Quando a Larissa definir quanto você recebe por um cuidado, aparece aqui.</div>` : ""}
+      <p class="muted">Os valores são combinados com a Larissa em cada cuidado.</p>`;
+    return;
+  }
+
+  // ---------- Agenda (início) ----------
+  const ativos = servs.filter(s => s.data_inicio <= hoje && fim(s) >= hoje);
+  const futuros = servs.filter(s => s.data_inicio > hoje).sort((a, b) => a.data_inicio.localeCompare(b.data_inicio));
+  const avisos = [];
+  for (const s of servs) {
+    if (s.data_inicio === hoje) avisos.push([0, "entra", "Entra hoje", s]);
+    if (fim(s) === hoje && s.servico === "hosp") avisos.push([1, "sai", "Sai hoje", s]);
+    if (s.data_inicio === amanha) avisos.push([2, "entra", "Entra amanhã", s]);
+    if (fim(s) === amanha && s.servico === "hosp") avisos.push([3, "sai", "Sai amanhã", s]);
+  }
+  avisos.sort((a, b) => a[0] - b[0]);
+  const porDia = {}; for (const s of futuros) (porDia[s.data_inicio] ||= []).push(s);
+  root.innerHTML = `<h1 class="pg">Oi! 🐾</h1>
+    ${avisos.length ? `<div class="eq-avisos">${avisos.map(([, t, l, s]) => `<a class="eq-aviso ${t}" href="#/equipe/servico/${s.id}">${ic(t === "entra" ? "chegou" : "saiu")}<span><b>${l}: ${U.esc(nomesPets(s))}</b><small>${U.esc(U.SERVICOS[s.servico] || "")}${s.tutor ? ` · tutor: ${U.esc(s.tutor)}` : ""}</small></span>${ic("seta")}</a>`).join("")}</div>` : ""}
+    <h2 class="sec">Hoje · ${U.fmt(hoje)} <span class="count">${ativos.length || ""}</span></h2>
+    ${ativos.length ? `<div class="list">${ativos.map(s => linha(s, s.servico === "hosp" ? `<small class="muted">${fim(s) === hoje ? "sai hoje" : `até ${U.fmt(fim(s))}`}</small>` : "")).join("")}</div>` : `<div class="empty">Nenhum cuidado com você hoje.</div>`}
+    <h2 class="sec">Próximos</h2>
+    ${futuros.length ? Object.entries(porDia).map(([d, l]) => `<h3 class="eq-dia">${nomeDia(d)}</h3><div class="list">${l.map(s => linha(s)).join("")}</div>`).join("") : `<div class="empty">Nada marcado por enquanto.</div>`}`;
+}

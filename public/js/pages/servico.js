@@ -15,7 +15,16 @@ export async function mount(root, { params }) {
   const end = [t.endereco, t.bairro, t.cidade].filter(Boolean).join(", ");
   const linha = (k, v) => v ? `<div><span>${k}</span><b>${U.esc(v)}</b></div>` : "";
   const G = gestao();
-  const [val, parc] = G ? await Promise.all([db.valoresProposta(p.id).catch(() => null), db.pagamentosDaProposta(p.id).catch(() => [])]) : [null, []];
+  const [val, parc, rep, equipe] = G ? await Promise.all([db.valoresProposta(p.id).catch(() => null), db.pagamentosDaProposta(p.id).catch(() => []),
+    db.repasseDaProposta(p.id).catch(() => null), db.equipeCuidadores().catch(() => [])]) : [null, [], null, []];
+  // v2.24 · quem cuida deste serviço e quanto recebe (interno)
+  const nomeCuid = e => (equipe.find(c => c.email === e) || {}).nome || (e || "").split("@")[0];
+  const vRep = db.valorRepasse(rep);
+  const quemCuida = G && rep ? `<div class="panel cuidador-box" id="quemCuida"><h4>${ic("pets")} Quem cuida</h4>
+      ${rep.cuidador_email ? `<p style="margin:4px 0"><b>${U.esc(nomeCuid(rep.cuidador_email))}</b>${vRep != null ? ` recebe <b>${U.brl2(vRep)}</b>${rep.repasse_tipo === "pct" ? ` (${Number(rep.repasse_valor)}%)` : ""} · fica para a Pet Lar <b>${U.brl2(Number(val?.valor_total || 0) - vRep)}</b>` : " · valor do repasse ainda não definido"}</p>
+        ${vRep != null ? `<div class="row-actions">${rep.repasse_pago_em ? `<span class="pill aceita">pago em ${U.fmt(rep.repasse_pago_em)}</span><button class="btn soft small" data-rep="desfazer">Desfazer</button>` : `<button class="btn primary small" data-rep="pagar">${ic("check")} Marcar repasse como pago</button>`}</div>` : ""}`
+        : `<p class="muted" style="margin:4px 0">Ninguém escalado. A própria Larissa cuida?</p>`}
+      <a class="btn soft small" href="#/proposta/${p.id}/editar" style="margin-top:8px">${rep.cuidador_email ? "Mudar quem cuida ou o valor" : "Escolher quem cuida"}</a></div>` : "";
   const hoje = U.today(), pago = parc.filter(g => g.pago_em).reduce((a, g) => a + Number(g.valor), 0), falta = parc.filter(g => !g.pago_em).reduce((a, g) => a + Number(g.valor), 0);
   const valores = G && val ? `<div class="panel serv-val"><h3>Valores</h3>
       <div class="serv-total"><span>Total</span><b>${U.brl2(val.valor_total)}</b></div>
@@ -27,6 +36,7 @@ export async function mount(root, { params }) {
     ${G ? `<p class="serv-st">${U.pill(p.status)} serviço confirmado</p>` : ""}
     <div class="row-actions" style="margin-bottom:12px"><a class="btn primary" href="#/diario/${p.id}">${ic("diario")} Abrir diário</a>${G ? `<a class="btn soft" href="#/proposta/${p.id}/editar">${ic("nota")} Editar proposta</a>` : ""}</div>
     ${valores}
+    ${quemCuida}
     <div class="grid2">
       <div>
         <h2 class="sec" style="margin-top:0">Pets</h2>
@@ -42,4 +52,9 @@ export async function mount(root, { params }) {
         ${p.obs ? `<h3 style="margin-top:14px">Recado da proposta</h3><p style="white-space:pre-wrap;margin:0">${U.esc(p.obs)}</p>` : ""}
       </div>
     </div>`;
+  root.querySelector("#quemCuida")?.addEventListener("click", async e => {
+    const b = e.target.closest("[data-rep]"); if (!b) return; b.disabled = true;
+    try { await db.marcarRepasse(p.id, b.dataset.rep === "pagar" ? U.today() : null); U.toast(b.dataset.rep === "pagar" ? "Repasse marcado como pago" : "Desfeito"); mount(root, { params }); }
+    catch { b.disabled = false; U.toast("Não consegui salvar."); }
+  });
 }
