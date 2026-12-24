@@ -363,3 +363,11 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - **Fichas dos pets** (`#/fichas`, nova): pets das propostas aceitas como cartões. Direita/Preencher abre só o que falta (foto, nome, raça, idade, porte, alimentação, remédios, comportamento, limitações, veterinário) com botões rápidos; esquerda/Depois pula. Barra "N de M fichas completas", contador do que foi completado agora, aviso "Ficha completa 🎉", tela final com "Ver de novo". Ordem: quem está/vai chegar primeiro. Atalhos em Propostas › Aceitas e Clientes › Incompletos.
 - Testes: `tests/test_fichas.py` (20, webkit e chromium; inclui arrastar com o dedo) e no CI. app 280/280, equipe 68/68, portal 92/92, preços 36/36.
 
+
+## 24/12/2026 · banco da v2.27 aplicado e conta da Letícia lançada
+- **Banco (pelo conector):** `busca_ids` (busca nova), gatilho `tutores_fone` (todo telefone novo no padrão) e padronização dos telefones já cadastrados (102; só o número argentino ficou internacional). Conferido no ar: buscar "chloe" em Propostas › Todas acha as 2 propostas da Chloé.
+- **Letícia (dados do chat "Recebíveis Letícia"):**
+  - Escalada com valor fixo: PL-2026-126 Pablo Emilio R$ 220 · PL-2026-086 Hazel R$ 332,50 (era 55%) · PL-2026-112 Chloé R$ 231 (7 das 15 diárias) · PL-2026-070 Ringo R$ 468 (6 das 19; a confirmar se é 50%, R$ 234) · PL-2026-122 Mayte R$ 350 (proposta ainda como **enviada**). PL-2026-113 Luiz Inácio R$ 50 já estava no painel.
+  - Recado para ela em cada um com as diárias dela.
+  - Lançamentos: Pacote 1 (R$ 218, até 13/12) como já pago; 12 Pix de 16/12 a 23/12 (R$ 597) como adiantamentos em aberto.
+  - Conta no painel: R$ 50 feito − R$ 597 adiantado = adiantou R$ 547 a mais; R$ 1.251,50 dos 4 cuidados que vão acontecer (+ R$ 350 da Mayte quando for aceita).
