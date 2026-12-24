@@ -364,6 +364,15 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - Testes: `tests/test_fichas.py` (20, webkit e chromium; inclui arrastar com o dedo) e no CI. app 280/280, equipe 68/68, portal 92/92, preços 36/36.
 
 
+
+## v2.27 (21/12/2026) · busca, telefone, enquadrar, fichas e relatório de visita em espera (pedido do Bruno)
+- **Relatório de visita em espera:** chave `DIARIO_ATIVO` em `js/config.js` (false). Some o botão da visita no Hoje (o cartão só abre o serviço), "Abrir diário" no serviço, "Diário do serviço" no menu da proposta, a seção Diário na ficha do pet e, na página do tutor, Hoje/Fotos/Dias anteriores. `#/diario/...` abre o serviço. Mensagens para o tutor não falam em diário. Código e dados ficam; os testes antigos ligam a chave só dentro do teste.
+- **Fichas:** Todos · Já ficaram aqui · Ainda não vieram (com contagem), "Tutor: **nome**", etiqueta já ficou / ainda não veio, "Depois" vai para o fim da fila (lembrado na sessão) e contador "N para depois".
+- **Busca:** `busca_ids` no banco (unaccent + pg_trgm, pelo pet, telefone só com números sem +55) em Propostas › Todas, Clientes › Tutores e Pets e na escolha do tutor; sem a função, volta à busca antiga. No aparelho, `U.casa` (Aceitas, Agenda, Financeiro, filtros de Clientes).
+- **Telefone:** `U.fmtFone` ao sair do campo (painel e página do tutor) e em `saveTutor`; no banco `fmt_fone` + gatilho `tutores_fone`.
+- **Enquadrar a foto** (`js/recorte.js` refeito): foto inteira, círculo móvel com alça, pinça, barra (− afasta, + aproxima), Mostrar a foto toda, Centralizar, Girar, prévia; recorte seguro no Safari.
+- Migração `20261221230000_petlar_busca_fone.sql`. Testes: `tests/test_busca_foto.py` (26) no CI.
+
 ## 24/12/2026 · banco da v2.27 aplicado e conta da Letícia lançada
 - **Banco (pelo conector):** `busca_ids` (busca nova), gatilho `tutores_fone` (todo telefone novo no padrão) e padronização dos telefones já cadastrados (102; só o número argentino ficou internacional). Conferido no ar: buscar "chloe" em Propostas › Todas acha as 2 propostas da Chloé.
 - **Letícia (dados do chat "Recebíveis Letícia"):**
@@ -371,3 +380,10 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
   - Recado para ela em cada um com as diárias dela.
   - Lançamentos: Pacote 1 (R$ 218, até 13/12) como já pago; 12 Pix de 16/12 a 23/12 (R$ 597) como adiantamentos em aberto.
   - Conta no painel: R$ 50 feito − R$ 597 adiantado = adiantou R$ 547 a mais; R$ 1.251,50 dos 4 cuidados que vão acontecer (+ R$ 350 da Mayte quando for aceita).
+
+## v2.28 (24/12/2026) · conta de quem cuida com o todo (pedido do Bruno)
+- Bruno: os valores da Letícia já são o total que ela recebe por cuidado (Ringo fica R$ 468). Organizar quanto já pagou e quanto adiantou.
+- Repasses › conta da pessoa: **Total combinado** (já feitos + ainda vão acontecer + reembolsos) · **Já pago** ("pelos cuidados já feitos" e "adiantado para os próximos") · **Falta pagar**; embaixo, quanto já dá para mandar agora. O número da aba Repasses é o "falta pagar". Quem cuida vê o mesmo em A receber.
+- Letícia hoje: total R$ 1.301,50 (sem a Mayte, que está como enviada) · pago R$ 597 (R$ 50 pelos feitos, R$ 547 adiantado) · falta R$ 704,50. Com a Mayte aceita: total R$ 1.651,50 · falta R$ 1.054,50.
+- Testes do app que dependiam da data de hoje (24 e 25/12 são feriado na tabela) passam a usar um dia comum.
+

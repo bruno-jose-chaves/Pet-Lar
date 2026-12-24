@@ -12,6 +12,8 @@ O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e 
 - [Níveis de acesso](#niveis-de-acesso)
 - [Quem cuida (equipe)](#quem-cuida-equipe)
 - [Tabela de preços](#tabela-de-precos)
+- [Buscar](#buscar)
+- [Telefone](#telefone)
 - [Fichas dos pets](#fichas-dos-pets)
 - [As abas](#as-abas)
 - [Como fazer uma proposta](#como-fazer-uma-proposta)
@@ -59,6 +61,22 @@ Para mudar o nível de alguém: **Configurações → Quem tem acesso**, escolha
 
 Para corrigir **nome ou e-mail**: toque em **editar** ao lado da pessoa. Se trocar o e-mail, ela passa a entrar com o novo (toca em **Primeiro acesso** com o e-mail novo, ou você manda uma **senha provisória**). Os serviços e repasses dela continuam ligados. Seu próprio e-mail não dá para trocar por aqui.
 
+## Buscar
+
+A busca de **Propostas**, **Aceitas**, **Clientes** (tutores e pets), **Agenda** e **Financeiro** acha por:
+
+| Você digita | Acha |
+|---|---|
+| Nome do tutor ou do pet | "Chloé" acha a proposta da Veronica |
+| Sem acento | "veronica", "araujo" |
+| Com uma letra errada | "Veronika", "Luis" |
+| Telefone em qualquer formato | "996430203", "47 99643-0203", "+55 47 99643 0203" |
+| Número da proposta | "PL-2026-112" |
+
+## Telefone
+
+Todo WhatsApp fica no formato **(47) 99999-9999**: o painel arruma quando você sai do campo e o banco garante ao salvar (tira +55, espaços e os caracteres invisíveis que vêm ao copiar do WhatsApp). Número de fora do Brasil fica como foi digitado. Os 102 telefones antigos foram padronizados em 24/12/2026.
+
 ## Fichas dos pets
 
 Uma tela para completar as fichas dos pets das propostas aceitas, **um pet por vez**, como cartões. Abra por **Propostas → Aceitas** ou **Clientes → Incompletos** (cartão "Completar as fichas dos pets").
@@ -69,6 +87,10 @@ Uma tela para completar as fichas dos pets das propostas aceitas, **um pet por v
 | Arrastar para a **esquerda** ou **Depois** | Pula para o próximo |
 | **Pôr foto** | No cartão ou no formulário. Enquadra e salva na hora |
 | Faltando / Todas | Só as incompletas, ou todas (para revisar) |
+
+**Já ficaram aqui / Ainda não vieram:** botões para separar os pets que já tiveram um cuidado com vocês dos que só têm cuidado marcado. O cartão mostra **Tutor: nome** em destaque.
+
+**Depois = fim da fila:** quem você pula vai para o fim e volta depois que você passar pelos outros. Fica lembrado enquanto o app estiver aberto. Quando só sobrarem os pulados, aparece **Ver as que deixei para depois**.
 
 A ficha conta como completa com: foto, nome, raça, idade, porte (cão), alimentação, remédios, comportamento, limitações e veterinário. Primeiro aparecem os pets que estão ou vão ficar com vocês, depois os que já passaram. A barra no alto mostra quantas fichas estão completas.
 
@@ -91,11 +113,11 @@ Também dá para ver e mudar pelo resumo do serviço aceito (caixa **Quem cuida*
 
 | Linha | O que é |
 |---|---|
-| Cuidados já feitos | Repasse dos cuidados que já terminaram e ainda não tiveram baixa |
-| Reembolsos | Algo que ela pagou e você devolve (Uber, ração, remédio). Botão **+ Reembolso** |
-| Adiantamentos | Dinheiro que você já mandou antes. Abate do que deve. Botão **+ Adiantamento** |
-| **Para mandar agora** | Feitos + reembolsos − adiantamentos. Se der negativo, aparece **Você adiantou a mais**: fica de crédito |
+| **Total combinado** | Tudo o que ela tem a receber: cuidados já feitos + os que ainda vão acontecer + reembolsos (Uber, ração, remédio) |
+| **Já pago** | Os Pix que você mandou (botão **+ Adiantamento**), separado em "pelos cuidados já feitos" e "adiantado para os próximos" |
+| **Falta pagar** | Total combinado − já pago. Se der negativo, aparece **Você pagou a mais** |
 
+- Embaixo da tabela: quanto **já dá para mandar agora** (cuidados que terminaram) ou quanto você adiantou além do que ela já fez.
 - **Acertar R$ X**: depois de mandar o Pix, dá baixa em tudo da conta de uma vez. Se você adiantou a mais, a sobra continua como crédito para os próximos.
 - **Dar baixa** em uma linha só (um cuidado, um Uber) também funciona, e **Desfazer** volta atrás.
 - "Ainda vão acontecer" mostra os próximos cuidados dela (entram na conta quando terminarem).
@@ -221,16 +243,14 @@ Cada proposta guarda quem criou (o login). Na lista de **Propostas** aparece "po
 
 ## Enquadrar a foto do pet
 
-Sempre que você escolhe uma foto de pet (na proposta, na ficha do pet ou em Completar cadastros), abre a tela **Enquadrar a foto**:
+Sempre que você escolhe uma foto de pet (na proposta, na ficha, nas Fichas dos pets, em Completar cadastros ou na área do tutor), abre **Enquadrar a foto** (refeito na v2.27). A foto aparece **inteira** com um círculo por cima, e uma prévia redonda mostra como vai ficar.
 
 | Gesto | O que faz |
 |---|---|
-| Arrastar com um dedo | Reposiciona a foto |
-| Pinça com dois dedos, ou a barra / botões − e + | Zoom (até 4×) |
-| Botão de girar | Gira 90° (foto deitada) |
-| **Usar esta foto** | Salva o recorte quadrado (até 1080 px) |
-
-O círculo mostra como a foto aparece nas listas. Para ajustar uma foto que já está salva, toque em **Enquadrar** ao lado de "Trocar foto". O cliente tem o mesmo recurso na área do tutor.
+| Arrastar | Move o círculo até o pet |
+| Puxar a bolinha da borda, dois dedos, a barra ou **−** / **+** | **−** afasta (círculo maior), **+** aproxima (círculo menor) |
+| **Mostrar a foto toda** | O círculo cobre a foto inteira (o que sobra fica creme) |
+| **Centralizar** / **Girar** | Volta o círculo ao meio / gira 90° |
 
 ## Aniversários
 
@@ -341,6 +361,8 @@ As abas Propostas, Pets, Tutores e Agenda têm o botão **⚙️ Filtros**. O Fi
 
 
 ## Visita do dia (diário do pet)
+
+> **Em espera desde a v2.27 (21/12/2026).** O relatório de visita (diário do dia, fotos e resumo para o tutor) está escondido no painel e na página do tutor, por decisão do Bruno. O que já foi registrado continua guardado. Para voltar, é só pedir: muda uma chave (`DIARIO_ATIVO` em `js/config.js`).
 
 A ideia: **marcar o que acontece é o mesmo que avisar o tutor**. Você não precisa lembrar de "alimentar" nada à parte. No fim da visita, um botão monta a mensagem para o WhatsApp com tudo o que você marcou e o link da página do pet.
 
@@ -489,6 +511,8 @@ O painel segue a **tabela v2.4** (10/12/2026). Para consultar com exemplos por n
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.28 | 24/12/2026 | Repasses: a conta de cada pessoa mostra **Total combinado**, **Já pago** (quanto cobre os cuidados feitos e quanto é adiantado) e **Falta pagar**. O mesmo no A receber de quem cuida |
+| 2.27 | 21/12/2026 | **Busca melhor** (sem acento, com erro de digitação, pelo nome do pet e por telefone). **Telefone padronizado**. **Enquadrar a foto** novo (foto inteira e círculo móvel). Fichas: já ficaram / ainda não vieram e tutor em destaque. **Relatório de visita em espera** |
 | 2.26 | 21/12/2026 | **Editar nome e e-mail** de quem tem acesso. Tela **Fichas dos pets**: um pet por vez, arrasta para preencher só o que falta (com foto e botões rápidos) ou para deixar para depois |
 | 2.25 | 21/12/2026 | Propostas › **Aceitas** (Acontecendo agora · Próximas · Terminadas · Todas, filtro por quem cuida). Etiqueta de quem cuida nas listas. Agenda separada por pessoa. Repasses viram uma **conta** por pessoa com reembolsos (Uber etc.), adiantamentos e **Acertar** |
 | 2.24 | 21/12/2026 | Novo nível **Quem cuida** (login da equipe: agenda com entradas e saídas, ficha dos pets sem telefone do tutor, A receber). No orçamento, escolha quem cuida e quanto recebe (valor ou %). Financeiro › **Repasses**. Aba **Tabela de preços**. Corrigido: telefone do tutor não aparecia ao editar uma proposta |

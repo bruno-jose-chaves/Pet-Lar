@@ -41,6 +41,13 @@ with sync_playwright() as p:
     ctx.route("**/vendor/supabase.js", lambda r: r.fulfill(body=FAKE, content_type="application/javascript"))
     ctx.add_init_script("window.__PETLAR_DIARIO = true; try{localStorage.setItem('petlar_aj_aberto','1')}catch(e){}")  # passo 4 da proposta aberto (ela pode fechar)
     pg = ctx.new_page(); errs = []
+    # v2.28: os preços mudam em feriado (24, 25 e 31/12, 1/1) e no fim de semana. Se hoje cair perto de um,
+    # o navegador do teste roda num dia comum (seg a qui, sem feriado nos 3 dias seguintes), para o teste não depender da data
+    import datetime as _dt
+    def _fer(d): return (d.month == 12 and d.day in (24, 25, 31)) or (d.month == 1 and d.day == 1)
+    _d = _dt.date.today()
+    while _d.weekday() >= 4 or any(_fer(_d + _dt.timedelta(i)) for i in range(3)): _d -= _dt.timedelta(1)
+    if _d != _dt.date.today(): pg.clock.install(time=_dt.datetime(_d.year, _d.month, _d.day, 13, 0, tzinfo=_dt.timezone.utc))
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("console", lambda m: errs.append("CSP: " + m.text) if "Content Security Policy" in m.text or "Refused to" in m.text else None)
     pg.on("console", lambda m: errs.append("console: " + m.text) if m.type == "error" else None)
