@@ -87,11 +87,14 @@ export async function mount(root, ctx = {}) {
       <div class="r"><div class="v ${l.tipo === "adiantamento" ? "neg" : ""}">${l.tipo === "adiantamento" ? "− " : "+ "}${U.brl2(l.valor)}</div></div></div>`;
     const sec = (t, l) => l ? `<h2 class="sec">${t}</h2><div class="list">${l}</div>` : "";
     root.innerHTML = `<h1 class="pg">A receber</h1>
-      <div class="kpis kpis-2"><div class="kpi"><span>${c.saldo >= 0 ? "Para receber agora" : "Recebido adiantado"}</span><b>${U.brl2(Math.abs(c.saldo))}</b><small>${c.tFut ? `+ ${U.brl2(c.tFut)} dos próximos` : "cuidados já feitos"}</small></div>
+      <div class="kpis kpis-2"><div class="kpi"><span>${c.falta >= 0 ? "Falta receber" : "Recebido a mais"}</span><b>${U.brl2(Math.abs(c.falta))}</b><small>de ${U.brl2(c.tTotal)} combinados</small></div>
       <div class="kpi"><span>Recebido no mês</span><b>${U.brl2(recMes)}</b><small>${U.plural(pagos.filter(x => x.p.repasse_pago_em.slice(0, 7) === mes).length, "cuidado", "cuidados")}</small></div></div>
-      ${c.tReemb || c.tAdiant ? `<div class="panel"><table class="rep-tab"><tbody>
-        <tr><th>Cuidados já feitos</th><td>${U.brl2(c.tFeitos)}</td></tr><tr><th>Reembolsos</th><td>+ ${U.brl2(c.tReemb)}</td></tr>
-        <tr><th>Adiantamentos</th><td class="neg">− ${U.brl2(c.tAdiant)}</td></tr><tr class="tot"><th>${c.saldo >= 0 ? "Para receber" : "Adiantado a mais"}</th><td>${U.brl2(Math.abs(c.saldo))}</td></tr></tbody></table></div>` : ""}
+      ${c.tTotal || c.tAdiant ? `<div class="panel"><table class="rep-tab"><tbody>
+        <tr><th>Total combinado</th><td>${U.brl2(c.tTotal)}</td></tr>
+        <tr class="sub"><th>· já feitos</th><td>${U.brl2(c.tFeitos)}</td></tr><tr class="sub"><th>· próximos</th><td>${U.brl2(c.tFut)}</td></tr>
+        ${c.tReemb ? `<tr class="sub"><th>· reembolsos</th><td>${U.brl2(c.tReemb)}</td></tr>` : ""}
+        <tr><th>Já recebido</th><td class="neg">− ${U.brl2(c.tAdiant)}</td></tr>
+        <tr class="tot"><th>${c.falta >= 0 ? "Falta receber" : "Recebido a mais"}</th><td>${U.brl2(Math.abs(c.falta))}</td></tr></tbody></table></div>` : ""}
       ${sec("Cuidados já feitos", c.feitos.map(x => item(x, "a receber")).join(""))}
       ${sec("Reembolsos e adiantamentos", [...c.reemb, ...c.adiant].map(itemL).join(""))}
       ${sec("Próximos cuidados", c.futuros.map(x => item(x, "quando terminar")).join(""))}

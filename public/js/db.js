@@ -436,7 +436,11 @@ export function contaPessoa(servicos, lancs, hoje) {
   const soma = (l, f) => Math.round(l.reduce((a, x) => a + Number(f(x) || 0), 0) * 100) / 100;
   const tFeitos = soma(feitos, x => x.v), tReemb = soma(reemb, l => l.valor), tAdiant = soma(adiant, l => l.valor), tFut = soma(futuros, x => x.v);
   const saldo = Math.round((tFeitos + tReemb - tAdiant) * 100) / 100;
-  return { feitos, futuros, reemb, adiant, tFeitos, tReemb, tAdiant, tFut, saldo };
+  // v2.28 · visão do todo: total combinado (feitos + próximos), quanto já foi pago, quanto disso foi adiantado e quanto falta
+  const r2 = v => Math.round(v * 100) / 100;
+  const tTotal = r2(tFeitos + tFut + tReemb), cobre = r2(Math.min(tAdiant, tFeitos + tReemb)), adiantado = r2(Math.max(0, tAdiant - tFeitos - tReemb));
+  const falta = r2(tTotal - tAdiant);
+  return { feitos, futuros, reemb, adiant, tFeitos, tReemb, tAdiant, tFut, saldo, tTotal, cobre, adiantado, falta };
 }
 export async function contarAcontecendo(hoje) {
   const r = await sb.from("propostas").select("id", { count: "exact", head: true }).eq("status", "aceita").lte("data_inicio", hoje).gte("data_fim", hoje);

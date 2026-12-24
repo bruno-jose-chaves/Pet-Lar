@@ -131,7 +131,7 @@ export async function mount(root) {
   function pintar() {
     if (!root.isConnected) return;
     const falta = soma(abertos), venc = abertos.filter(g => g.vencimento && g.vencimento < U.today());
-    const ABAS = [["receber", "A receber", U.brl(falta), venc.length ? `${U.brl(soma(venc))} vencido` : ""], ["recebido", "Recebido", U.brl(soma(rec)), MES(ano, mes).split(" ")[0].toLowerCase()], reps && ["repasses", "Repasses", (t => t > 0 ? U.brl(t) : "")(contas().reduce((a, c) => a + Math.max(0, c.saldo), 0)), "para mandar"], ["resumo", "Resumo", "", "do mês"]].filter(Boolean);
+    const ABAS = [["receber", "A receber", U.brl(falta), venc.length ? `${U.brl(soma(venc))} vencido` : ""], ["recebido", "Recebido", U.brl(soma(rec)), MES(ano, mes).split(" ")[0].toLowerCase()], reps && ["repasses", "Repasses", (t => t > 0 ? U.brl(t) : "")(contas().reduce((a, c) => a + Math.max(0, c.falta), 0)), "falta pagar"], ["resumo", "Resumo", "", "do mês"]].filter(Boolean);
     if (aba === "repasses" && !reps) aba = "receber";
     U.$("#finAbas", root).innerHTML = ABAS.map(([k, t, v, s]) => `<button class="fin-aba ${k === aba ? "on" : ""}" role="tab" aria-selected="${k === aba}" data-aba="${k}"><span>${t}</span>${v ? `<b>${v}</b>` : ""}${s ? `<small class="${k === "receber" && venc.length ? "alerta" : ""}">${s}</small>` : ""}</button>`).join("");
     U.$("#finOrd", root).classList.toggle("hide", aba !== "receber");
@@ -199,15 +199,17 @@ export async function mount(root) {
       <div class="panel rep-conta" id="repConta">
         <h3 style="margin:0 0 6px">${U.esc(c.nome)}</h3>
         <table class="rep-tab"><tbody>
-          <tr><th>Cuidados já feitos <small>(${c.feitos.length})</small></th><td>${U.brl2(c.tFeitos)}</td></tr>
-          <tr><th>Reembolsos <small>Uber, compras…</small></th><td>+ ${U.brl2(c.tReemb)}</td></tr>
-          <tr><th>Adiantamentos</th><td class="neg">− ${U.brl2(c.tAdiant)}</td></tr>
-          <tr class="tot"><th>${c.saldo >= 0 ? "Para mandar agora" : "Você adiantou a mais"}</th><td>${U.brl2(Math.abs(c.saldo))}</td></tr>
+          <tr><th>Total combinado <small>(${U.plural(c.feitos.length + c.futuros.length, "cuidado", "cuidados")}${c.tReemb ? " + reembolsos" : ""})</small></th><td>${U.brl2(c.tTotal)}</td></tr>
+          <tr class="sub"><th>· já feitos</th><td>${U.brl2(c.tFeitos)}</td></tr>
+          <tr class="sub"><th>· ainda vão acontecer</th><td>${U.brl2(c.tFut)}</td></tr>
+          ${c.tReemb ? `<tr class="sub"><th>· reembolsos <small>Uber, compras…</small></th><td>${U.brl2(c.tReemb)}</td></tr>` : ""}
+          <tr><th>Já pago</th><td class="neg">− ${U.brl2(c.tAdiant)}</td></tr>
+          ${c.tAdiant ? `<tr class="sub"><th>· pelos cuidados já feitos</th><td>${U.brl2(c.cobre)}</td></tr><tr class="sub"><th>· adiantado para os próximos</th><td>${U.brl2(c.adiantado)}</td></tr>` : ""}
+          <tr class="tot"><th>${c.falta >= 0 ? "Falta pagar" : "Você pagou a mais"}</th><td>${U.brl2(Math.abs(c.falta))}</td></tr>
         </tbody></table>
-        ${c.tFut ? `<p class="muted" style="margin:6px 0 0">E mais ${U.brl2(c.tFut)} de ${U.plural(c.futuros.length, "cuidado que ainda vai acontecer", "cuidados que ainda vão acontecer")}.</p>` : ""}
-        ${c.saldo < 0 ? `<p class="muted" style="margin:6px 0 0">Esse valor fica de crédito e abate dos próximos cuidados.</p>` : ""}
+        <p class="muted" style="margin:6px 0 0">${c.saldo > 0 ? `Dos cuidados que já terminaram, <b>${U.brl2(c.saldo)}</b> já dá para mandar agora.` : c.saldo < 0 ? `Por enquanto você adiantou <b>${U.brl2(-c.saldo)}</b> além do que ela já fez. Isso abate dos próximos.` : "Os cuidados que já terminaram estão pagos."}</p>
         <div class="row-actions rep-acts">
-          ${c.saldo > 0 || (c.feitos.length + c.reemb.length + c.adiant.length > 1) ? `<button class="btn primary" data-acertar="${U.esc(c.e)}">${ic("check")} ${c.saldo > 0 ? `Acertar ${U.brl2(c.saldo)}` : "Acertar e zerar"}</button>` : ""}
+          ${c.saldo > 0 || (c.feitos.length + c.reemb.length + c.adiant.length > 1) ? `<button class="btn primary" data-acertar="${U.esc(c.e)}">${ic("check")} ${c.saldo > 0 ? `Acertar ${U.brl2(c.saldo)}` : "Acertar o que já terminou"}</button>` : ""}
           <button class="btn soft" data-novo="reembolso" data-pessoa-l="${U.esc(c.e)}">+ Reembolso</button>
           <button class="btn soft" data-novo="adiantamento" data-pessoa-l="${U.esc(c.e)}">+ Adiantamento</button>
         </div>

@@ -756,3 +756,4 @@ h2.sec.alerta{color:var(--erro)}
 .rc-atalhos{display:flex;gap:8px;flex-wrap:wrap;margin:4px 0 6px}.rc-atalhos .chip{min-height:40px}
 .rc-ctrl .btn{min-height:44px}
 
+.rep-tab tr.sub th,.rep-tab tr.sub td{font-weight:400;color:var(--muted);font-size:.92em;padding:3px 0 3px 10px;border-bottom:0}
