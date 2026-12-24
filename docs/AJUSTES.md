@@ -387,3 +387,4 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - Letícia hoje: total R$ 1.301,50 (sem a Mayte, que está como enviada) · pago R$ 597 (R$ 50 pelos feitos, R$ 547 adiantado) · falta R$ 704,50. Com a Mayte aceita: total R$ 1.651,50 · falta R$ 1.054,50.
 - Testes do app que dependiam da data de hoje (24 e 25/12 são feriado na tabela) passam a usar um dia comum.
 
+- **24/12, 10h30 (confirmações do Bruno):** Mayte (PL-2026-122) aceita, com a Letícia (R$ 350). Luiz Inácio (PL-2026-113): só 1 diária com a Letícia, R$ 50, já pago num dos Pix (recado "Sua diária: 1"). Todos os Pix são adiantamento (o de R$ 15 de 22/12 é outro, fica). Conta fechada: total R$ 1.651,50 · pago R$ 597 (R$ 50 pelos feitos, R$ 547 adiantado) · **falta R$ 1.054,50** · Pacote 1 R$ 218 à parte (total já pago R$ 815).
