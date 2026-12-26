@@ -243,7 +243,7 @@ async function start() {
   if (!session) loginView();
 }
 
-export const VERSAO = "2.28";
+export const VERSAO = "2.29";
 
 // L-39 · no celular, o nome da tela na barra de cima só aparece quando o título grande da página sai da tela.
 let obsTit = null, obsMut = null;
@@ -274,4 +274,18 @@ document.addEventListener("focusout", e => {
   const el = e.target; if (!el.matches?.('input[inputmode="tel"], input[type="tel"], input[name="whatsapp"], input[data-k="tutorWhats"]')) return;
   const v = fmtFone(el.value); if (v !== el.value) { el.value = v; el.dispatchEvent(new Event("input", { bubbles: true })); el.dispatchEvent(new Event("change", { bubbles: true })); }
 });
+
+// v2.29 · mostrar a senha: todo campo de senha (login, primeiro acesso, nova senha) ganha um olho para ver o que foi digitado
+function olhoSenha(el) {
+  if (el.dataset.olho) return; el.dataset.olho = "1";
+  const w = document.createElement("span"); w.className = "senha-w"; el.parentNode.insertBefore(w, el); w.appendChild(el);
+  const b = document.createElement("button"); b.type = "button"; b.className = "senha-olho"; b.setAttribute("aria-label", "Mostrar a senha"); b.setAttribute("aria-pressed", "false");
+  b.innerHTML = svg("olho"); w.appendChild(b);
+  b.addEventListener("click", () => { const ver = el.type === "password"; el.type = ver ? "text" : "password";
+    b.setAttribute("aria-label", ver ? "Esconder a senha" : "Mostrar a senha"); b.setAttribute("aria-pressed", String(ver)); b.classList.toggle("on", ver); el.focus(); });
+}
+const procurarSenhas = r => r.querySelectorAll?.('input[type="password"]:not([data-olho])').forEach(olhoSenha);
+procurarSenhas(document);
+new MutationObserver(ms => { for (const m of ms) for (const n of m.addedNodes) if (n.nodeType === 1) { if (n.matches?.('input[type="password"]')) olhoSenha(n); else procurarSenhas(n); } })
+  .observe(document.documentElement, { childList: true, subtree: true });
 

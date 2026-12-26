@@ -35,6 +35,8 @@ O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e 
 
 ## Primeiro acesso
 
+Em todo campo de senha (entrar, primeiro acesso, nova senha) tem um **olho** no canto: toque para ver o que digitou, toque de novo para esconder.
+
 1. Alguém com nível **Administrador** libera o seu e-mail em **Configurações → Quem tem acesso**.
 2. Abra o site, digite o e-mail, crie uma senha (mínimo de 6 caracteres) e toque em **Primeiro acesso**.
 3. Chega um e-mail de confirmação. Toque no link.
@@ -126,6 +128,8 @@ Também dá para ver e mudar pelo resumo do serviço aceito (caixa **Quem cuida*
 **Ela vê só o que vai receber**: o repasse dela, os reembolsos e adiantamentos dela. Nunca o valor que o cliente paga, nem o telefone do tutor.
 
 **Etiqueta e agenda por pessoa:** nas listas de propostas e na Agenda, cada serviço aceito tem a etiqueta de quem cuida (Larissa, quando ninguém foi escalado). Na **Agenda**, os botões **Todos · Larissa · (nome)** mostram o calendário de cada uma separado.
+
+**Calendário:** na Agenda dela, os botões **Lista · Calendário**. O calendário mostra o mês com o número de pets em cada dia (bolinha verde = entra, terracota = sai); toque no dia para ver quem está. Setas mudam o mês.
 
 **O que ela vê no celular:** Agenda (avisos "Entra hoje", "Sai hoje", "Entra amanhã", "Sai amanhã", o que está acontecendo hoje e os próximos), Pets (ficha: alimentação, remédios, comportamento, limitações, veterinário, aviso de reativo) e A receber (a receber e recebido no mês).
 
@@ -511,6 +515,7 @@ O painel segue a **tabela v2.4** (10/12/2026). Para consultar com exemplos por n
 | Versão | Data | O que mudou |
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
+| 2.29 | 26/12/2026 | **Olho para ver a senha** em todos os campos de senha. **Calendário** na Agenda de quem cuida (mês com os pets de cada dia, entra e sai) |
 | 2.28 | 24/12/2026 | Repasses: a conta de cada pessoa mostra **Total combinado**, **Já pago** (quanto cobre os cuidados feitos e quanto é adiantado) e **Falta pagar**. O mesmo no A receber de quem cuida |
 | 2.27 | 21/12/2026 | **Busca melhor** (sem acento, com erro de digitação, pelo nome do pet e por telefone). **Telefone padronizado**. **Enquadrar a foto** novo (foto inteira e círculo móvel). Fichas: já ficaram / ainda não vieram e tutor em destaque. **Relatório de visita em espera** |
 | 2.26 | 21/12/2026 | **Editar nome e e-mail** de quem tem acesso. Tela **Fichas dos pets**: um pet por vez, arrasta para preencher só o que falta (com foto e botões rápidos) ou para deixar para depois |

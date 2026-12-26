@@ -757,3 +757,27 @@ h2.sec.alerta{color:var(--erro)}
 .rc-ctrl .btn{min-height:44px}
 
 .rep-tab tr.sub th,.rep-tab tr.sub td{font-weight:400;color:var(--muted);font-size:.92em;padding:3px 0 3px 10px;border-bottom:0}
+/* v2.29 · calendário de quem cuida */
+#eqModo{margin:4px 0 10px}
+.eq-cal{padding:12px 10px}
+.eq-cal-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.eq-cal-top b{font-family:"Playfair Display",serif;font-size:1.15rem}
+.eq-cal-top .btn{min-width:44px;min-height:44px;font-size:1.3rem}
+.eq-cal-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.eq-cal-dow{text-align:center;font-size:.75rem;font-weight:700;color:var(--muted);padding:2px 0}
+.eq-cal-d{position:relative;min-height:52px;border:1px solid var(--line);border-radius:10px;background:var(--card);display:flex;flex-direction:column;align-items:center;justify-content:flex-start;padding:4px 2px;gap:1px;font:inherit;color:var(--char)}
+.eq-cal-d .n{font-size:.9rem;font-weight:600}
+.eq-cal-d .q{font-size:.78rem;font-weight:800;color:var(--terra-d);line-height:1}
+.eq-cal-d.tem{background:var(--terra-t);border-color:var(--terra-c)}
+.eq-cal-d.fora{opacity:.4}
+.eq-cal-d.hoje .n{background:var(--char);color:#fff;border-radius:99px;padding:0 6px}
+.eq-cal-d.sel{outline:2.5px solid var(--terra);outline-offset:-1px}
+.eq-cal-d .es{display:flex;gap:3px;position:absolute;bottom:4px}
+.eq-cal-d .es i,.eq-cal-leg i{display:inline-block;width:7px;height:7px;border-radius:50%}
+.eq-cal-d .es i.e,.eq-cal-leg i.e{background:var(--sage-f)}.eq-cal-d .es i.s,.eq-cal-leg i.s{background:var(--terra-d)}
+.eq-cal-leg{font-size:.78rem;color:var(--muted);margin:8px 2px 0;display:flex;align-items:center;gap:5px}.eq-cal-leg i.s{margin-left:10px}
+/* v2.29 · olho da senha */
+.senha-w{position:relative;display:block}.senha-w input{width:100%;padding-right:52px!important}
+.senha-olho{position:absolute;right:4px;top:50%;transform:translateY(-50%);width:44px;height:44px;border:0;background:none;color:var(--muted);display:flex;align-items:center;justify-content:center;border-radius:10px;cursor:pointer}
+.senha-olho svg{width:22px;height:22px}.senha-olho.on{color:var(--terra-d)}
+.senha-olho.on::after{content:"";position:absolute;width:24px;height:2px;background:currentColor;transform:rotate(-45deg);border-radius:2px} /* senha à mostra: olho riscado (toque para esconder) */
+.eq-cal-leg .eq-n{color:var(--terra-d);font-weight:800}.eq-cal-leg i.e{margin-left:10px}

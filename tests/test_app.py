@@ -664,9 +664,9 @@ with sync_playwright() as p:
     check("A-04: senha provisória abre 'Crie a sua senha'", "Crie a sua senha" in q3.inner_text("body"))
     q3.keyboard.press("Escape"); q3.wait_for_timeout(300)
     check("A-04: não dá para fechar sem trocar", q3.locator("#fTroca").count() == 1)
-    q3.fill("#fTroca [name=s]", "minhasenha9"); q3.fill("#fTroca [name=r]", "outrasenha9"); q3.click("#fTroca button"); q3.wait_for_timeout(300)
+    q3.fill("#fTroca [name=s]", "minhasenha9"); q3.fill("#fTroca [name=r]", "outrasenha9"); q3.click("#fTroca button:not(.senha-olho)"); q3.wait_for_timeout(300)
     check("A-04: confere se as duas senhas são iguais", q3.locator("#fTroca").count() == 1)
-    q3.fill("#fTroca [name=r]", "minhasenha9"); q3.click("#fTroca button"); q3.wait_for_timeout(500)
+    q3.fill("#fTroca [name=r]", "minhasenha9"); q3.click("#fTroca button:not(.senha-olho)"); q3.wait_for_timeout(500)
     up = q3.evaluate("(window.__FAKE_UPDATES||[]).at(-1)") or {}
     check("A-04: salva a senha nova e tira a marca de provisória", up.get("password") == "minhasenha9" and up.get("data", {}).get("trocar_senha") is False and q3.locator("#fTroca").count() == 0)
     c3.close()

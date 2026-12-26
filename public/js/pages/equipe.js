@@ -116,10 +116,47 @@ export async function mount(root, ctx = {}) {
   }
   avisos.sort((a, b) => a[0] - b[0]);
   const porDia = {}; for (const s of futuros) (porDia[s.data_inicio] ||= []).push(s);
+  // v2.29 · Lista ou Calendário (o mês com os cachorros de cada dia; toque no dia para ver quem está)
+  let modoAg = localStorage.getItem("petlar_eq_modo") || "lista";
+  const SEM = ["D", "S", "T", "Q", "Q", "S", "S"];
+  const noDia = d => servs.filter(x => x.data_inicio && x.data_inicio <= d && fim(x) >= d);
+  let mesV = hoje.slice(0, 7), diaSel = hoje;
+  function calendario() {
+    const [ano, mes] = mesV.split("-").map(Number), prim = new Date(ano, mes - 1, 1), ini = new Date(ano, mes - 1, 1 - prim.getDay());
+    const iso = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const cel = []; for (let i = 0; i < 42; i++) { const d = new Date(ini); d.setDate(ini.getDate() + i); cel.push(d); }
+    while (cel.length > 35 && cel.slice(-7).every(d => d.getMonth() !== mes - 1)) cel.splice(-7);
+    const lista = noDia(diaSel);
+    const tituloMes = prim.toLocaleDateString("pt-BR", { month: "long", year: "numeric" }).replace(/^./, c => c.toUpperCase());
+    return `<div class="eq-cal panel">
+      <div class="eq-cal-top"><button class="btn soft small" data-mes="-1" aria-label="Mês anterior">‹</button><b>${tituloMes}</b><button class="btn soft small" data-mes="1" aria-label="Próximo mês">›</button></div>
+      <div class="eq-cal-grade">${SEM.map(x => `<span class="eq-cal-dow">${x}</span>`).join("")}
+      ${cel.map(d => { const k = iso(d), l = noDia(k), fora = d.getMonth() !== mes - 1;
+        const ent = l.filter(x => x.data_inicio === k).length, sai = l.filter(x => fim(x) === k && x.servico === "hosp").length;
+        return `<button class="eq-cal-d ${fora ? "fora" : ""} ${k === hoje ? "hoje" : ""} ${k === diaSel ? "sel" : ""} ${l.length ? "tem" : ""}" data-dia="${k}" aria-label="${U.fmt(k)}: ${l.length ? U.plural(l.length, "cuidado", "cuidados") : "nada"}">
+          <span class="n">${d.getDate()}</span>${l.length ? `<span class="q">${l.reduce((a, x) => a + Math.max(1, (x.pets || []).length), 0)}</span>` : ""}
+          ${ent || sai ? `<span class="es">${ent ? `<i class="e"></i>` : ""}${sai ? `<i class="s"></i>` : ""}</span>` : ""}</button>`; }).join("")}</div>
+      <p class="eq-cal-leg"><b class="eq-n">3</b> pets no dia <i class="e"></i> entra <i class="s"></i> sai</p></div>
+      <h2 class="sec">${nomeDia(diaSel)} <span class="count">${lista.length || ""}</span></h2>
+      ${lista.length ? `<div class="list">${lista.map(x => linha(x, `<small class="muted">${x.data_inicio === diaSel ? "entra" : fim(x) === diaSel && x.servico === "hosp" ? "sai" : x.servico === "hosp" ? `até ${U.fmt(fim(x))}` : ""}</small>`)).join("")}</div>` : `<div class="empty">Nenhum cuidado neste dia.</div>`}`;
+  }
+  const pintarAg = () => {
+    U.$("#eqCorpo", root).innerHTML = modoAg === "cal" ? calendario() : listaHtml;
+    U.$$("#eqModo .chip", root).forEach(c => c.classList.toggle("on", c.dataset.m === modoAg));
+  };
   root.innerHTML = `<h1 class="pg">Oi! 🐾</h1>
     ${avisos.length ? `<div class="eq-avisos">${avisos.map(([, t, l, s]) => `<a class="eq-aviso ${t}" href="#/equipe/servico/${s.id}">${ic(t === "entra" ? "chegou" : "saiu")}<span><b>${l}: ${U.esc(nomesPets(s))}</b><small>${U.esc(U.SERVICOS[s.servico] || "")}${s.tutor ? ` · tutor: ${U.esc(s.tutor)}` : ""}</small></span>${ic("seta")}</a>`).join("")}</div>` : ""}
+    <div class="chips" id="eqModo"><button class="chip" data-m="lista">Lista</button><button class="chip" data-m="cal">Calendário</button></div>
+    <div id="eqCorpo"></div>`;
+  var listaHtml = `
     <h2 class="sec">Hoje · ${U.fmt(hoje)} <span class="count">${ativos.length || ""}</span></h2>
     ${ativos.length ? `<div class="list">${ativos.map(s => linha(s, s.servico === "hosp" ? `<small class="muted">${fim(s) === hoje ? "sai hoje" : `até ${U.fmt(fim(s))}`}</small>` : "")).join("")}</div>` : `<div class="empty">Nenhum cuidado com você hoje.</div>`}
     <h2 class="sec">Próximos</h2>
     ${futuros.length ? Object.entries(porDia).map(([d, l]) => `<h3 class="eq-dia">${nomeDia(d)}</h3><div class="list">${l.map(s => linha(s)).join("")}</div>`).join("") : `<div class="empty">Nada marcado por enquanto.</div>`}`;
+  pintarAg();
+  root.addEventListener("click", e => {
+    const m = e.target.closest("[data-m]"); if (m) { modoAg = m.dataset.m; localStorage.setItem("petlar_eq_modo", modoAg); pintarAg(); return; }
+    const mm = e.target.closest("[data-mes]"); if (mm) { const [a, b] = mesV.split("-").map(Number); const d = new Date(a, b - 1 + Number(mm.dataset.mes), 1); mesV = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; pintarAg(); return; }
+    const dd = e.target.closest("[data-dia]"); if (dd) { diaSel = dd.dataset.dia; if (diaSel.slice(0, 7) !== mesV) mesV = diaSel.slice(0, 7); pintarAg(); }
+  });
 }

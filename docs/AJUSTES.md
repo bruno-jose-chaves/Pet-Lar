@@ -388,3 +388,9 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - Testes do app que dependiam da data de hoje (24 e 25/12 são feriado na tabela) passam a usar um dia comum.
 
 - **24/12, 10h30 (confirmações do Bruno):** Mayte (PL-2026-122) aceita, com a Letícia (R$ 350). Luiz Inácio (PL-2026-113): só 1 diária com a Letícia, R$ 50, já pago num dos Pix (recado "Sua diária: 1"). Todos os Pix são adiantamento (o de R$ 15 de 22/12 é outro, fica). Conta fechada: total R$ 1.651,50 · pago R$ 597 (R$ 50 pelos feitos, R$ 547 adiantado) · **falta R$ 1.054,50** · Pacote 1 R$ 218 à parte (total já pago R$ 815).
+
+## v2.29 (26/12/2026) · ver a senha e calendário de quem cuida (pedido do Bruno)
+- **Olho na senha:** todo `input[type=password]` (login, primeiro acesso, nova senha, troca obrigatória, Minha conta) ganha um botão de 44 px que alterna mostrar/esconder (olho riscado quando a senha está à mostra). Feito uma vez em `app.js` (observa a tela e aplica nos campos novos).
+- **Calendário de quem cuida:** o pedido foi "login de assistente", mas o nível Assistente já tem a Agenda completa; quem não tinha calendário era o login da equipe (Quem cuida). Na Agenda dela: Lista · Calendário (lembra a escolha). Mês com o número de pets por dia, bolinha verde (entra) e terracota (sai), hoje marcado, toque no dia para ver a lista, setas para trocar de mês. Sem telefone do tutor.
+- Testes: equipe 79/79 (calendário e olho no login); app 280/280 (o teste da troca de senha passou a clicar no botão de salvar, não no olho).
+
