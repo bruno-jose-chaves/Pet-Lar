@@ -416,7 +416,7 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 | 14 | Aviso "Proposta enviada" continuava por 3 s ao trocar de tela | Larissa | Não mexi (pequeno) |
 | 15 | **Achado na conferência no ar:** logo depois de publicar, o navegador recebeu o `app.js` antigo no endereço da versão nova e guardou assim (esses arquivos ficam guardados por 1 ano). Resultado: o painel continuava na versão anterior mesmo recarregando | Todos | **L-42b:** o app confere o próprio carimbo ao abrir; se não bate com o endereço, baixa de novo sem cache e recarrega **uma vez** (sem risco de ficar recarregando). Teste novo `tests/test_versao.py` (6/6) roda uma cópia carimbada como no ar |
 
-**Precisa da sua autorização (deixei pronto, não apliquei):**
+**Precisa da sua autorização (deixei pronto, não apliquei):** *(resolvido em 26/12 às 11h, ver v2.31)*
 - Migração `supabase/migrations/20261226030000_petlar_equipe_nomes.sql`: função `equipe_nomes()` que devolve só **e-mail e nome** da equipe para quem tem acesso de gestão/assistente (não devolve nível nem nada mais). O sistema de segurança pediu sua confirmação antes de mexer no banco. O painel já tenta usar a função e, se ela não existir, cai no apelido do e-mail. Para aplicar: me diga "pode aplicar a equipe_nomes".
 
 **Dúvidas para depois (não mudei nada):**
@@ -424,3 +424,16 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - Hazel (PL-2026-086): proposta de R$ 800 e repasse da Letícia de R$ 332,50 (valor fixo). Vale conferir se bate com o combinado.
 
 **Testes:** app 283/283 · portal 92/92 · preços 36/36 · equipe 95/95 · fichas 21/21 · busca e foto 26/26 · versão 6/6 (todos no Safari, tela de iPhone). Novos: busca dos Pets, botões que quebram linha, ícone do atalho, saudação, ficha sem "Não informado", Já recebido, acertar com Pix registrado, histórico "Desde o início", etiqueta em Hoje, bloqueios da assistente, ficha do tutor só com aceitos, Fichas no Mais, gestora vendo nomes.
+
+## v2.31 (26/12/2026) · respostas do Bruno às pendências da v2.30
+| Pendência | Resposta do Bruno | O que foi feito |
+|---|---|---|
+| Função `equipe_nomes` | "pode aplicar" | Aplicada no Supabase (versão `20261226140144`; o arquivo da migração foi renomeado para esse número). Só quem tem acesso de gestão ou assistente recebe as linhas; o público anônimo não pode chamar. A gestora e a assistente passam a ver "por Larissa", "Leticia" no lugar do apelido do e-mail |
+| Aviso de capacidade contava todas as hospedagens juntas | "A Letícia tem um limite de 4 cachorros e a Larissa também" | O limite agora vale **por casa**: a da Larissa (hospedagens sem ninguém escalado) e a de cada ajudante (as escaladas para ela). Com "Todos" na Agenda, o dia acende se qualquer casa passar; escolhendo uma pessoa, só a casa dela conta. O aviso diz o dia e de quem: "27/12 (Leticia: 5)". O limite em Configurações passou de **3 para 4** (mudado no banco) e o rótulo virou "Máx. de hóspedes por dia em cada casa" |
+| Hazel R$ 800 x repasse R$ 332,50 | "Bate com o combinado, porque a Hazel não vai ficar todos os dias lá" | Nada a mudar |
+
+**Efeito na agenda real:** hoje (26/12) eram 5 hospedados no total, e a Agenda acendia o aviso (limite 3, todos juntos). Agora: 4 com a Letícia e 1 com a Larissa, dentro do limite. 27/12: 3 + 1. Nenhum dia à frente passa de 4 em nenhuma casa.
+
+**Um limite só para todas as casas:** hoje as duas casas têm 4. Se um dia alguém tiver limite diferente, dá para guardar um limite por pessoa em Acessos (precisa de uma coluna nova no banco).
+
+**Testes:** app 287/287 (4 novos da Agenda por casa: 2 + 2 não acende; ajudante com 4 acima do limite acende e o aviso diz de quem; escolhendo Larissa não acende; escolhendo a ajudante acende).

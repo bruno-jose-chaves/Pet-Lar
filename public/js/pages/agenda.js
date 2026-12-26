@@ -18,7 +18,7 @@ export async function mount(root) {
     <div class="cal-bar"><div class="chips" id="modo" role="tablist"><button class="chip" data-m="mes" role="tab">Mês</button><button class="chip" data-m="lista" role="tab">Lista</button></div><div id="fbar"></div></div>
     <div class="chips chips-quem hide" id="fQuem" aria-label="Agenda de quem"></div>
     <div id="alerta"></div>
-    <div class="legend cal-leg"><span class="lg hosp">${ic("casa")} Hospedagem</span><span class="lg vis">${ic("passeio")} Visitas</span><span class="lg banho">${ic("banho")} Banho</span><span class="lg conf">Dia acima da capacidade (${cap})</span></div>
+    <div class="legend cal-leg"><span class="lg hosp">${ic("casa")} Hospedagem</span><span class="lg vis">${ic("passeio")} Visitas</span><span class="lg banho">${ic("banho")} Banho</span><span class="lg conf">Dia acima do limite (${cap} por casa)</span></div>
     <div id="cal" class="cal"></div><div id="lista" class="cal-lista"></div>
     <div id="selBox"><h2 class="sec" id="selT"></h2><div id="selL"></div></div>`;
   let modo = localStorage.getItem("petlar_agenda_modo") || "mes";
@@ -53,7 +53,12 @@ export async function mount(root) {
   const ICT = { hosp: "casa", vis: "passeio", banho: "banho" }, NOME = { hosp: ["hospedado", "hospedados"], vis: ["visita", "visitas"], banho: ["banho", "banhos"] };
   const contar = evs => { const c = { hosp: 0, vis: 0, banho: 0 }; evs.forEach(p => c[tipo(p)] += tipo(p) === "hosp" ? nPets(p) : 1); return c; };
   const resumoDia = c => ["hosp", "vis", "banho"].filter(k => c[k]).map(k => `${c[k]} ${NOME[k][c[k] > 1 ? 1 : 0]}`).join(" · ");
-  const hospDia = d => doDiaTodos(d).filter(p => p.servico === "hosp").reduce((a, p) => a + nPets(p), 0); // capacidade conta todos
+  // v2.31 · o limite vale para cada casa: a da Larissa (hospedagem sem ninguém escalado) e a de cada ajudante.
+  // Com "Todos", o dia acende se qualquer casa passar; com uma pessoa escolhida, só a casa dela conta.
+  const casaDe = p => p.cuidador_email || "lar";
+  const nomeCasa = k => k === "lar" ? "Larissa" : A.nomeQuem(k, nomes);
+  const casasDia = d => { const c = {}; doDiaTodos(d).filter(p => p.servico === "hosp").forEach(p => { c[casaDe(p)] = (c[casaDe(p)] || 0) + nPets(p); }); return c; };
+  const lotadas = d => Object.entries(casasDia(d)).filter(([k, n]) => n > cap && (quem === "" || k === quem));
 
   async function load() {
     const ini = U.iso(new Date(ano, mes, 1)), fim = U.iso(new Date(ano, mes + 1, 0));
@@ -70,8 +75,8 @@ export async function mount(root) {
     for (let i = 0; i < 42; i++) {
       const d = new Date(start); d.setDate(start.getDate() + i); const ds = U.iso(d);
       if (i >= 35 && d.getMonth() !== mes) break;
-      const evs = doDia(ds); const h = hospDia(ds); const conf = h > cap;
-      if (conf && d.getMonth() === mes) conflitos.push(ds);
+      const evs = doDia(ds); const lot = lotadas(ds); const conf = lot.length > 0;
+      if (conf && d.getMonth() === mes) conflitos.push([ds, lot]);
       html += `<div class="day ${d.getMonth() !== mes ? "out" : ""} ${ds === hoje ? "today" : ""} ${ds === sel ? "sel" : ""} ${conf ? "conf" : ""}" data-d="${ds}">
         <span class="n">${d.getDate()}</span>
         <span class="badges" aria-label="${U.esc(resumoDia(contar(evs)) || "livre")}">${(c => ["hosp", "vis", "banho"].filter(k => c[k]).map(k => `<span class="bd ${k}">${ic(ICT[k])}${c[k]}</span>`).join(""))(contar(evs))}</span>
@@ -79,7 +84,7 @@ export async function mount(root) {
     }
     U.$("#cal", root).innerHTML = html;
     aplicarModo();
-    U.$("#alerta", root).innerHTML = conflitos.length ? `<div class="warn" style="margin-bottom:10px">${ic("alerta")} Mais hóspedes que a capacidade (${cap}) em: <b>${conflitos.map(U.fmt).join(", ")}</b>. Confira se dá conta ou ajuste a capacidade em Configurações.</div>` : "";
+    U.$("#alerta", root).innerHTML = conflitos.length ? `<div class="warn" style="margin-bottom:10px">${ic("alerta")} Mais hóspedes que o limite (${cap} por casa) em: <b>${conflitos.map(([d, lot]) => `${U.fmt(d)} (${lot.map(([k, n]) => `${U.esc(nomeCasa(k))}: ${n}`).join(", ")})`).join(" · ")}</b>. Confira se dá conta ou ajuste o limite em Configurações.</div>` : "";
     renderSel();
   }
   function itemHtml(p, dia) {
@@ -96,7 +101,7 @@ export async function mount(root) {
     let html = "", d = doHoje ? hoje : ini; const fim = doHoje ? U.addDays(hoje, 30) : fimMes;
     while (d <= fim) {
       const evs = doDia(d);
-      if (evs.length) html += `<section class="ld ${d === hoje ? "hoje" : ""} ${hospDia(d) > cap ? "conf" : ""}"><h3><span>${U.pd(d).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "")}${d === hoje ? " · hoje" : ""}</span><small>${resumoDia(contar(evs))}</small></h3><div class="list">${evs.map(p => itemHtml(p, d)).join("")}</div></section>`;
+      if (evs.length) html += `<section class="ld ${d === hoje ? "hoje" : ""} ${lotadas(d).length ? "conf" : ""}"><h3><span>${U.pd(d).toLocaleDateString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit" }).replace(".", "")}${d === hoje ? " · hoje" : ""}</span><small>${resumoDia(contar(evs))}</small></h3><div class="list">${evs.map(p => itemHtml(p, d)).join("")}</div></section>`;
       d = U.addDays(d, 1);
     }
     U.$("#lista", root).innerHTML = (doHoje ? `<p class="muted" style="margin:0 0 8px">Próximos 30 dias</p>` : "") + (html || `<div class="empty">Nenhum serviço confirmado ${doHoje ? "nos próximos 30 dias" : "neste mês"}.</div>`);

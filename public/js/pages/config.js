@@ -28,7 +28,7 @@ export async function mount(root) {
         <h3 style="margin-top:16px" id="cfContato">Contato no PDF</h3>
         <div class="row">${f("whatsapp", "WhatsApp", "tel")}${f("instagram", "Instagram")}</div>
         <h3 style="margin-top:16px" id="cfOper">Operação</h3>
-        <div class="row">${f("capacidade_hospedagem", "Máx. de hóspedes por dia", "number")}${f("follow_up_dias", "1ª cobrança após (dias)", "number")}</div>
+        <div class="row">${f("capacidade_hospedagem", "Máx. de hóspedes por dia em cada casa", "number")}${f("follow_up_dias", "1ª cobrança após (dias)", "number")}</div>
         <div class="row">${f("follow_up_dias_seg", "Demais cobranças a cada (dias)", "number")}${f("reconfirmar_dias", "Reconfirmar quantos dias antes do serviço", "number")}</div>
         ${f("expira_dias", "Considerar “sem resposta” depois de (dias)", "number")}
         <button class="btn primary" type="submit">Salvar</button>

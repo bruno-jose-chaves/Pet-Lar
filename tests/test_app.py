@@ -246,7 +246,23 @@ with sync_playwright() as p:
     pg.evaluate("""() => { const T=window.__FAKE_DB; const h=new Date().toISOString().slice(0,10);
       for (let i=0;i<3;i++){ const id='x'+i; T.propostas.push({id,numero:'PL-T-'+i,status:'aceita',servico:'hosp',tutor_nome:'Outro '+i,data_inicio:h,data_fim:h,valor_total:100,valor_cheio:100,payload:{},created_at:new Date().toISOString()}); } }""")
     go("#/agenda"); pg.wait_for_timeout(700)
-    check("Agenda: alerta de lotação (4 hóspedes > capacidade 3)", "capacidade" in pg.inner_text("#alerta"))
+    check("Agenda: alerta de lotação (4 hóspedes > limite 3)", "limite (3 por casa)" in pg.inner_text("#alerta") and "Larissa: 4" in pg.inner_text("#alerta"), pg.inner_text("#alerta"))
+    # v2.31 · o limite é por casa: Larissa (sem ninguém escalado) e cada ajudante
+    pg.evaluate("""() => { const T=window.__FAKE_DB; ['x0','x1'].forEach(id => T.propostas.find(p=>p.id===id).cuidador_email='irma@petlar.app'); }""")
+    go("#/hoje"); go("#/agenda"); pg.wait_for_timeout(700)
+    check("Agenda v2.31: 2 na casa da Larissa + 2 com a ajudante não passa do limite", pg.inner_text("#alerta").strip() == "" and pg.locator("#cal .day.conf").count() == 0, pg.inner_text("#alerta"))
+    pg.evaluate("""() => { const T=window.__FAKE_DB; const h=new Date().toISOString().slice(0,10);
+      for (const id of ['x3','x4']) T.propostas.push({id,numero:'PL-T-'+id,status:'aceita',servico:'hosp',tutor_nome:'Mais '+id,data_inicio:h,data_fim:h,valor_total:100,valor_cheio:100,payload:{},created_at:new Date().toISOString(),cuidador_email:'irma@petlar.app'}); }""")
+    go("#/hoje"); go("#/agenda"); pg.wait_for_timeout(700)
+    al = pg.inner_text("#alerta")
+    check("Agenda v2.31: casa da ajudante com 4 acende e o aviso diz de quem", "Irma: 4" in al and "Larissa" not in al and pg.locator("#cal .day.conf").count() >= 1, al)
+    tap("#fQuem [data-quem='lar']"); pg.wait_for_timeout(500)
+    check("Agenda v2.31: escolhendo Larissa, a casa dela (2) não acende", pg.inner_text("#alerta").strip() == "" and pg.locator("#cal .day.conf").count() == 0, pg.inner_text("#alerta"))
+    tap("#fQuem [data-quem='irma@petlar.app']"); pg.wait_for_timeout(500)
+    check("Agenda v2.31: escolhendo a ajudante, a casa dela acende", "Irma: 4" in pg.inner_text("#alerta"))
+    tap("#fQuem [data-quem='']"); pg.wait_for_timeout(300)
+    pg.evaluate("""() => { const T=window.__FAKE_DB; T.propostas = T.propostas.filter(p => !['x3','x4'].includes(p.id)); ['x0','x1'].forEach(id => T.propostas.find(p=>p.id===id).cuidador_email=null); }""")
+    go("#/hoje"); go("#/agenda"); pg.wait_for_timeout(700)
     check("Agenda: dia de hoje lista os serviços", pg.locator("#selL .item").count() == 4)
     if engine == "webkit":
         hj = pg.evaluate("(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')})()")
