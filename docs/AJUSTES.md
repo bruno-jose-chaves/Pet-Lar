@@ -414,7 +414,6 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 | 12 | **Acertar** dava baixa em tudo, mas não guardava o Pix que você mandou: o histórico de quanto já pagou ficava incompleto | Bruno, Larissa | Acertar registra "Pix do acerto de dd/mm" (já acertado) e a conta mostra **Desde o início, você já pagou R$ X** (Letícia hoje: R$ 815 = 597 + 218) |
 | 13 | Saudação de quem cuida era genérica | Quem cuida | "Oi, Letícia!" (primeiro nome do cadastro de acessos) |
 | 14 | Aviso "Proposta enviada" continuava por 3 s ao trocar de tela | Larissa | Não mexi (pequeno) |
-
 | 15 | **Achado na conferência no ar:** logo depois de publicar, o navegador recebeu o `app.js` antigo no endereço da versão nova e guardou assim (esses arquivos ficam guardados por 1 ano). Resultado: o painel continuava na versão anterior mesmo recarregando | Todos | **L-42b:** o app confere o próprio carimbo ao abrir; se não bate com o endereço, baixa de novo sem cache e recarrega **uma vez** (sem risco de ficar recarregando). Teste novo `tests/test_versao.py` (6/6) roda uma cópia carimbada como no ar |
 
 **Precisa da sua autorização (deixei pronto, não apliquei):**
