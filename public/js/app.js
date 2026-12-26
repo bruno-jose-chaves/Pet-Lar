@@ -36,7 +36,7 @@ const ROUTES = [
 ];
 const SO_CUIDADOR_OK = new Set(["equipe", "config"]);
 // telas só da gestão (admin e gestora); o banco também bloqueia
-const SO_GESTAO = new Set(["propostas", "financeiro", "cobrar", "completar", "precos"]);
+const SO_GESTAO = new Set(["propostas", "financeiro", "cobrar", "completar", "precos", "aceitas"]); // v2.30: Aceitas mostra valores
 
 let current = null; // {destroy}
 let session = null;
@@ -68,6 +68,7 @@ function shell() {
   $("#navMais").addEventListener("click", e => {
     e.preventDefault();
     const m = modal(`<h3>Mais</h3><div class="acts">
+      <a class="btn soft" href="#/fichas" data-close>${ic("pets")} Fichas dos pets</a>
       ${g ? `<a class="btn soft" href="#/precos" data-close>${ic("financeiro")} Tabela de preços</a>` : ""}
       <a class="btn soft" href="#/config" data-close>${ic("config")} Configurações</a>
       <a class="btn soft" href="#/ajuda" data-close>${ic("ajuda")} Como usar</a>
@@ -130,6 +131,7 @@ async function route() {
   if (cuidador() && !SO_CUIDADOR_OK.has(r.mod)) { location.replace("#/equipe"); return; } // quem cuida só vê as telas dela
   if (!cuidador() && r.mod === "equipe") { location.replace("#/hoje"); return; }
   if (!gestao() && SO_GESTAO.has(r.mod)) { location.replace("#/hoje"); return; }
+  if (!gestao() && r.mod === "proposta" && (/\/nova$|\/enviar$|\/duplicar$/.test(location.hash))) { location.replace("#/hoje"); return; } // v2.30
   if (!gestao() && r.mod === "proposta") r = { ...r, mod: "servico", title: "Serviço", wide: false };
   if (current && current.destroy) { try { current.destroy(); } catch { } }
   current = null;
@@ -206,6 +208,8 @@ async function entrar(s) {
   const { data: papel, error } = await sb.rpc("meu_papel");
   if (error) throw error;
   perfil.email = s.user?.email || null; perfil.papel = papel || null;
+  // v2.30: o próprio nome (cada pessoa lê a sua linha em admins), para cumprimentar pelo nome
+  if (papel) sb.from("admins").select("nome").eq("email", (perfil.email || "").toLowerCase()).maybeSingle().then(r => { perfil.nome = r.data?.nome || null; document.dispatchEvent(new CustomEvent("petlar:perfil")); }, () => {});
   if (!papel) {
     $("#root").innerHTML = `<div class="login"><div class="box"><img src="/assets/logo-petlar.webp" alt="Pet Lar" width="180"><p class="msg err">O e-mail ${esc(perfil.email || "")} não tem mais acesso ao painel. Fale com o administrador.</p><button class="btn soft" id="bSairX">Sair</button></div></div>`;
     $("#bSairX").onclick = sair; return;
@@ -243,7 +247,7 @@ async function start() {
   if (!session) loginView();
 }
 
-export const VERSAO = "2.29";
+export const VERSAO = "2.30";
 
 // L-39 · no celular, o nome da tela na barra de cima só aparece quando o título grande da página sai da tela.
 let obsTit = null, obsMut = null;

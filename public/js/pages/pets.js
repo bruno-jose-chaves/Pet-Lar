@@ -7,9 +7,9 @@ import * as F from "../filtros.js";
 export async function mount(root) {
   let aba = sessionStorage.getItem("petlar_aba_pets") || "ativos", q = "", items = [], mostrar = 30, esp = sessionStorage.getItem("petlar_pets_esp") || "";
   root.innerHTML = `<h1 class="pg">Clientes</h1>${U.secoes(U.secCli(gestao()), "pets")}
-    <div class="chips" id="abas"><button class="chip" data-v="ativos">Com a Lari agora</button><button class="chip" data-v="proximos">Próximos</button><button class="chip" data-v="todos">Todos</button></div>
+    <div class="chips" id="abas"><button class="chip" data-v="ativos">Com a gente agora</button><button class="chip" data-v="proximos">Próximos</button><button class="chip" data-v="todos">Todos</button></div>
     <div id="fbar"></div>
-    <div class="toolbar hide" id="tb"><div class="grow search"><input type="text" id="q" aria-label="Buscar pet, raça ou tutor" placeholder="Pet, raça, tutor ou telefone" autocomplete="off"></div></div>
+    <div class="toolbar" id="tb"><div class="grow search"><input type="text" id="q" aria-label="Buscar pet, raça ou tutor" placeholder="Pet, raça, tutor ou telefone" autocomplete="off"></div></div>
     <div class="chips hide" id="esp" aria-label="Espécie"><button class="chip" data-e="">Todos</button><button class="chip" data-e="cao">${"Cães"}</button><button class="chip" data-e="gato">Gatos</button><button class="chip" data-e="outro">Exóticos</button></div>
     <div id="lista">${U.skeleton(4)}</div><div class="more" id="more"></div>
     ${gestao() ? `<a class="btn primary fab" href="#/pet/novo">+ Novo pet</a>` : ""}`;
@@ -37,7 +37,7 @@ export async function mount(root) {
     if (v.cuidados?.length && !v.cuidados.some(c => c === "reativo" ? p.reativo : !!(p[c] || "").trim())) return false;
     if (v.tutor && !U.casa(v.tutor, tutorNome)) return false;
     return true; };
-  const sync = () => { U.$$("#abas .chip", root).forEach(c => c.classList.toggle("on", c.dataset.v === aba)); U.$("#tb", root).classList.toggle("hide", aba !== "todos");
+  const sync = () => { U.$$("#abas .chip", root).forEach(c => c.classList.toggle("on", c.dataset.v === aba)); 
     U.$("#esp", root).classList.toggle("hide", aba !== "todos"); U.$$("#esp .chip", root).forEach(c => c.classList.toggle("on", c.dataset.e === esp)); };
 
   const petRow = (p, fotos, sub, extra = "") => `<a class="item" href="#/pet/${p.id}">
@@ -53,7 +53,7 @@ export async function mount(root) {
     U.$("#more", root).innerHTML = "";
     U.$("#lista", root).innerHTML = linhas.length ? `<div class="list">${linhas.map(({ pet, p }) =>
       petRow(pet, fotos, `${U.svcPill(p.servico)} ${U.esc(U.periodo(p.data_inicio, p.data_fim))} · ${U.esc(p.tutor_nome || "")}`, tipo === "proximos" ? `<b style="font-size:13px">${U.fmt(p.data_inicio)}</b>` : "")).join("")}</div>`
-      : `<div class="empty">${filtros.ativos() ? "Nenhum pet com esses filtros." : tipo === "ativos" ? "Nenhum pet com a Lari agora." : "Nenhum serviço confirmado nos próximos 60 dias."}<br><small>Os pets aparecem aqui quando a proposta é marcada como aceita.</small></div>`;
+      : `<div class="empty">${filtros.ativos() ? "Nenhum pet com esses filtros." : tipo === "ativos" ? "Nenhum pet com a gente agora." : "Nenhum serviço confirmado nos próximos 60 dias."}<br><small>Os pets aparecem aqui quando a proposta é marcada como aceita.</small></div>`;
   }
   async function loadTodos(reset = true) {
     if (reset) { mostrar = 30; U.$("#lista", root).innerHTML = U.skeleton(5); const myQ = q;
@@ -71,6 +71,7 @@ export async function mount(root) {
   U.$("#esp", root).addEventListener("click", e => { const c = e.target.closest("[data-e]"); if (!c) return; esp = c.dataset.e; sessionStorage.setItem("petlar_pets_esp", esp); sync(); loadTodos(); });
   const load = () => { sync(); U.$("#lista", root).innerHTML = U.skeleton(4); (aba === "todos" ? loadTodos() : loadServicos(aba)).catch(() => { U.$("#lista", root).innerHTML = `<div class="empty">Não consegui carregar.</div>`; }); };
   U.$("#abas", root).addEventListener("click", e => { const c = e.target.closest(".chip"); if (!c) return; aba = c.dataset.v; sessionStorage.setItem("petlar_aba_pets", aba); load(); });
-  U.$("#q", root).addEventListener("input", U.debounce(e => { q = e.target.value.trim(); loadTodos(); }, 300));
+  // v2.30: a busca fica sempre à mostra; digitar procura em todos os pets
+  U.$("#q", root).addEventListener("input", U.debounce(e => { q = e.target.value.trim(); if (q && aba !== "todos") { aba = "todos"; sessionStorage.setItem("petlar_aba_pets", aba); sync(); } loadTodos(); }, 300));
   load();
 }

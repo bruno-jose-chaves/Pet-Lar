@@ -37,12 +37,13 @@ function cardVisita(p, fotos, r, svc, hoje, tarde) {
 }
 
 // v2.27: sem o relatório de visita, o cartão de hoje só mostra quem é e abre o serviço
+let NOMES = {}; // v2.30: nomes de quem cuida, para a etiqueta no cartão
 function cardSimples(p, fotos, svc) {
   const pets = (p.proposta_pets || []).map(x => x.pets).filter(Boolean);
   const nomes = pets.map(x => x.nome).filter(Boolean).join(" e ") || p.tutor_nome || "Sem nome";
   return `<div class="vis-card"><a class="vis-card-top" href="#/proposta/${p.id}">
       <span class="vis-card-avs">${pets.slice(0, 3).map(x => `<span class="vis-av">${x.foto_path && fotos[x.foto_path] ? `<img src="${fotos[x.foto_path]}" alt="" loading="lazy">` : ic(U.iconePet(x))}</span>`).join("") || `<span class="vis-av">${U.PAW}</span>`}
-      <span class="vis-card-t"><b>${U.esc(nomes)}</b><small>${U.svcPill(p.servico)} ${U.esc(svc)}${p.tutor_nome ? " · " + U.esc(p.tutor_nome) : ""}</small></span></a></div>`;
+      <span class="vis-card-t"><b>${U.esc(nomes)}</b><small>${U.svcPill(p.servico)} ${p.cuidador_email ? A.chipQuem(p, NOMES) + " " : ""}${U.esc(svc)}${p.tutor_nome ? " · " + U.esc(p.tutor_nome) : ""}</small></span></a></div>`;
 }
 
 export async function mount(root) {
@@ -76,6 +77,7 @@ export async function mount(root) {
   U.$("#cHoje", root).textContent = ativos.length;
   const reg = DIARIO_ATIVO ? await db.diarioHoje(ativos.map(p => p.id), hoje).catch(() => ({})) : {};
   const tarde = new Date().getHours() >= 17;
+  if (ativos.some(p => p.cuidador_email)) NOMES = await A.nomesQuem().catch(() => ({}));
   U.$("#hoje", root).innerHTML = ativos.length ? `<div class="vis-cards">${ativos.map(p => cardVisita(p, fotos, reg[p.id], svcHoje(p), hoje, tarde)).join("")}</div>` : `<div class="empty">Nenhum serviço hoje. Dia de descanso? 😌</div>`;
   U.$("#cProx", root).textContent = prox.length;
   // v2.21: prévia curta; a lista completa fica na Agenda (antes a mesma lista aparecia inteira nas duas telas)

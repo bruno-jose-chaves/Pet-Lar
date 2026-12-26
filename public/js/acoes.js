@@ -201,7 +201,7 @@ export const SEC_PROP = [["afazer", "A fazer", "#/propostas"], ["aguardando", "A
 // v2.25 · quem cuida: nomes (gestão) e etiqueta nas listas. Sem ninguém escalado, quem cuida é a Larissa.
 export const nomesQuem = () => Promise.all([db.equipeCuidadores().catch(() => []), db.nomesEquipe().catch(() => ({}))])
   .then(([eq, todos]) => ({ ...todos, ...Object.fromEntries(eq.map(c => [c.email, c.nome])) }));
-export const nomeQuem = (email, nomes) => email ? (nomes[email] || email.split("@")[0]) : "Larissa";
+export const nomeQuem = (email, nomes) => email ? (nomes[email] || U.apelido(email)) : "Larissa";
 export const chipQuem = (p, nomes, sempre = p?.status === "aceita") => p?.cuidador_email || sempre
   ? `<span class="pill quem ${p.cuidador_email ? "eq" : "lar"}" title="Quem cuida">${U.esc(nomeQuem(p.cuidador_email, nomes))}</span>` : "";
 export async function contarSecoesProp(root) {

@@ -16,7 +16,7 @@ const SEC = [
 ];
 
 export async function mount(root) {
-  const topo = `<h1 class="pg">Clientes</h1>${U.secoes(U.secCli(true), "completar")}<a class="pend-card fx-entrada" href="#/fichas">🐾<span><b>Fichas dos pets que vêm ficar aqui</b><small>Um pet por vez, só o que falta, com foto</small></span></a>`;
+  const topo = `<h1 class="pg">Clientes</h1>${U.secoes(U.secCli(true), "completar")}<a class="pend-card fx-entrada" href="#/fichas"><span class="fx-ico">${ic("pets")}</span><span><b>Fichas dos pets que vêm ficar aqui</b><small>Um pet por vez, só o que falta, com foto</small></span></a>`;
   root.innerHTML = `${topo}<div class="sk" style="height:120px"></div>`;
   const x = await db.pendencias();
   let total = db.totalPendencias(x);

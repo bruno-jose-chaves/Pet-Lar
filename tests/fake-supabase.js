@@ -149,6 +149,7 @@
     // v2.24 · quem cuida (espelha as funções do banco)
     const papelAtual = () => (T.admins.find(x => x.email === session.user.email) || {}).papel || "admin";
     if (window.__FAKE_SEM_EQUIPE && /cuidador/.test(fn)) return Promise.resolve({ data: null, error: { message: "function not found" } });
+    if (fn === "equipe_nomes") return Promise.resolve(papelAtual() === "cuidador" ? { data: [], error: null } : { data: T.admins.map(a => ({ email: a.email, nome: a.nome || a.email.split("@")[0] })), error: null });
     if (fn === "equipe_cuidadores") return Promise.resolve(["admin", "gestora"].includes(papelAtual())
       ? { data: T.admins.filter(a => a.papel === "cuidador").map(a => ({ email: a.email, nome: a.nome || a.email.split("@")[0] })), error: null } : { data: [], error: null });
     if (fn === "cuidador_servicos") {

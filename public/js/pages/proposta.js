@@ -1108,7 +1108,7 @@ export async function mount(root, ctx) {
   try { tutorParaNova = sessionStorage.getItem("petlar_nova_tutor"); sessionStorage.removeItem("petlar_nova_tutor"); } catch { }
   if (param && param !== "nova") {
     const row = await db.getProposta(param);
-    if (row.criado_por) db.nomesEquipe().then(eq => { if (Object.keys(eq).length > 1) { META.autor = eq[row.criado_por.toLowerCase()] || row.criado_por.split("@")[0]; renderHead(); } }).catch(() => {});
+    if (row.criado_por) db.nomesEquipe().then(eq => { if (Object.keys(eq).length > 1) { META.autor = eq[row.criado_por.toLowerCase()] || U.apelido(row.criado_por); renderHead(); } }).catch(() => {});
     S = Object.assign(blank(), row.payload || {});
     // v2.24: quem cuida vem das colunas (podem ter mudado no resumo do serviço)
     if ("cuidador_email" in row) { META.tinhaCuidador = !!row.cuidador_email; Object.assign(S, { cuidador_email: row.cuidador_email || "", repasse_tipo: row.repasse_tipo || "valor", repasse_valor: row.repasse_valor ?? "", recado_cuidador: row.recado_cuidador || "" }); }

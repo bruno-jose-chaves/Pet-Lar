@@ -746,7 +746,7 @@ h2.sec.alerta{color:var(--erro)}
 .fx-link{display:block;text-align:center;margin-top:10px}
 @media (prefers-reduced-motion:reduce){.fx-card,.fx-bar i{transition:none!important;animation:none!important}}
 .fx-dica{margin:-6px 0 0;font-size:var(--fs-1)}.fx-topo .chips{margin:0}
-.fx-quem{margin:-4px 0 10px;flex-wrap:nowrap;overflow-x:auto}.fx-quem .chip{white-space:nowrap}
+.fx-quem{margin:-4px 0 10px}.fx-quem .chip{white-space:nowrap}
 .fx-tutor{display:flex;align-items:center;gap:6px;margin:8px 0 2px;font-size:1.02rem;color:var(--char)}.fx-tutor svg{width:18px;height:18px;color:var(--terra)}
 .fx-tag{display:inline-block;border-radius:99px;padding:1px 8px;font-size:.78rem;font-weight:600;margin-left:4px}
 .fx-tag.veio{background:var(--sage-t);color:var(--sage-f)}.fx-tag.nao{background:var(--sand2);color:var(--muted)}
@@ -781,3 +781,13 @@ h2.sec.alerta{color:var(--erro)}
 .senha-olho svg{width:22px;height:22px}.senha-olho.on{color:var(--terra-d)}
 .senha-olho.on::after{content:"";position:absolute;width:24px;height:2px;background:currentColor;transform:rotate(-45deg);border-radius:2px} /* senha à mostra: olho riscado (toque para esconder) */
 .eq-cal-leg .eq-n{color:var(--terra-d);font-weight:800}.eq-cal-leg i.e{margin-left:10px}
+/* v2.30 · melhorias da simulação */
+.fx-ico{display:inline-flex;width:34px;height:34px;border-radius:50%;background:var(--terra-t);color:var(--terra-d);align-items:center;justify-content:center;flex:0 0 auto}.fx-ico svg{width:20px;height:20px}
+.fx-entrada{font-size:inherit}
+.rep-hist{margin:10px 0 0;padding:8px 10px;border-radius:10px;background:var(--sage-t);color:var(--sage-f);font-size:.92em}
+.eq-falta{margin:8px 0 0;font-size:.9em}
+.kpi b{overflow-wrap:normal;word-break:keep-all;white-space:nowrap;font-size:clamp(1.15rem,6.2vw,var(--fs-7))}
+.chips.chips-quebra{flex-wrap:wrap;overflow:visible}
+#fil.chips-quebra{flex-wrap:wrap;overflow:visible}
+.autor-tag{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
+.pend-card > .fx-ico{flex:0 0 36px;width:36px;height:36px;display:inline-flex;flex-direction:row;font-size:1rem}

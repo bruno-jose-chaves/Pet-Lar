@@ -212,3 +212,8 @@ export function fmtFone(v) {
   if (d.length === 10) return `(${d.slice(0, 2)}) ${d.slice(2, 6)}-${d.slice(6)}`;
   return s;
 }
+// v2.30 · quando não se sabe o nome de quem fez, mostra um apelido curto do e-mail ("larissatrindade@…" → "Larissatrindade" vira no máximo 12 letras)
+export function apelido(email) {
+  const p = String(email || "").split("@")[0].split(/[._\-0-9]+/).filter(Boolean)[0] || ""; if (!p) return "";
+  const c = p.length > 12 ? p.slice(0, 11) + "…" : p; return c[0].toUpperCase() + c.slice(1);
+}

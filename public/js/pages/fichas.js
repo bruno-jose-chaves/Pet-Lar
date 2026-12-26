@@ -41,7 +41,7 @@ export async function mount(root) {
     <p class="muted fx-dica">Arraste → para preencher, ← para depois (vai para o fim da fila).</p>
     <div class="fx-topo"><div class="fx-prog"><div class="fx-bar"><i id="fxBar"></i></div><span id="fxCont"></span></div>
       <div class="chips" id="fxModo"><button class="chip" data-modo="faltando">Faltando</button><button class="chip" data-modo="todas">Todas</button></div></div>
-    <div class="chips fx-quem" id="fxQuem"><button class="chip" data-quem="">Todos</button><button class="chip" data-quem="veio">Já ficaram aqui</button><button class="chip" data-quem="nao">Ainda não vieram</button></div>
+    <div class="chips chips-quebra fx-quem" id="fxQuem"><button class="chip" data-quem="">Todos</button><button class="chip" data-quem="veio">Já ficaram aqui</button><button class="chip" data-quem="nao">Ainda não vieram</button></div>
     <div class="fx-deck" id="fxDeck"></div>
     <div class="fx-acts" id="fxActs"><button class="fx-b nao" data-acao="depois" aria-label="Deixar para depois">${ic("x")}<span>Depois</span></button>
       <button class="fx-b sim" data-acao="preencher" aria-label="Preencher a ficha">${ic("nota")}<span>Preencher</span></button></div>

@@ -4,6 +4,7 @@
 import * as U from "../ui.js";
 import * as db from "../db.js";
 import { ic } from "../icones.js";
+import { perfil } from "../perfil.js";
 
 const ESP = p => p?.especie === "gato" ? "gato" : p?.especie === "outro" ? "exotico" : "cao";
 const nomeDia = d => { const t = U.pd(d).toLocaleDateString("pt-BR", { weekday: "long", day: "2-digit", month: "2-digit" }); return t.replace(/^./, c => c.toUpperCase()); };
@@ -53,7 +54,10 @@ export async function mount(root, ctx = {}) {
       <header class="vis-head"><span class="vis-avs">${av(p)}</span><div><h1 class="pg vis-tit">${U.esc(p.nome || "Pet")}</h1><div class="muted">${U.esc(U.descPet(p))}${meus[0].tutor ? ` · tutor: ${U.esc(meus[0].tutor)}` : ""}</div></div></header>
       ${p.reativo ? `<div class="warn">${ic("alerta")} Reativo: atenção com outros cães e pessoas.</div>` : ""}
       ${p.especie === "cao" ? `<p class="muted">${p.passeia === false ? "Não passeia." : "Passeia."}</p>` : ""}
-      <div class="panel eq-ficha">${CAMPOS.map(([k, l]) => `<div class="eq-campo"><b>${l}</b><p class="${p[k] ? "" : "muted"}">${p[k] ? U.esc(p[k]) : "Não informado"}</p></div>`).join("")}</div>
+      ${(() => { const tem = CAMPOS.filter(([k]) => String(p[k] ?? "").trim()), falta = CAMPOS.filter(([k]) => !String(p[k] ?? "").trim()); // v2.30
+        return `<div class="panel eq-ficha">${tem.length ? tem.map(([k, l]) => `<div class="eq-campo"><b>${l}</b><p>${U.esc(p[k])}</p></div>`).join("") : `<p class="muted" style="margin:0">A ficha ainda não tem os cuidados anotados.</p>`}
+          ${falta.length && tem.length ? `<p class="muted eq-falta">Ainda sem: ${falta.map(([, l]) => l.toLowerCase()).join(", ")}.</p>` : ""}</div>
+          ${falta.length ? `<p class="muted" style="margin:6px 2px 0">Dúvida sobre ${U.esc(p.nome || "o pet")}? Fale com a Larissa.</p>` : ""}`; })()}
       ${prox.length ? `<h2 class="sec">Próximos cuidados</h2><div class="list">${prox.map(s => linha(s)).join("")}</div>` : ""}`;
     return;
   }
@@ -79,16 +83,16 @@ export async function mount(root, ctx = {}) {
     const c = db.contaPessoa(com, lancs, hoje);
     const pagos = com.filter(x => x.v != null && x.p.repasse_pago_em).sort((a, b) => b.p.repasse_pago_em.localeCompare(a.p.repasse_pago_em));
     const quitados = lancs.filter(l => l.quitado_em);
-    const mes = hoje.slice(0, 7);
-    const recMes = pagos.filter(x => x.p.repasse_pago_em.slice(0, 7) === mes).reduce((a, x) => a + x.v, 0)
-      + quitados.filter(l => l.tipo === "reembolso" && l.quitado_em.slice(0, 7) === mes).reduce((a, l) => a + Number(l.valor), 0);
+    // v2.30: tudo o que já foi acertado fora os Pix de adiantamento (cuidados dados como pagos + reembolsos quitados), desde o início
+    const recMes = pagos.reduce((a, x) => a + x.v, 0)
+      + quitados.filter(l => l.tipo === "reembolso").reduce((a, l) => a + Number(l.valor), 0);
     const item = (x, txt) => linha(x.p, `<div class="v">${U.brl2(x.v)}</div><small class="muted">${txt}</small>`);
     const itemL = l => `<div class="item"><div class="main"><div class="t">${l.tipo === "reembolso" ? "Reembolso" : "Adiantamento"}${l.descricao ? ` · ${U.esc(l.descricao)}` : ""}</div><div class="s">${U.fmt(l.data)}${l.quitado_em ? ` · acertado ${U.fmt(l.quitado_em)}` : ""}</div></div>
       <div class="r"><div class="v ${l.tipo === "adiantamento" ? "neg" : ""}">${l.tipo === "adiantamento" ? "− " : "+ "}${U.brl2(l.valor)}</div></div></div>`;
     const sec = (t, l) => l ? `<h2 class="sec">${t}</h2><div class="list">${l}</div>` : "";
     root.innerHTML = `<h1 class="pg">A receber</h1>
       <div class="kpis kpis-2"><div class="kpi"><span>${c.falta >= 0 ? "Falta receber" : "Recebido a mais"}</span><b>${U.brl2(Math.abs(c.falta))}</b><small>de ${U.brl2(c.tTotal)} combinados</small></div>
-      <div class="kpi"><span>Recebido no mês</span><b>${U.brl2(recMes)}</b><small>${U.plural(pagos.filter(x => x.p.repasse_pago_em.slice(0, 7) === mes).length, "cuidado", "cuidados")}</small></div></div>
+      <div class="kpi"><span>Já recebido</span><b>${U.brl2(c.tAdiant)}</b><small>${c.adiant.length ? U.plural(c.adiant.length, "Pix", "Pix") : "nenhum Pix ainda"}${recMes ? ` · além de ${U.brl2(recMes)} acertados` : ""}</small></div></div>
       ${c.tTotal || c.tAdiant ? `<div class="panel"><table class="rep-tab"><tbody>
         <tr><th>Total combinado</th><td>${U.brl2(c.tTotal)}</td></tr>
         <tr class="sub"><th>· já feitos</th><td>${U.brl2(c.tFeitos)}</td></tr><tr class="sub"><th>· próximos</th><td>${U.brl2(c.tFut)}</td></tr>
@@ -144,7 +148,8 @@ export async function mount(root, ctx = {}) {
     U.$("#eqCorpo", root).innerHTML = modoAg === "cal" ? calendario() : listaHtml;
     U.$$("#eqModo .chip", root).forEach(c => c.classList.toggle("on", c.dataset.m === modoAg));
   };
-  root.innerHTML = `<h1 class="pg">Oi! 🐾</h1>
+  const primeiro = (perfil.nome || "").trim().split(" ")[0];
+  root.innerHTML = `<h1 class="pg">Oi${primeiro ? ", " + U.esc(primeiro) : ""}!</h1>
     ${avisos.length ? `<div class="eq-avisos">${avisos.map(([, t, l, s]) => `<a class="eq-aviso ${t}" href="#/equipe/servico/${s.id}">${ic(t === "entra" ? "chegou" : "saiu")}<span><b>${l}: ${U.esc(nomesPets(s))}</b><small>${U.esc(U.SERVICOS[s.servico] || "")}${s.tutor ? ` · tutor: ${U.esc(s.tutor)}` : ""}</small></span>${ic("seta")}</a>`).join("")}</div>` : ""}
     <div class="chips" id="eqModo"><button class="chip" data-m="lista">Lista</button><button class="chip" data-m="cal">Calendário</button></div>
     <div id="eqCorpo"></div>`;
@@ -154,6 +159,7 @@ export async function mount(root, ctx = {}) {
     <h2 class="sec">Próximos</h2>
     ${futuros.length ? Object.entries(porDia).map(([d, l]) => `<h3 class="eq-dia">${nomeDia(d)}</h3><div class="list">${l.map(s => linha(s)).join("")}</div>`).join("") : `<div class="empty">Nada marcado por enquanto.</div>`}`;
   pintarAg();
+  if (!primeiro) document.addEventListener("petlar:perfil", () => { const n = (perfil.nome || "").trim().split(" ")[0]; const h = root.querySelector("h1.pg"); if (n && h && root.isConnected) h.textContent = `Oi, ${n}!`; }, { once: true });
   root.addEventListener("click", e => {
     const m = e.target.closest("[data-m]"); if (m) { modoAg = m.dataset.m; localStorage.setItem("petlar_eq_modo", modoAg); pintarAg(); return; }
     const mm = e.target.closest("[data-mes]"); if (mm) { const [a, b] = mesV.split("-").map(Number); const d = new Date(a, b - 1 + Number(mm.dataset.mes), 1); mesV = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`; pintarAg(); return; }

@@ -170,7 +170,7 @@ export async function mount(root) {
   async function carregarRepasses() {
     [reps, equipe, lancs] = await Promise.all([db.listRepasses().catch(() => null), db.equipeCuidadores().catch(() => []), db.listLancamentos().catch(() => [])]);
   }
-  const nomeCuid = e => (equipe.find(c => c.email === e) || {}).nome || (e || "").split("@")[0];
+  const nomeCuid = e => (equipe.find(c => c.email === e) || {}).nome || U.apelido(e);
   // v2.25 · cada pessoa tem uma "conta": cuidados já feitos + reembolsos (Uber etc.) − adiantamentos = quanto mandar agora
   function contas() {
     const hoje = U.today(), com = reps.map(p => ({ p, v: db.valorRepasse(p) }));
@@ -207,6 +207,10 @@ export async function mount(root) {
           ${c.tAdiant ? `<tr class="sub"><th>· pelos cuidados já feitos</th><td>${U.brl2(c.cobre)}</td></tr><tr class="sub"><th>· adiantado para os próximos</th><td>${U.brl2(c.adiantado)}</td></tr>` : ""}
           <tr class="tot"><th>${c.falta >= 0 ? "Falta pagar" : "Você pagou a mais"}</th><td>${U.brl2(Math.abs(c.falta))}</td></tr>
         </tbody></table>
+        ${(() => { // v2.30 · tudo o que já saiu para ela: Pix (adiantamentos e acertos) + o que foi lançado já pago (ex.: Pacote 1)
+          const ls = lancs.filter(l => l.cuidador_email === c.e), tot = ls.filter(l => l.tipo === "adiantamento").reduce((a, l) => a + Number(l.valor), 0)
+            + ls.filter(l => l.tipo === "reembolso" && l.quitado_em && l.quitado_em === l.data).reduce((a, l) => a + Number(l.valor), 0);
+          return tot ? `<p class="rep-hist">Desde o início, você já pagou <b>${U.brl2(tot)}</b> para ${U.esc(c.nome)}.</p>` : ""; })()}
         <p class="muted" style="margin:6px 0 0">${c.saldo > 0 ? `Dos cuidados que já terminaram, <b>${U.brl2(c.saldo)}</b> já dá para mandar agora.` : c.saldo < 0 ? `Por enquanto você adiantou <b>${U.brl2(-c.saldo)}</b> além do que ela já fez. Isso abate dos próximos.` : "Os cuidados que já terminaram estão pagos."}</p>
         <div class="row-actions rep-acts">
           ${c.saldo > 0 || (c.feitos.length + c.reemb.length + c.adiant.length > 1) ? `<button class="btn primary" data-acertar="${U.esc(c.e)}">${ic("check")} ${c.saldo > 0 ? `Acertar ${U.brl2(c.saldo)}` : "Acertar o que já terminou"}</button>` : ""}
@@ -244,7 +248,7 @@ export async function mount(root) {
     const msg = c.saldo > 0 ? `Mandou ${U.brl2(c.saldo)} para ${c.nome}? Os cuidados já feitos, reembolsos e adiantamentos da conta ganham baixa hoje.`
       : `Dar baixa em tudo da conta de ${c.nome}? ${sobra ? `Os ${U.brl2(sobra)} adiantados a mais continuam como crédito.` : ""}`;
     if (!(await U.confirmDialog(msg, { ok: "Dar baixa" }))) return;
-    try { await db.acertarPessoa(email, { repasseIds: c.feitos.map(x => x.p.id), lancIds: [...c.reemb, ...c.adiant].map(l => l.id), sobra }, U.today());
+    try { await db.acertarPessoa(email, { repasseIds: c.feitos.map(x => x.p.id), lancIds: [...c.reemb, ...c.adiant].map(l => l.id), sobra, pago: Math.max(0, c.saldo) }, U.today());
       U.toast("Conta acertada"); await carregarRepasses(); pintar(); }
     catch { U.toast("Não consegui salvar."); await carregarRepasses(); pintar(); }
   }

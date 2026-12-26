@@ -1,6 +1,6 @@
 # Manual do painel Pet Lar
 
-Versão 2.16 · atualizado em 01/12/2026
+Versão 2.30 · atualizado em 26/12/2026
 
 O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e o dinheiro do negócio. Ele funciona no navegador do celular ou do computador, sem instalar nada.
 
@@ -55,7 +55,7 @@ Se esquecer a senha, digite o e-mail e toque em **Esqueci a senha**. Chega um li
 | **Administrador** | Bruno | Tudo. É o único que dá, muda e tira acessos. |
 | **Gestora** | Larissa | Todo o negócio: propostas, valores, financeiro, Pix e configurações. Não mexe em acessos. |
 | **Quem cuida** | Quem trabalha com a Pet Lar (ex.: a irmã da Larissa) | Só o que precisa para cuidar: **Agenda** com quem entra e sai, **Pets** com a ficha de cuidados e o primeiro nome do dono, e **A receber** com o que vai ganhar. **Não vê** telefone dos tutores, valores das propostas, clientes, financeiro nem o Pix. Só aparecem os serviços em que ela foi escalada. Endereço só nas visitas na casa do tutor. |
-| **Assistente** | Uma ajudante, no futuro | A rotina dos pets: Hoje, Agenda, Pets e Tutores. Pode editar a ficha e a foto dos pets e o contato dos tutores. **Não vê** valores, propostas, financeiro nem o Pix. Na agenda, só aparecem serviços confirmados. |
+| **Assistente** | Uma ajudante, no futuro | A rotina dos pets: Hoje, Agenda, Pets e Tutores. Pode editar a ficha e a foto dos pets e o contato dos tutores. **Não vê** valores, propostas, financeiro nem o Pix: não abre Propostas › Aceitas nem cria ou duplica proposta. Na agenda e na ficha do tutor, só aparecem serviços confirmados. Tem **Mais → Fichas dos pets**. |
 
 O banco de dados também aplica essas regras. Mesmo que alguém tente abrir uma tela escondida, os dados não chegam.
 
@@ -75,13 +75,15 @@ A busca de **Propostas**, **Aceitas**, **Clientes** (tutores e pets), **Agenda**
 | Telefone em qualquer formato | "996430203", "47 99643-0203", "+55 47 99643 0203" |
 | Número da proposta | "PL-2026-112" |
 
+Em **Clientes › Pets**, a busca fica sempre à mostra: ao digitar, a lista passa para **Todos** e procura em todos os pets.
+
 ## Telefone
 
 Todo WhatsApp fica no formato **(47) 99999-9999**: o painel arruma quando você sai do campo e o banco garante ao salvar (tira +55, espaços e os caracteres invisíveis que vêm ao copiar do WhatsApp). Número de fora do Brasil fica como foi digitado. Os 102 telefones antigos foram padronizados em 24/12/2026.
 
 ## Fichas dos pets
 
-Uma tela para completar as fichas dos pets das propostas aceitas, **um pet por vez**, como cartões. Abra por **Propostas → Aceitas** ou **Clientes → Incompletos** (cartão "Completar as fichas dos pets").
+Uma tela para completar as fichas dos pets das propostas aceitas, **um pet por vez**, como cartões. Abra por **Propostas → Aceitas**, **Clientes → Incompletos** (cartão "Completar as fichas dos pets") ou **Mais → Fichas dos pets**.
 
 | Ação | O que faz |
 |---|---|
@@ -120,14 +122,15 @@ Também dá para ver e mudar pelo resumo do serviço aceito (caixa **Quem cuida*
 | **Falta pagar** | Total combinado − já pago. Se der negativo, aparece **Você pagou a mais** |
 
 - Embaixo da tabela: quanto **já dá para mandar agora** (cuidados que terminaram) ou quanto você adiantou além do que ela já fez.
-- **Acertar R$ X**: depois de mandar o Pix, dá baixa em tudo da conta de uma vez. Se você adiantou a mais, a sobra continua como crédito para os próximos.
+- **Acertar R$ X**: depois de mandar o Pix, dá baixa em tudo da conta de uma vez e guarda esse Pix como "Pix do acerto de dd/mm" (já acertado), para o histórico ficar completo. Se você adiantou a mais, a sobra continua como crédito para os próximos.
+- **Desde o início, você já pagou R$ X**: soma de tudo o que já foi para ela (Pix de adiantamento, Pix de acerto e reembolsos acertados).
 - **Dar baixa** em uma linha só (um cuidado, um Uber) também funciona, e **Desfazer** volta atrás.
 - "Ainda vão acontecer" mostra os próximos cuidados dela (entram na conta quando terminarem).
 - "Sem valor definido": escalada, mas sem valor combinado. Toque para definir.
 
-**Ela vê só o que vai receber**: o repasse dela, os reembolsos e adiantamentos dela. Nunca o valor que o cliente paga, nem o telefone do tutor.
+**Ela vê só o que vai receber**: o repasse dela, os reembolsos e adiantamentos dela. Nunca o valor que o cliente paga, nem o telefone do tutor. Em **A receber**, os dois números do alto são **Falta receber** e **Já recebido** (os Pix, mais o que já foi acertado). A Agenda abre com "Oi, (primeiro nome)!". Na ficha do pet aparece só o que está preenchido, com "Ainda sem: …" para o que falta e "Dúvida? Fale com a Larissa".
 
-**Etiqueta e agenda por pessoa:** nas listas de propostas e na Agenda, cada serviço aceito tem a etiqueta de quem cuida (Larissa, quando ninguém foi escalado). Na **Agenda**, os botões **Todos · Larissa · (nome)** mostram o calendário de cada uma separado.
+**Etiqueta e agenda por pessoa:** em **Hoje**, nas listas de propostas e na Agenda, cada serviço aceito tem a etiqueta de quem cuida (Larissa, quando ninguém foi escalado). Na **Agenda**, os botões **Todos · Larissa · (nome)** mostram o calendário de cada uma separado.
 
 **Calendário:** na Agenda dela, os botões **Lista · Calendário**. O calendário mostra o mês com o número de pets em cada dia (bolinha verde = entra, terracota = sai); toque no dia para ver quem está. Setas mudam o mês.
 
@@ -143,7 +146,7 @@ Menu **Preços** (no computador, em cima; no celular, em **Mais**). Mostra a tab
 |---|---|
 | **Hoje** | O dia: um cartão por atendimento com o botão grande da visita, os próximos 7 dias (prévia; a lista toda fica na Agenda) e aniversários. Para a gestão, dois números (**Propostas em aberto** e **A receber**), um atalho para **Propostas › A fazer** e o aviso de cadastros incompletos. |
 | **Propostas** | Tudo sobre orçamentos, em três seções no alto. **A fazer**: o que pede uma mensagem sua hoje (serviço chegando e cobrar resposta). **Aguardando**: enviadas que ainda não pedem ação (há pouco, adiadas e paradas). **Todas**: o histórico, com busca e botões por situação (Rascunho, Enviadas, Aceitas, Recusadas, Sem resposta). Cada proposta aparece em **um lugar só** entre A fazer e Aguardando. Proposta **aceita** abre como resumo do serviço; para mudar, **Editar proposta**. |
-| **Clientes** | Três seções: **Tutores** (último serviço, quanto já contrataram, etiqueta "cliente fiel"), **Pets** (Com a Lari agora, Próximos, Todos, com atalho Cães/Gatos) e **Incompletos** (o que falta preencher). A aba abre na última seção usada. A ficha do pet abre como perfil e a do tutor com WhatsApp, Nova proposta e Editar dados no alto. |
+| **Clientes** | Três seções: **Tutores** (último serviço, quanto já contrataram, etiqueta "cliente fiel"), **Pets** (Com a gente agora, Próximos, Todos, com atalho Cães/Gatos) e **Incompletos** (o que falta preencher). A aba abre na última seção usada. A ficha do pet abre como perfil e a do tutor com WhatsApp, Nova proposta e Editar dados no alto. |
 | **Agenda** | Calendário do mês com uma cor para cada serviço: **terracota = hospedagem**, **azul = visitas** (e pacotes), **verde = banho**. No celular, cada dia mostra o ícone e o número (🏠 2 = dois hospedados, 🚶 1 = uma visita). Toque no dia para ver quem é, com "chega", "vai embora", "1º dia" ou "último dia". O botão **Lista** mostra só os dias com serviço dos próximos 30 dias, um embaixo do outro. Dia com fundo rosado = mais hóspedes que a capacidade. |
 | **Financeiro** | Três botões no alto: **A receber** (quem deve, separado em Vencido, Vence nesta semana e Depois), **Recebido** (o que entrou no mês) e **Resumo** (como foi o mês). Detalhes em [Financeiro](#financeiro). |
 | **Configurações** | Chave Pix, contato que sai no PDF, capacidade de hospedagem, dias para lembrar propostas, acessos e senha. |
@@ -241,7 +244,7 @@ Ao abrir um deles, aparece um aviso **Orçamento importado do histórico**. Ness
 
 ## Quem fez cada proposta
 
-Cada proposta guarda quem criou (o login). Na lista de **Propostas** aparece "por Larissa", "por Bruno"… e nos **Filtros** tem **Quem fez**. Administrador e Gestora veem as propostas de todo mundo.
+Cada proposta guarda quem criou (o login). Na lista de **Propostas** aparece "por Larissa", "por Bruno"… (quando a pessoa não tem nome cadastrado em Acessos, aparece um apelido curto tirado do e-mail) e nos **Filtros** tem **Quem fez**. Administrador e Gestora veem as propostas de todo mundo.
 
 > Se uma proposta "sumiu": confira se não há um filtro ligado (a barra de filtros mostra o que está ativo) ou se a aba de status não está em Enviadas/Aceitas. Rascunhos aparecem em **Todas** e **Rascunhos**. Propostas feitas no gerador antigo (link do Claude) **não** entram no painel.
 
@@ -516,6 +519,7 @@ O painel segue a **tabela v2.4** (10/12/2026). Para consultar com exemplos por n
 |---|---|---|
 | 2.7 | 16/11/2026 | Desconto por opção. Aba **Respostas** com "Reconfirmar perto da data". Parcelas do Financeiro acompanham cancelamento e mudança de valor; "A receber" só de propostas aceitas; "Recebi" com a data de hoje certa. Tutor não aceita proposta vencida. Link do tutor vale 90 dias (com botão Renovar). Aviso quando duas pessoas editam a mesma proposta. Erros do painel registrados em Configurações. Botão primário com mais contraste, botões maiores no celular, letras a partir de 12 px. Senha com mínimo de 8. Mensagens de erro padronizadas, "Tutor" em vez de "Cliente" nas listas de pendências, Financeiro e cadastro do pet. Foto padrão do pet nova; "Dentro de casa, com a gente" no lugar de "Um lar de verdade" |
 | 2.29 | 26/12/2026 | **Olho para ver a senha** em todos os campos de senha. **Calendário** na Agenda de quem cuida (mês com os pets de cada dia, entra e sai) |
+| 2.30 | 26/12/2026 | Revisão de uso pelos três perfis. **Busca dos Pets** sempre à mostra (digitar leva para Todos). Pets: "Com a gente agora". **Hoje** com a etiqueta de quem cuida. Repasses: **Acertar** guarda o Pix do acerto e a conta mostra **Desde o início, você já pagou**. Quem cuida: **Já recebido** com os Pix, saudação com o nome, ficha sem "Não informado". Assistente sem Aceitas, sem criar/duplicar proposta e com **Fichas dos pets** no Mais. Botões de situação de Propostas › Todas quebram linha no celular. Sem o emoji 🐾 azul do iPhone nos atalhos |
 | 2.28 | 24/12/2026 | Repasses: a conta de cada pessoa mostra **Total combinado**, **Já pago** (quanto cobre os cuidados feitos e quanto é adiantado) e **Falta pagar**. O mesmo no A receber de quem cuida |
 | 2.27 | 21/12/2026 | **Busca melhor** (sem acento, com erro de digitação, pelo nome do pet e por telefone). **Telefone padronizado**. **Enquadrar a foto** novo (foto inteira e círculo móvel). Fichas: já ficaram / ainda não vieram e tutor em destaque. **Relatório de visita em espera** |
 | 2.26 | 21/12/2026 | **Editar nome e e-mail** de quem tem acesso. Tela **Fichas dos pets**: um pet por vez, arrasta para preencher só o que falta (com foto e botões rápidos) ou para deixar para depois |

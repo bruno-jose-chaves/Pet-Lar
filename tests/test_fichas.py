@@ -19,6 +19,8 @@ with sync_playwright() as p:
     def go(h, t=1200): q.evaluate(f"location.hash = '{h}'"); q.wait_for_timeout(t)
     q.goto(URL); q.wait_for_timeout(1300); q.evaluate(SEED.replace("__EU__", "irma@petlar.app")); q.evaluate(SEED2)
     go("#/propostas/aceitas"); check("Aceitas: atalho para Completar fichas", q.locator("a.fx-entrada[href='#/fichas']").count() == 1)
+    bx = q.evaluate("(() => { const r = document.querySelector('a.fx-entrada .fx-ico').getBoundingClientRect(); return [Math.round(r.width), Math.round(r.height)]; })()")
+    check("Aceitas v2.30: ícone do atalho redondo (36×36), sem emoji", bx == [36, 36] and "🐾" not in q.inner_text("a.fx-entrada"), str(bx))
     go("#/completar"); check("Incompletos: atalho para as fichas", q.locator("a.fx-entrada[href='#/fichas']").count() == 1)
     q.evaluate("sessionStorage.removeItem('petlar_fichas_modo')"); go("#/fichas", 1600)
     t = q.inner_text("#view")

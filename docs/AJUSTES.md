@@ -394,3 +394,32 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - **Calendário de quem cuida:** o pedido foi "login de assistente", mas o nível Assistente já tem a Agenda completa; quem não tinha calendário era o login da equipe (Quem cuida). Na Agenda dela: Lista · Calendário (lembra a escolha). Mês com o número de pets por dia, bolinha verde (entra) e terracota (sai), hoje marcado, toque no dia para ver a lista, setas para trocar de mês. Sem telefone do tutor.
 - Testes: equipe 79/79 (calendário e olho no login); app 280/280 (o teste da troca de senha passou a clicar no botão de salvar, não no olho).
 
+
+## v2.30 (26/12/2026) · revisão de uso pelos três perfis (pedido do Bruno: "simule cada usuário, teste tudo e já implemente as melhorias")
+**Como foi feita:** cópia anônima dos dados reais (nomes trocados, nada gravado no banco) rodando no painel em tela de iPhone (390 px, Safari), entrando como **Administrador/Gestora**, **Assistente** e **Quem cuida**. 50 telas abertas, todas as buscas, botões e filtros tocados. Nenhum erro de JavaScript. As buscas por nome com e sem acento, nome errado, telefone em qualquer formato, número da proposta, pet + tutor ("hazel caio") e sobrenome funcionaram.
+
+| # | O que achei | Quem sentia | O que mudou |
+|---|---|---|---|
+| 1 | A busca dos Pets só aparecia na aba Todos | Larissa, assistente | Busca sempre à mostra; ao digitar, a lista vai para **Todos** |
+| 2 | Assistente abria Propostas › Aceitas (com valores) e o editor de proposta nova pelo link | Assistente | Aceitas, Nova, Duplicar e Enviar voltam para Hoje (o banco já não mandava valores; agora a tela também não abre) |
+| 3 | Na ficha do tutor, a assistente via orçamentos **enviados** em "Serviços confirmados" | Assistente | Só os aceitos |
+| 4 | Gestora via "por larissatrindadedcastro" e "irma" no lugar do nome de quem cuida (o banco só deixa ela ler a própria linha de acessos) | Larissa | Função nova `equipe_nomes` (**aguarda sua autorização**, ver abaixo) e, enquanto isso, apelido curto do e-mail ("Larissatrin…") |
+| 5 | Emoji 🐾 aparecia azul no iPhone (atalhos das Fichas, saudação de quem cuida) | Todos | Ícone desenhado no lugar (as mensagens de WhatsApp continuam com 🐾) |
+| 6 | Fichas dos pets só se achava por Aceitas ou Incompletos | Larissa, assistente | **Mais → Fichas dos pets** |
+| 7 | Hoje não dizia quem está cuidando de cada pet | Larissa | Etiqueta de quem cuida nos cartões de Hoje |
+| 8 | "R$" quebrava sozinho numa linha nos números grandes de A receber | Quem cuida | Número em uma linha só, tamanho ajusta à tela |
+| 9 | Botões de situação de Propostas › Todas rolavam para o lado e escondiam "Recusadas" e "Sem resposta" | Larissa | Quebram linha (o mesmo nos botões de quem, nas Fichas) |
+| 10 | Ficha do pet para quem cuida mostrava "Não informado" seis vezes | Quem cuida | Mostra só o que tem, "Ainda sem: …" e "Dúvida sobre X? Fale com a Larissa" |
+| 11 | "Recebido no mês" de quem cuida não contava os Pix de adiantamento (Letícia via R$ 0 com R$ 597 recebidos) | Quem cuida | **Já recebido**: R$ 597 · 12 Pix · além de R$ 218 acertados |
+| 12 | **Acertar** dava baixa em tudo, mas não guardava o Pix que você mandou: o histórico de quanto já pagou ficava incompleto | Bruno, Larissa | Acertar registra "Pix do acerto de dd/mm" (já acertado) e a conta mostra **Desde o início, você já pagou R$ X** (Letícia hoje: R$ 815 = 597 + 218) |
+| 13 | Saudação de quem cuida era genérica | Quem cuida | "Oi, Letícia!" (primeiro nome do cadastro de acessos) |
+| 14 | Aviso "Proposta enviada" continuava por 3 s ao trocar de tela | Larissa | Não mexi (pequeno) |
+
+**Precisa da sua autorização (deixei pronto, não apliquei):**
+- Migração `supabase/migrations/20261226030000_petlar_equipe_nomes.sql`: função `equipe_nomes()` que devolve só **e-mail e nome** da equipe para quem tem acesso de gestão/assistente (não devolve nível nem nada mais). O sistema de segurança pediu sua confirmação antes de mexer no banco. O painel já tenta usar a função e, se ela não existir, cai no apelido do e-mail. Para aplicar: me diga "pode aplicar a equipe_nomes".
+
+**Dúvidas para depois (não mudei nada):**
+- Aviso de capacidade de hospedagem conta **todas** as hospedagens, inclusive as que estão com a Letícia em outro lugar. Se ela hospeda na casa dela, faz sentido não contar essas no limite da casa da Larissa?
+- Hazel (PL-2026-086): proposta de R$ 800 e repasse da Letícia de R$ 332,50 (valor fixo). Vale conferir se bate com o combinado.
+
+**Testes:** app 283/283 · portal 92/92 · preços 36/36 · equipe 96/96 · fichas 21/21 · busca e foto 26/26 (todos no Safari, tela de iPhone). Novos: busca dos Pets, botões que quebram linha, ícone do atalho, saudação, ficha sem "Não informado", Já recebido, acertar com Pix registrado, histórico "Desde o início", etiqueta em Hoje, bloqueios da assistente, ficha do tutor só com aceitos, Fichas no Mais, gestora vendo nomes.

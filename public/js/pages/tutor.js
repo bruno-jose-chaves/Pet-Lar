@@ -18,6 +18,8 @@ export async function mount(root, { params }) {
   const f = (k, label, type = "text", ph = "") => `<label class="f">${label}${type === "area" ? `<textarea name="${k}" rows="3">${U.esc(t[k] || "")}</textarea>` : `<input type="${type}" name="${k}" value="${U.esc(t[k] || "")}" placeholder="${ph}" ${type === "tel" ? 'inputmode="tel"' : ""}>`}</label>`;
 
   // histórico: uma linha por orçamento, do mais novo para o mais antigo
+  // v2.30: para a assistente, "Serviços confirmados" mostra só os aceitos (antes vinham também os enviados)
+  if (!g) props = props.filter(p => p.status === "aceita");
   const hist = props.map(p => {
     const nomes = (p.proposta_pets || []).map(x => x.pets?.nome).filter(Boolean).join(", ");
     const quando = p.created_at ? U.fmtY(p.created_at.slice(0, 10)) : "";

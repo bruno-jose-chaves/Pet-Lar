@@ -1,5 +1,5 @@
 // Conexão com o Supabase + funções de dados (todas as consultas do app passam por aqui)
-import { fmtFone as U_fmtFone } from "./ui.js";
+import { fmtFone as U_fmtFone, apelido as U_apelido } from "./ui.js";
 const URL_SB = "https://jyzqcazwargpywjmayoh.supabase.co";
 const KEY_SB = "sb_publishable_5VCBmavQviKh0GrvUWmp_A_3Z_HeARk"; // chave pública (segurança fica no RLS do banco)
 
@@ -374,7 +374,11 @@ export async function apagarVideos(regs) {
 }
 
 // quem é quem (e-mail → nome), para mostrar quem fez cada proposta
-export const nomesEquipe = () => cached("equipe", 300000, async () => Object.fromEntries((await listAdmins()).map(a => [a.email.toLowerCase(), a.nome || a.email.split("@")[0]])));
+export const nomesEquipe = () => cached("equipe", 300000, async () => {
+  const r = await sb.rpc("equipe_nomes"); // v2.30 (migração 20261226030000); se ainda não existir, usa a tabela
+  const l = !r.error && Array.isArray(r.data) ? r.data : await listAdmins();
+  return Object.fromEntries(l.map(a => [a.email.toLowerCase(), a.nome || U_apelido(a.email)]));
+});
 export async function petsComAniversario() { return chk(await sb.from("pets").select("id,nome,especie,aniversario,tutor_id,tutores(nome,whatsapp)").not("aniversario", "is", null).neq("ativo", false)); }
 
 // v2.15 · cópia do banco pelo próprio painel (administrador): todas as tabelas num JSON baixado no aparelho
@@ -420,7 +424,9 @@ export async function addLancamento(l) { return chk(await sb.from("repasse_lanca
 export async function quitarLancamento(id, quando) { return chk(await sb.from("repasse_lancamentos").update({ quitado_em: quando }).eq("id", id).select("id,quitado_em").single()); }
 export async function delLancamento(id) { return chk(await sb.from("repasse_lancamentos").delete().eq("id", id)); }
 // "Acertar": dá baixa em tudo o que está aberto da pessoa (cuidados já feitos + lançamentos). Se sobrou adiantamento, ele continua aberto como crédito.
-export async function acertarPessoa(email, { repasseIds, lancIds, sobra }, quando) {
+export async function acertarPessoa(email, { repasseIds, lancIds, sobra, pago = 0 }, quando) {
+  // v2.30: o Pix do acerto fica registrado (já com baixa), para o histórico mostrar tudo o que foi pago
+  if (pago > 0) await addLancamento({ cuidador_email: email, tipo: "adiantamento", descricao: `Pix do acerto de ${quando.split("-").reverse().join("/")}`, valor: pago, data: quando, quitado_em: quando });
   if (repasseIds.length) chk(await sb.from("propostas").update({ repasse_pago_em: quando }).in("id", repasseIds));
   if (lancIds.length) chk(await sb.from("repasse_lancamentos").update({ quitado_em: quando }).in("id", lancIds));
   if (sobra > 0) await addLancamento({ cuidador_email: email, tipo: "adiantamento", descricao: `Sobra do acerto de ${quando.split("-").reverse().join("/")}`, valor: sobra, data: quando });

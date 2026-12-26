@@ -19,7 +19,7 @@ export async function mount(root, { params }) {
   const [val, parc, rep, equipe] = G ? await Promise.all([db.valoresProposta(p.id).catch(() => null), db.pagamentosDaProposta(p.id).catch(() => []),
     db.repasseDaProposta(p.id).catch(() => null), db.equipeCuidadores().catch(() => [])]) : [null, [], null, []];
   // v2.24 · quem cuida deste serviço e quanto recebe (interno)
-  const nomeCuid = e => (equipe.find(c => c.email === e) || {}).nome || (e || "").split("@")[0];
+  const nomeCuid = e => (equipe.find(c => c.email === e) || {}).nome || U.apelido(e);
   const vRep = db.valorRepasse(rep);
   const quemCuida = G && rep ? `<div class="panel cuidador-box" id="quemCuida"><h4>${ic("pets")} Quem cuida</h4>
       ${rep.cuidador_email ? `<p style="margin:4px 0"><b>${U.esc(nomeCuid(rep.cuidador_email))}</b>${vRep != null ? ` recebe <b>${U.brl2(vRep)}</b>${rep.repasse_tipo === "pct" ? ` (${Number(rep.repasse_valor)}%)` : ""} · fica para a Pet Lar <b>${U.brl2(Number(val?.valor_total || 0) - vRep)}</b>` : " · valor do repasse ainda não definido"}</p>

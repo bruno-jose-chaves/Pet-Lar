@@ -27,7 +27,7 @@ export async function mount(root, ctx = {}) {
   root.innerHTML = `<h1 class="pg">Propostas</h1>${U.secoes(A.SEC_PROP, secao)}
     <div class="toolbar"><div class="grow search"><input type="text" id="q" aria-label="Buscar por tutor, pet, telefone ou número" placeholder="Tutor, pet, telefone ou número" autocomplete="off"></div><button class="btn soft small" id="bSel">Selecionar</button></div>
     <div id="fbar"></div>
-    <div class="chips ${secao === "aberto" ? "hide" : ""}" id="fil">${FILTROS.map(([k, t]) => `<button class="chip" data-v="${k}">${t}</button>`).join("")}</div>
+    <div class="chips chips-quebra ${secao === "aberto" ? "hide" : ""}" id="fil">${FILTROS.map(([k, t]) => `<button class="chip" data-v="${k}">${t}</button>`).join("")}</div>
     <div id="funil" class="muted" style="margin:-4px 0 10px"></div>
     <div id="rascB"></div>
     <div id="lista">${U.skeleton(5)}</div><div class="more" id="more"></div>
@@ -49,7 +49,7 @@ export async function mount(root, ctx = {}) {
   const syncChips = () => U.$$("#fil .chip", root).forEach(c => c.classList.toggle("on", c.dataset.v === st));
   syncChips();
 
-  const autor = p => { const e = String(p.criado_por || "").toLowerCase(); return e && Object.keys(equipe).length > 1 ? (equipe[e] || e.split("@")[0]) : ""; };
+  const autor = p => { const e = String(p.criado_por || "").toLowerCase(); return e && Object.keys(equipe).length > 1 ? (equipe[e] || U.apelido(e)) : ""; };
   const row = p => { const pets = A.nomesPets(p).join(", ");
     return `<div class="pwrap ${p.status} ${sel.has(p.id) ? "sel" : ""}" data-pid="${p.id}"><a class="item" href="#/proposta/${p.id}">
     ${modoSel ? `<span class="ck" aria-hidden="true">${sel.has(p.id) ? ic("marcado") : ic("vazio")}</span>` : ""}

@@ -177,6 +177,8 @@ with sync_playwright() as p:
     check("Propostas: seções A fazer · Aguardando · Aceitas · Todas (cada proposta num lugar só)", pg.locator(".secoes .sec-b").count() == 4 and pg.locator(".secoes .sec-b.on").get_attribute("data-sec") == "afazer")
     go("#/propostas/todas"); pg.wait_for_timeout(800)
     check("Propostas › Todas: botões de situação com contagem", pg.locator("#fil").is_visible() and pg.locator("#fil .chip[data-v=aceita] b").count() == 1)
+    fw = pg.evaluate("(() => { const e = document.querySelector('#fil'); return [e.scrollWidth, e.clientWidth]; })()")
+    check("Propostas › Todas v2.30: botões de situação quebram linha (nenhum escondido)", fw[0] <= fw[1] + 1, str(fw))
     tap("#fil .chip[data-v='']"); pg.wait_for_timeout(600)
     check("Lista: proposta aparece", pg.locator("#lista .item").count() == 1)
     for rota in ["#/propostas", "#/propostas/aguardando", "#/propostas/todas", "#/tutores", "#/financeiro", "#/pets"]:
@@ -233,7 +235,11 @@ with sync_playwright() as p:
     # ---------- Hoje / Pets / Agenda ----------
     check("Hoje: Bento aparece hospedado", "Bento" in pg.inner_text("#hoje"))
     go("#/pets"); tap("#abas .chip[data-v=ativos]"); pg.wait_for_timeout(600)
-    check("Pets: Bento em “Com a Lari agora”", "Bento" in pg.inner_text("#lista"))
+    check("Pets: Bento em “Com a gente agora”", "Bento" in pg.inner_text("#lista") and "Com a gente agora" in pg.inner_text("#abas"))
+    check("Pets v2.30: busca visível em qualquer aba", pg.is_visible("#q"))
+    pg.fill("#q", "bent"); pg.wait_for_timeout(700)
+    check("Pets v2.30: digitar na busca leva para Todos e acha o Bento", pg.locator("#abas .chip.on[data-v=todos]").count() == 1 and "Bento" in pg.inner_text("#lista"))
+    pg.fill("#q", ""); pg.wait_for_timeout(500)
     tap("#abas .chip[data-v=todos]"); pg.wait_for_timeout(600)
     check("Pets: aba Todos com busca", pg.is_visible("#q") and pg.locator("#lista .item").count() == 1)
     no_hscroll("Pets")
