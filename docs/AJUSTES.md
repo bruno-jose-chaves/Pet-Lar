@@ -410,10 +410,12 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 | 8 | "R$" quebrava sozinho numa linha nos números grandes de A receber | Quem cuida | Número em uma linha só, tamanho ajusta à tela |
 | 9 | Botões de situação de Propostas › Todas rolavam para o lado e escondiam "Recusadas" e "Sem resposta" | Larissa | Quebram linha (o mesmo nos botões de quem, nas Fichas) |
 | 10 | Ficha do pet para quem cuida mostrava "Não informado" seis vezes | Quem cuida | Mostra só o que tem, "Ainda sem: …" e "Dúvida sobre X? Fale com a Larissa" |
-| 11 | "Recebido no mês" de quem cuida não contava os Pix de adiantamento (Letícia via R$ 0 com R$ 597 recebidos) | Quem cuida | **Já recebido**: R$ 597 · 12 Pix · além de R$ 218 acertados |
+| 11 | "Recebido no mês" de quem cuida não contava os Pix de adiantamento (a Letícia via só os R$ 218 do Pacote 1, sem os R$ 597 de Pix) | Quem cuida | **Já recebido**: R$ 597 · 12 Pix · além de R$ 218 acertados |
 | 12 | **Acertar** dava baixa em tudo, mas não guardava o Pix que você mandou: o histórico de quanto já pagou ficava incompleto | Bruno, Larissa | Acertar registra "Pix do acerto de dd/mm" (já acertado) e a conta mostra **Desde o início, você já pagou R$ X** (Letícia hoje: R$ 815 = 597 + 218) |
 | 13 | Saudação de quem cuida era genérica | Quem cuida | "Oi, Letícia!" (primeiro nome do cadastro de acessos) |
 | 14 | Aviso "Proposta enviada" continuava por 3 s ao trocar de tela | Larissa | Não mexi (pequeno) |
+
+| 15 | **Achado na conferência no ar:** logo depois de publicar, o navegador recebeu o `app.js` antigo no endereço da versão nova e guardou assim (esses arquivos ficam guardados por 1 ano). Resultado: o painel continuava na versão anterior mesmo recarregando | Todos | **L-42b:** o app confere o próprio carimbo ao abrir; se não bate com o endereço, baixa de novo sem cache e recarrega **uma vez** (sem risco de ficar recarregando). Teste novo `tests/test_versao.py` (6/6) roda uma cópia carimbada como no ar |
 
 **Precisa da sua autorização (deixei pronto, não apliquei):**
 - Migração `supabase/migrations/20261226030000_petlar_equipe_nomes.sql`: função `equipe_nomes()` que devolve só **e-mail e nome** da equipe para quem tem acesso de gestão/assistente (não devolve nível nem nada mais). O sistema de segurança pediu sua confirmação antes de mexer no banco. O painel já tenta usar a função e, se ela não existir, cai no apelido do e-mail. Para aplicar: me diga "pode aplicar a equipe_nomes".
@@ -422,4 +424,4 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - Aviso de capacidade de hospedagem conta **todas** as hospedagens, inclusive as que estão com a Letícia em outro lugar. Se ela hospeda na casa dela, faz sentido não contar essas no limite da casa da Larissa?
 - Hazel (PL-2026-086): proposta de R$ 800 e repasse da Letícia de R$ 332,50 (valor fixo). Vale conferir se bate com o combinado.
 
-**Testes:** app 283/283 · portal 92/92 · preços 36/36 · equipe 96/96 · fichas 21/21 · busca e foto 26/26 (todos no Safari, tela de iPhone). Novos: busca dos Pets, botões que quebram linha, ícone do atalho, saudação, ficha sem "Não informado", Já recebido, acertar com Pix registrado, histórico "Desde o início", etiqueta em Hoje, bloqueios da assistente, ficha do tutor só com aceitos, Fichas no Mais, gestora vendo nomes.
+**Testes:** app 283/283 · portal 92/92 · preços 36/36 · equipe 95/95 · fichas 21/21 · busca e foto 26/26 · versão 6/6 (todos no Safari, tela de iPhone). Novos: busca dos Pets, botões que quebram linha, ícone do atalho, saudação, ficha sem "Não informado", Já recebido, acertar com Pix registrado, histórico "Desde o início", etiqueta em Hoje, bloqueios da assistente, ficha do tutor só com aceitos, Fichas no Mais, gestora vendo nomes.

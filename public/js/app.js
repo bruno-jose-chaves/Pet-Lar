@@ -271,7 +271,23 @@ function seguirTitulo(view) {
 window.addEventListener("hashchange", () => { if (started) route(); });
 window.addEventListener("beforeunload", e => { if (navGuard && window.__dirty) { e.preventDefault(); e.returnValue = ""; } });
 // supabase.js é carregado com defer; o módulo roda depois dele
-start().catch(e => { console.error(e); $("#root").innerHTML = `<div class="login"><div class="box"><p class="msg err">Sem conexão com o servidor. Verifique a internet e recarregue.</p></div></div>`; });
+// v2.30 · L-42b: durante uma publicação, o navegador pode receber o app.js antigo no endereço da versão nova
+// e guardar assim por 1 ano. O app confere o próprio carimbo: se o dos imports não bate com o do endereço,
+// baixa de novo (sem cache) e recarrega uma vez. Fora do ar (sem carimbo, como nos testes) não faz nada.
+const ESTAMPA = () => import("./config.js");
+function appVelho() {
+  try {
+    const noEndereco = new URL(import.meta.url).searchParams.get("v");
+    const nosImports = (String(ESTAMPA).match(/\?v=([0-9a-f]{10})/) || [])[1];
+    if (!noEndereco || !nosImports || noEndereco === nosImports) return false;
+    const k = "petlar_recarregou_" + noEndereco;
+    if (sessionStorage.getItem(k)) return false; // já tentou uma vez: segue com o que tem
+    sessionStorage.setItem(k, "1");
+    fetch(import.meta.url, { cache: "reload" }).catch(() => {}).finally(() => location.reload());
+    return true;
+  } catch { return false; }
+}
+if (!appVelho()) start().catch(e => { console.error(e); $("#root").innerHTML = `<div class="login"><div class="box"><p class="msg err">Sem conexão com o servidor. Verifique a internet e recarregue.</p></div></div>`; });
 
 // v2.27 · telefone padronizado assim que sai do campo: (47) 99999-9999
 document.addEventListener("focusout", e => {
