@@ -455,3 +455,21 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 | Pé da conta explicava só reembolso/adiantamento/acertar | Explica quando usar cada botão e que o pet ir embora o painel vê sozinho pela data |
 
 **Testes:** equipe 103/103 (novos: botão e confirmação no serviço, cancelar não marca e não trava, aviso de "conta duas vezes" com Pix lançado, Quando pagar com total igual ao Falta pagar, nomes novos dos botões, sem rolagem lateral) · app 287/287 · portal 92/92 · versão 6/6 · fichas 21/21.
+
+## v2.33 (27/12/2026) · histórico por mês e menos botões nos lançamentos
+**Perguntas do Bruno:** o que fazem "Já descontei" e "Apagar"; o que aconteceu quando apertou o botão naquele dia; e quer ver quanto já mandou para a Letícia, quantos cachorros ela cuidou e quanto recebeu, por mês.
+
+**O que o banco mostra (27/12):** nenhum adiantamento tem baixa; o único lançamento com baixa é o Pacote 1 (13/12). Em 26/12 o botão dos lançamentos ainda se chamava "Dar baixa" (o nome "Já descontei" só existiu de 27/12 às 20h15 até esta versão). O painel não guarda histórico de cliques, então não dá para saber se ele foi apertado e desfeito; o certo é que hoje nada está marcado. O que ganhou baixa em 26/12 foram os três cuidados (já desfeitos). Lançamentos novos do Bruno: R$ 50 (26/12, 17h35), R$ 50 com data 23/12 (26/12, 17h41), R$ 300 (27/12, 20h31) e R$ 29 com data 26/12 (27/12, 20h34).
+
+**O que mudou:**
+| Antes | Agora |
+|---|---|
+| Adiantamento em aberto: "Já descontei" e "Apagar" | Só **Apagar**. "Já descontei" tirava o Pix da conta e fazia o Falta pagar subir; não tinha uso no jeito que o Bruno trabalha |
+| Reembolso em aberto: "Já devolvi" e "Apagar" | Só **Apagar**. Para devolver, lança o Pix em + Adiantamento e o Acertar junta os dois |
+| "Paguei à parte" só marcava o cuidado; o dinheiro não entrava no "Desde o início" | Marca o cuidado **e** guarda o Pix como "Pago à parte (PL-…)" já acertado. Desfazer tira os dois. Esse Pix não aparece repetido em Já pago |
+| "Desde o início" contava a "Sobra do acerto" como Pix novo (contava duas vezes) | A sobra não conta como dinheiro novo |
+| Não havia histórico | Botões **Conta agora / Por mês**. Por mês: resumo desde o início (pets que cuidou com cachorros/gatos, cuidados, quanto ganhou e quanto recebeu) e um cartão por mês (cuidados e pets pelo nome, ganhou, ainda vai ganhar, reembolsos, recebeu, acumulado no fim do mês, e "Ver os cuidados") |
+
+**Regra do mês:** cada cuidado conta no mês em que termina (o Ringo, de 21/12 a 08/01, entra em janeiro). Pix e reembolsos contam pela data deles. Funções novas em `db.js`: `historicoPessoa`, `saiuPara`, `pagarAParte`, `desfazerPago`, `ehAParte`.
+
+**Testes:** equipe 112/112 (novos: pago à parte guarda e desfaz o Pix, sem duplicar em Já pago; só Apagar nos lançamentos; Por mês com resumo, mês atual batendo com a conta, pets pelo nome, lista do mês, voltar para a conta, sem rolagem lateral) · app 287/287 · portal 92/92 · preços 36/36 · versão 6/6 · fichas 21/21.

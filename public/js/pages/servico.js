@@ -57,7 +57,7 @@ export async function mount(root, { params }) {
     const b = e.target.closest("[data-rep]"); if (!b) return;
     if (b.dataset.rep === "pagar" && !(await U.confirmDialog("Marcar como pago à parte? Use só para um Pix que você não lançou como adiantamento em Financeiro › Repasses (senão conta duas vezes).", { ok: "Paguei à parte" }))) return;
     b.disabled = true;
-    try { await db.marcarRepasse(p.id, b.dataset.rep === "pagar" ? U.today() : null); U.toast(b.dataset.rep === "pagar" ? "Marcado como pago à parte" : "Desfeito"); mount(root, { params }); }
+    try { if (b.dataset.rep === "pagar") await db.pagarAParte({ id: p.id, numero: p.numero, cuidador_email: rep.cuidador_email }, vRep, U.today()); else await db.desfazerPago(p.id); U.toast(b.dataset.rep === "pagar" ? "Marcado como pago à parte" : "Desfeito"); mount(root, { params }); }
     catch { b.disabled = false; U.toast("Não consegui salvar."); }
   });
 }

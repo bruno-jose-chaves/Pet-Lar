@@ -795,3 +795,15 @@ h2.sec.alerta{color:var(--erro)}
 .rep-quando{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line,#e8e3dc)}
 .rep-quando h4{margin:0 0 4px;font-size:var(--fs-3,1rem)}
 .rep-quando th small{display:block;font-weight:400;color:var(--muted,#7a6e66);white-space:normal}
+/* v2.33 · Repasses › Por mês */
+.rep-vista{margin:6px 0 10px}
+.rh-kpis{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.rh-kpis>div{background:var(--cream2,#f7f1ea);border-radius:12px;padding:10px 12px;min-width:0}
+.rh-kpis small{display:block;color:var(--muted,#7a6e66)}
+.rh-kpis b{display:block;font-size:clamp(1.1rem,5.6vw,1.4rem);white-space:nowrap;font-variant-numeric:tabular-nums}
+.rh-kpis span{display:block;font-size:.8rem;color:var(--muted,#7a6e66)}
+.rh-mes{margin-bottom:10px}
+.rh-mes h3{margin:0 0 2px}
+.rh-mes h3 small{font-weight:400;color:var(--muted,#7a6e66);font-size:.8em}
+.rh-pets{margin:0 0 6px}
+.rh-det summary{cursor:pointer;padding:8px 0;color:var(--c-terra,#C7694A);font-weight:600}
