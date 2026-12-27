@@ -130,7 +130,12 @@ with sync_playwright() as p:
     # resumo do serviço aceito
     go(q, "#/hoje", 400); go(q, "#/proposta/v1", 1500); t = q.inner_text("#view")
     check("Serviço aceito: mostra quem cuida e o repasse", q.locator("#quemCuida").count() == 1 and "Bruna" in t and "250" in t)
-    q.click("#quemCuida [data-rep=pagar]"); q.wait_for_timeout(900)
+    check("Serviço v2.32: botão 'Paguei à parte'", "Paguei à parte" in q.inner_text("#quemCuida"))
+    q.click("#quemCuida [data-rep=pagar]"); q.wait_for_timeout(300)
+    check("Serviço v2.32: pergunta antes de marcar como pago à parte", q.locator(".modal [data-ok]").count() == 1 and "conta duas vezes" in q.inner_text(".modal"))
+    q.click(".modal [data-close]"); q.wait_for_timeout(300)
+    check("Serviço v2.32: cancelar não marca nada", not q.evaluate("window.__FAKE_DB.propostas.find(x=>x.id==='v1').repasse_pago_em") and q.locator("#quemCuida [data-rep=pagar]").is_enabled())
+    q.click("#quemCuida [data-rep=pagar]"); q.wait_for_timeout(300); q.click(".modal [data-ok]"); q.wait_for_timeout(900)
     check("Serviço aceito: marca repasse como pago", bool(q.evaluate("window.__FAKE_DB.propostas.find(x=>x.id==='v1').repasse_pago_em")))
     # financeiro › repasses
     q.evaluate("sessionStorage.setItem('petlar_aba_fin','repasses')"); go(q, "#/hoje", 400); go(q, "#/financeiro", 1500); t = q.inner_text("#view")
@@ -138,13 +143,28 @@ with sync_playwright() as p:
     check("Financeiro: repasse a pagar agrupado por pessoa", "Bruna" in t and "350" in t)
     check("Financeiro: já pago listado", "Já pago" in t)
     sem_rolagem(q, "Financeiro Repasses"); q.screenshot(path=str(OUT / "eq_repasses.png"), full_page=True)
-    q.locator("[data-rep=h1][data-acao=pagar]").click(); q.wait_for_timeout(900)
+    q.locator("[data-rep=h1][data-acao=pagar]").click(); q.wait_for_timeout(300); q.click(".modal [data-ok]"); q.wait_for_timeout(900)
     check("Financeiro: 'Paguei' marca o repasse", q.evaluate("window.__FAKE_DB.propostas.find(x=>x.id==='h1').repasse_pago_em") is not None, q.inner_text("body")[-200:])
     # v2.25 · reembolso (Uber) e adiantamento, e acertar
     q.evaluate("""() => { const T = window.__FAKE_DB; const d = new Date().toISOString().slice(0,10); T.propostas.find(x=>x.id==='h1').repasse_pago_em = null;
       T.repasse_lancamentos.push({ id: 'L1', cuidador_email: 'irma@petlar.app', tipo: 'adiantamento', descricao: 'Pix', valor: 500, data: d, quitado_em: null }); }""")
     go(q, "#/hoje", 300); go(q, "#/financeiro", 1500)
     q.click("#repPessoa [data-pessoa='irma@petlar.app']"); q.wait_for_timeout(300)
+    # v2.32 · com Pix lançado, "Paguei à parte" avisa que conta duas vezes; e o bloco Quando pagar fecha com o Falta pagar
+    q.locator("[data-rep=h1][data-acao=pagar]").click(); q.wait_for_timeout(300)
+    check("Repasses v2.32: com Pix lançado, avisa que conta duas vezes e sugere Acertar", "conta duas vezes" in q.inner_text(".modal") and "Acertar" in q.inner_text(".modal") and "500" in q.inner_text(".modal"), q.inner_text(".modal"))
+    q.click(".modal [data-close]"); q.wait_for_timeout(300)
+    check("Repasses v2.32: cancelar mantém o cuidado em aberto", q.evaluate("window.__FAKE_DB.propostas.find(x=>x.id==='h1').repasse_pago_em") is None)
+    q.evaluate("() => { const p = window.__FAKE_DB.propostas.find(x=>x.id==='v1'); window.__v1pago = p.repasse_pago_em; p.repasse_pago_em = null; }")
+    go(q, "#/hoje", 300); go(q, "#/financeiro", 1500); q.click("#repPessoa [data-pessoa='irma@petlar.app']"); q.wait_for_timeout(300)
+    qp = q.evaluate("""() => { const b = document.querySelector('#repConta .rep-quando'); if (!b) return null;
+      const tot = b.querySelector('tr.tot td').innerText; const falta = [...document.querySelectorAll('#repConta > table.rep-tab tr.tot td, #repConta table.rep-tab:first-of-type tr.tot td')][0].innerText; return [tot, falta, b.innerText]; }""")
+    check("Repasses v2.32: 'Quando pagar' com as datas e total igual ao Falta pagar", qp and qp[0] == qp[1] and "Agora" in qp[2] and "fim de" in qp[2], str(qp))
+    sem_rolagem(q, "Repasses com Quando pagar"); q.screenshot(path=str(OUT / "eq_quando_pagar.png"), full_page=True)
+    q.evaluate("() => { window.__FAKE_DB.propostas.find(x=>x.id==='v1').repasse_pago_em = window.__v1pago; }")
+    go(q, "#/hoje", 300); go(q, "#/financeiro", 1500); q.click("#repPessoa [data-pessoa='irma@petlar.app']"); q.wait_for_timeout(300)
+    t = q.inner_text("#view")
+    check("Repasses v2.32: botões com nome claro (Paguei à parte / Já descontei)", "Paguei à parte" in t and "Já descontei" in t and "Dar baixa" not in t)
     q.click("[data-novo=reembolso]"); q.wait_for_timeout(300); q.fill("#lValor", "42,50"); q.fill("#lDesc", "Uber ida e volta"); q.click(".modal [data-ok]"); q.wait_for_timeout(900)
     l = q.evaluate("window.__FAKE_DB.repasse_lancamentos.find(x => x.tipo === 'reembolso')")
     check("Repasses: lança reembolso (Uber R$ 42,50)", l and float(l["valor"]) == 42.5 and l["descricao"] == "Uber ida e volta", str(l))

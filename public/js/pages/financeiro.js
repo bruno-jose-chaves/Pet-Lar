@@ -189,11 +189,11 @@ export async function mount(root) {
     const linhaS = (x, fut) => `<div class="pwrap"><a class="item" href="#/proposta/${x.p.id}"><div class="main"><div class="t">${nomeServ(x.p)}</div>
         <div class="s">${U.svcPill(x.p.servico)} ${U.esc(U.periodo(x.p.data_inicio, x.p.data_fim))}</div></div>
         <div class="r"><div class="v">${U.brl2(x.v)}</div><small class="muted">${x.p.repasse_pago_em ? `pago ${U.fmt(x.p.repasse_pago_em)}` : fut ? "ainda vai acontecer" : "já terminou"}</small></div></a>
-      <div class="qa">${x.p.repasse_pago_em ? `<button class="qa-b" data-rep="${x.p.id}" data-acao="desfazer">Desfazer</button>` : `<button class="qa-b ok" data-rep="${x.p.id}" data-acao="pagar">${ic("check")} Dar baixa</button>`}</div></div>`;
+      <div class="qa">${x.p.repasse_pago_em ? `<button class="qa-b" data-rep="${x.p.id}" data-acao="desfazer">Desfazer</button>` : `<button class="qa-b ok" data-rep="${x.p.id}" data-acao="pagar">${ic("check")} Paguei à parte</button>`}</div></div>`;
     const linhaL = l => `<div class="pwrap"><div class="item"><div class="main"><div class="t">${l.tipo === "reembolso" ? "Reembolso" : "Adiantamento"}${l.descricao ? ` · ${U.esc(l.descricao)}` : ""}</div>
-        <div class="s">${U.fmt(l.data)}${l.quitado_em ? ` · baixa em ${U.fmt(l.quitado_em)}` : ""}</div></div>
+        <div class="s">${U.fmt(l.data)}${l.quitado_em ? ` · ${l.tipo === "reembolso" ? "devolvido" : "descontado"} em ${U.fmt(l.quitado_em)}` : ""}</div></div>
         <div class="r"><div class="v ${l.tipo === "adiantamento" ? "neg" : ""}">${l.tipo === "adiantamento" ? "− " : "+ "}${U.brl2(l.valor)}</div></div></div>
-      <div class="qa">${l.quitado_em ? `<button class="qa-b" data-lanc="${l.id}" data-acao="reabrir">Desfazer</button>` : `<button class="qa-b ok" data-lanc="${l.id}" data-acao="quitar">${ic("check")} Dar baixa</button><button class="qa-b" data-lanc="${l.id}" data-acao="apagar">Apagar</button>`}</div></div>`;
+      <div class="qa">${l.quitado_em ? `<button class="qa-b" data-lanc="${l.id}" data-acao="reabrir">Desfazer</button>` : `<button class="qa-b ok" data-lanc="${l.id}" data-acao="quitar">${ic("check")} ${l.tipo === "reembolso" ? "Já devolvi" : "Já descontei"}</button><button class="qa-b" data-lanc="${l.id}" data-acao="apagar">Apagar</button>`}</div></div>`;
     const sec = (t, n, corpo, dica = "") => corpo ? `<h2 class="sec">${t}${n != null ? ` <span class="count">${n}</span>` : ""}</h2>${dica ? `<p class="muted" style="margin:-4px 0 8px">${dica}</p>` : ""}<div class="list">${corpo}</div>` : "";
     return `${cs.length > 1 ? `<div class="chips" id="repPessoa">${cs.map(x => `<button class="chip ${x.e === c.e ? "on" : ""}" data-pessoa="${U.esc(x.e)}">${U.esc(x.nome)}${x.saldo > 0 ? ` <b class="ch-n">${U.brl(x.saldo)}</b>` : ""}</button>`).join("")}</div>` : ""}
       <div class="panel rep-conta" id="repConta">
@@ -212,6 +212,7 @@ export async function mount(root) {
             + ls.filter(l => l.tipo === "reembolso" && l.quitado_em && l.quitado_em === l.data).reduce((a, l) => a + Number(l.valor), 0);
           return tot ? `<p class="rep-hist">Desde o início, você já pagou <b>${U.brl2(tot)}</b> para ${U.esc(c.nome)}.</p>` : ""; })()}
         <p class="muted" style="margin:6px 0 0">${c.saldo > 0 ? `Dos cuidados que já terminaram, <b>${U.brl2(c.saldo)}</b> já dá para mandar agora.` : c.saldo < 0 ? `Por enquanto você adiantou <b>${U.brl2(-c.saldo)}</b> além do que ela já fez. Isso abate dos próximos.` : "Os cuidados que já terminaram estão pagos."}</p>
+        ${quandoPagar(c, nomeServ)}
         <div class="row-actions rep-acts">
           ${c.saldo > 0 || (c.feitos.length + c.reemb.length + c.adiant.length > 1) ? `<button class="btn primary" data-acertar="${U.esc(c.e)}">${ic("check")} ${c.saldo > 0 ? `Acertar ${U.brl2(c.saldo)}` : "Acertar o que já terminou"}</button>` : ""}
           <button class="btn soft" data-novo="reembolso" data-pessoa-l="${U.esc(c.e)}">+ Reembolso</button>
@@ -220,10 +221,31 @@ export async function mount(root) {
       </div>
       ${sec("Cuidados já feitos", c.feitos.length, c.feitos.map(x => linhaS(x, false)).join(""))}
       ${sec("Reembolsos e adiantamentos em aberto", c.reemb.length + c.adiant.length, [...c.reemb, ...c.adiant].map(linhaL).join(""))}
-      ${sec("Ainda vão acontecer", c.futuros.length, c.futuros.map(x => linhaS(x, true)).join(""), "Entram na conta quando o cuidado terminar. Dá para dar baixa antes, se você já pagou.")}
+      ${sec("Ainda vão acontecer", c.futuros.length, c.futuros.map(x => linhaS(x, true)).join(""), "Cada um entra na conta no dia em que termina.")}
       ${c.semValor.length ? `<h2 class="sec">Sem valor definido <span class="count">${c.semValor.length}</span></h2><div class="list">${c.semValor.map(p => `<a class="item" href="#/proposta/${p.id}/editar"><div class="main"><div class="t">${nomeServ(p)}</div><div class="s">${U.esc(U.periodo(p.data_inicio, p.data_fim))} · toque para definir quanto ela recebe</div></div>${ic("seta")}</a>`).join("")}</div>` : ""}
       ${sec("Já pago", null, [...c.pagos.map(x => linhaS(x, false)), ...c.quitados.map(linhaL)].join(""))}
-      <p class="muted fin-nota"><b>Reembolso</b>: algo que ela pagou e você devolve (Uber, ração, remédio). <b>Adiantamento</b>: dinheiro que você já mandou e abate do que deve. <b>Acertar</b> dá baixa em tudo que está na conta de uma vez.</p>`;
+      <p class="muted fin-nota"><b>Mandou um Pix?</b> Lance em <b>+ Adiantamento</b>: ele abate do que você deve. <b>Reembolso</b>: algo que ela pagou e você devolve (Uber, ração, remédio). <b>Acertar</b>: fecha a conta de uma vez, juntando os cuidados que terminaram com os Pix lançados. <b>Paguei à parte</b>: só para um cuidado pago com um Pix que você <b>não</b> lançou como adiantamento (senão o pagamento conta duas vezes). Nada disso tem a ver com o pet ir embora: isso o painel vê sozinho pela data.</p>`;
+  }
+  // v2.32 · quando pagar: cada cuidado entra na conta no dia em que termina; o que já foi adiantado vai abatendo
+  function quandoPagar(c, nomeServ) {
+    if (!c.futuros.length) return "";
+    const datas = {}; c.futuros.forEach(x => { const d = x.p.data_fim || x.p.data_inicio; (datas[d] = datas[d] || []).push(x); });
+    let acum = c.saldo; const linhas = [];
+    const agora = Math.max(0, acum);
+    linhas.push(`<tr><th>Agora <small>${c.saldo < 0 ? `crédito de ${U.brl2(-c.saldo)}` : "o que já terminou"}</small></th><td>${U.brl2(agora)}</td></tr>`);
+    Object.keys(datas).sort().forEach(d => {
+      const v = datas[d].reduce((a, x) => a + x.v, 0); const antes = Math.max(0, acum); acum = Math.round((acum + v) * 100) / 100;
+      const mandar = Math.round((Math.max(0, acum) - antes) * 100) / 100, coberto = Math.round((v - mandar) * 100) / 100;
+      linhas.push(`<tr><th>${U.fmt(d)} <small>fim de ${datas[d].map(x => nomeServ(x.p)).join(", ")}${coberto > 0.004 ? ` · ${U.brl2(coberto)} já coberto pelo adiantado` : ""}</small></th><td>+ ${U.brl2(mandar)}</td></tr>`);
+    });
+    return `<div class="rep-quando"><h4>Quando pagar</h4><table class="rep-tab"><tbody>${linhas.join("")}
+      <tr class="tot"><th>Total até ${U.fmt(Object.keys(datas).sort().pop())}</th><td>${U.brl2(Math.max(0, acum))}</td></tr></tbody></table></div>`;
+  }
+  async function confirmarAParte(c) {
+    const temPix = c && c.tAdiant > 0;
+    return U.confirmDialog(temPix
+      ? `Você já lançou ${U.brl2(c.tAdiant)} em Pix para ${c.nome}. Se este cuidado foi pago com eles, use Acertar (senão conta duas vezes). Marcar como pago à parte mesmo assim?`
+      : "Marcar como pago à parte? Use só para um Pix que você não lançou como adiantamento.", { ok: "Paguei à parte" });
   }
   function novoLancamento(email, tipo) {
     const m = U.modal(`<h3>${tipo === "reembolso" ? "Reembolso" : "Adiantamento"} · ${U.esc(nomeCuid(email))}</h3>
@@ -262,10 +284,12 @@ export async function mount(root) {
       if (ac2 === "apagar" && !(await U.confirmDialog("Apagar este lançamento?", { ok: "Apagar", danger: true }))) return;
       lc.disabled = true;
       try { if (ac2 === "apagar") await db.delLancamento(lc.dataset.lanc); else await db.quitarLancamento(lc.dataset.lanc, ac2 === "quitar" ? U.today() : null);
-        U.toast(ac2 === "apagar" ? "Apagado" : ac2 === "quitar" ? "Baixa dada" : "Desfeito"); await carregarRepasses(); pintar(); }
+        U.toast(ac2 === "apagar" ? "Apagado" : ac2 === "quitar" ? "Marcado" : "Desfeito"); await carregarRepasses(); pintar(); }
       catch { lc.disabled = false; U.toast("Não consegui salvar."); } return; }
     const rp = e.target.closest("[data-rep]");
-    if (rp) { rp.disabled = true; try { await db.marcarRepasse(rp.dataset.rep, rp.dataset.acao === "pagar" ? U.today() : null); U.toast(rp.dataset.acao === "pagar" ? "Baixa dada" : "Desfeito"); await carregarRepasses(); pintar(); } catch { rp.disabled = false; U.toast("Não consegui salvar."); } return; }
+    if (rp && rp.dataset.acao === "pagar") { const c = contas().find(x => [...x.feitos, ...x.futuros].some(s => s.p.id === rp.dataset.rep));
+      if (!(await confirmarAParte(c))) return; }
+    if (rp) { rp.disabled = true; try { await db.marcarRepasse(rp.dataset.rep, rp.dataset.acao === "pagar" ? U.today() : null); U.toast(rp.dataset.acao === "pagar" ? "Marcado como pago à parte" : "Desfeito"); await carregarRepasses(); pintar(); } catch { rp.disabled = false; U.toast("Não consegui salvar."); } return; }
     const a = e.target.closest("[data-aba]");
     if (a) { aba = a.dataset.aba; sessionStorage.setItem("petlar_aba_fin", aba); pintar(); return; }
     const mm = e.target.closest("[data-mes]");

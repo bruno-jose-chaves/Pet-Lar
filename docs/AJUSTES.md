@@ -437,3 +437,21 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 **Um limite só para todas as casas:** hoje as duas casas têm 4. Se um dia alguém tiver limite diferente, dá para guardar um limite por pessoa em Acessos (precisa de uma coluna nova no banco).
 
 **Testes:** app 287/287 (4 novos da Agenda por casa: 2 + 2 não acende; ajudante com 4 acima do limite acende e o aviso diz de quem; escolhendo Larissa não acende; escolhendo a ajudante acende).
+
+## v2.32 (27/12/2026) · "Dar baixa" confundia; "quando pagar" não aparecia
+**O que aconteceu:** em 26/12, o Bruno tocou em **Dar baixa** nos três cuidados da Letícia que tinham terminado (Chloé PL-2026-112 R$ 231, Luiz Inácio PL-2026-113 R$ 50, Pablo Emilio PL-2026-126 R$ 220), achando que era para dizer que o cachorro já tinha ido embora. Na verdade, "Dar baixa" no cuidado quer dizer "já paguei esse cuidado". Como os Pix dela já estavam lançados como adiantamento, o mesmo dinheiro passou a contar duas vezes e a conta mostrava R$ 501 a menos do que o certo.
+
+**Correção nos dados (27/12, pedido do Bruno):** as três baixas foram desfeitas no banco (`repasse_pago_em` voltou a vazio, só nesses três e só onde estava 26/12). Nada mais foi mexido.
+
+**Ainda para o Bruno confirmar:** dois adiantamentos de R$ 50 lançados em 26/12 (17h35 com data 26/12 e 17h41 com data 23/12). O de 23/12 pode repetir o "Pix 23/12 (sem comprovante)" de R$ 50 que já estava lançado.
+
+**O que mudou no painel:**
+| Antes | Agora |
+|---|---|
+| Cuidado: botão "Dar baixa" | **Paguei à parte**, com confirmação. Se já tem Pix lançado para a pessoa, o aviso diz quanto e manda usar **Acertar**, porque senão conta duas vezes |
+| Serviço aceito (gestão): "Marcar repasse como pago" | **Paguei à parte**, com a mesma confirmação (e o botão não fica travado se cancelar) |
+| Reembolso/adiantamento: "Dar baixa" e "baixa em dd/mm" | **Já devolvi** / **Já descontei** e "devolvido/descontado em dd/mm" |
+| Não havia como ver o que vence em cada data | Bloco **Quando pagar** na conta: "Agora" (o que já terminou, ou o crédito), uma linha por data de fim com os pets e quanto mandar (já abatendo o adiantado) e **Total até dd/mm**, igual ao Falta pagar |
+| Pé da conta explicava só reembolso/adiantamento/acertar | Explica quando usar cada botão e que o pet ir embora o painel vê sozinho pela data |
+
+**Testes:** equipe 103/103 (novos: botão e confirmação no serviço, cancelar não marca e não trava, aviso de "conta duas vezes" com Pix lançado, Quando pagar com total igual ao Falta pagar, nomes novos dos botões, sem rolagem lateral) · app 287/287 · portal 92/92 · versão 6/6 · fichas 21/21.

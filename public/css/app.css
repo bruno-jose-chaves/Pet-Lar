@@ -791,3 +791,7 @@ h2.sec.alerta{color:var(--erro)}
 #fil.chips-quebra{flex-wrap:wrap;overflow:visible}
 .autor-tag{max-width:46vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:inline-block;vertical-align:bottom}
 .pend-card > .fx-ico{flex:0 0 36px;width:36px;height:36px;display:inline-flex;flex-direction:row;font-size:1rem}
+/* v2.32 · Quando pagar (Financeiro › Repasses) */
+.rep-quando{margin-top:12px;padding-top:10px;border-top:1px dashed var(--line,#e8e3dc)}
+.rep-quando h4{margin:0 0 4px;font-size:var(--fs-3,1rem)}
+.rep-quando th small{display:block;font-weight:400;color:var(--muted,#7a6e66);white-space:normal}

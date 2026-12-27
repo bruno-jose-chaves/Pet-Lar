@@ -23,7 +23,7 @@ export async function mount(root, { params }) {
   const vRep = db.valorRepasse(rep);
   const quemCuida = G && rep ? `<div class="panel cuidador-box" id="quemCuida"><h4>${ic("pets")} Quem cuida</h4>
       ${rep.cuidador_email ? `<p style="margin:4px 0"><b>${U.esc(nomeCuid(rep.cuidador_email))}</b>${vRep != null ? ` recebe <b>${U.brl2(vRep)}</b>${rep.repasse_tipo === "pct" ? ` (${Number(rep.repasse_valor)}%)` : ""} · fica para a Pet Lar <b>${U.brl2(Number(val?.valor_total || 0) - vRep)}</b>` : " · valor do repasse ainda não definido"}</p>
-        ${vRep != null ? `<div class="row-actions">${rep.repasse_pago_em ? `<span class="pill aceita">pago em ${U.fmt(rep.repasse_pago_em)}</span><button class="btn soft small" data-rep="desfazer">Desfazer</button>` : `<button class="btn primary small" data-rep="pagar">${ic("check")} Marcar repasse como pago</button>`}</div>` : ""}`
+        ${vRep != null ? `<div class="row-actions">${rep.repasse_pago_em ? `<span class="pill aceita">pago em ${U.fmt(rep.repasse_pago_em)}</span><button class="btn soft small" data-rep="desfazer">Desfazer</button>` : `<button class="btn soft small" data-rep="pagar">${ic("check")} Paguei à parte</button>`}</div>` : ""}`
         : `<p class="muted" style="margin:4px 0">Ninguém escalado. A própria Larissa cuida?</p>`}
       <a class="btn soft small" href="#/proposta/${p.id}/editar" style="margin-top:8px">${rep.cuidador_email ? "Mudar quem cuida ou o valor" : "Escolher quem cuida"}</a></div>` : "";
   const hoje = U.today(), pago = parc.filter(g => g.pago_em).reduce((a, g) => a + Number(g.valor), 0), falta = parc.filter(g => !g.pago_em).reduce((a, g) => a + Number(g.valor), 0);
@@ -54,8 +54,10 @@ export async function mount(root, { params }) {
       </div>
     </div>`;
   root.querySelector("#quemCuida")?.addEventListener("click", async e => {
-    const b = e.target.closest("[data-rep]"); if (!b) return; b.disabled = true;
-    try { await db.marcarRepasse(p.id, b.dataset.rep === "pagar" ? U.today() : null); U.toast(b.dataset.rep === "pagar" ? "Repasse marcado como pago" : "Desfeito"); mount(root, { params }); }
+    const b = e.target.closest("[data-rep]"); if (!b) return;
+    if (b.dataset.rep === "pagar" && !(await U.confirmDialog("Marcar como pago à parte? Use só para um Pix que você não lançou como adiantamento em Financeiro › Repasses (senão conta duas vezes).", { ok: "Paguei à parte" }))) return;
+    b.disabled = true;
+    try { await db.marcarRepasse(p.id, b.dataset.rep === "pagar" ? U.today() : null); U.toast(b.dataset.rep === "pagar" ? "Marcado como pago à parte" : "Desfeito"); mount(root, { params }); }
     catch { b.disabled = false; U.toast("Não consegui salvar."); }
   });
 }
