@@ -1,5 +1,5 @@
 // Conexão com o Supabase + funções de dados (todas as consultas do app passam por aqui)
-import { fmtFone as U_fmtFone, apelido as U_apelido } from "./ui.js";
+import { fmtFone as U_fmtFone, apelido as U_apelido, brl2 as U_brl2 } from "./ui.js";
 const URL_SB = "https://jyzqcazwargpywjmayoh.supabase.co";
 const KEY_SB = "sb_publishable_5VCBmavQviKh0GrvUWmp_A_3Z_HeARk"; // chave pública (segurança fica no RLS do banco)
 
@@ -422,6 +422,14 @@ export const ehAParte = l => String(l?.descricao || "").startsWith("Pago à part
 export const lancadoJaPago = l => l.tipo === "reembolso" && !!l.quitado_em && l.quitado_em === l.data && (!l.created_at || String(l.created_at).slice(0, 10) > l.quitado_em);
 export const saiuPara = l => (l.tipo === "adiantamento" && !String(l.descricao || "").startsWith("Sobra do acerto")) || lancadoJaPago(l);
 // v2.34 · quanto dos Pix em aberto já cobre cada cuidado: primeiro os reembolsos, depois os cuidados do que terminou antes para o que termina depois
+// v2.35 · a situação de um cuidado para mostrar: 100% pago / N% pago · faltam R$ x / a pagar
+export function situacaoCuidado(x, cob, fut) {
+  if (x.p.repasse_pago_em) return { pct: 100, cls: "ok", txt: "100% pago", sub: "", pago: true };
+  const k = cob[x.p.id] || { coberto: 0, falta: x.v };
+  if (k.falta <= 0.004) return { pct: 100, cls: "ok", txt: "100% pago", sub: fut ? "adiantado" : "com os Pix", coberto: true };
+  if (k.coberto > 0.004) { const pct = Math.min(99, Math.floor(k.coberto / x.v * 100)); return { pct, cls: "falta", txt: `${pct}% pago`, sub: `faltam ${U_brl2(k.falta)}`, coberto: true }; }
+  return { pct: 0, cls: fut ? "" : "falta", txt: fut ? "ainda vai acontecer" : "a pagar", sub: "" };
+}
 export function coberturaPix(c) {
   let pool = Math.round((c.tAdiant - c.tReemb) * 100) / 100; const out = {};
   const fim = x => x.p.data_fim || x.p.data_inicio || "";

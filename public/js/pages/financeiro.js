@@ -178,8 +178,9 @@ export async function mount(root) {
     return emails.map(e => ({ e, nome: nomeCuid(e), ...db.contaPessoa(com.filter(x => x.p.cuidador_email === e), lancs.filter(l => l.cuidador_email === e), hoje),
       semValor: reps.filter(p => p.cuidador_email === e && db.valorRepasse(p) == null),
       pagos: com.filter(x => x.p.cuidador_email === e && x.v != null && x.p.repasse_pago_em).slice(0, 15),
-      quitados: lancs.filter(l => l.cuidador_email === e && l.quitado_em && !db.ehAParte(l)).slice(0, 15) }))
-      .filter(c => c.feitos.length || c.futuros.length || c.reemb.length || c.adiant.length || c.semValor.length || c.pagos.length || c.quitados.length || equipe.some(x => x.email === c.e))
+      quitados: lancs.filter(l => l.cuidador_email === e && l.quitado_em && !db.ehAParte(l) && !db.lancadoJaPago(l)).slice(0, 15),
+      avulsos: lancs.filter(l => l.cuidador_email === e && db.lancadoJaPago(l)) }))
+      .filter(c => c.feitos.length || c.futuros.length || c.reemb.length || c.adiant.length || c.semValor.length || c.pagos.length || c.quitados.length || c.avulsos.length || equipe.some(x => x.email === c.e))
       .sort((a, b) => b.saldo - a.saldo);
   }
   function pintarRepasses() {
@@ -187,15 +188,12 @@ export async function mount(root) {
     const sel = sessionStorage.getItem("petlar_rep_pessoa"); const c = cs.find(x => x.e === sel) || cs[0];
     const nomeServ = p => U.esc(petsDe(p).join(" e ") || p.tutor_nome || "Serviço");
     const cob = db.coberturaPix(c);
-    const situacao = (x, fut) => { if (x.p.repasse_pago_em) return { txt: `pago ${U.fmt(x.p.repasse_pago_em)}`, cls: "" };
-      const k = cob[x.p.id] || { coberto: 0, falta: x.v };
-      if (k.falta <= 0.004) return { txt: fut ? "já coberto pelos Pix" : "pago com os Pix", cls: "ok", sem: true };
-      if (k.coberto > 0.004) return { txt: `faltam ${U.brl2(k.falta)}`, cls: "falta", sem: true };
-      return { txt: fut ? "ainda vai acontecer" : "a pagar", cls: fut ? "" : "falta" }; };
+    const situacao = (x, fut) => db.situacaoCuidado(x, cob, fut);
+    const barra = st => st.pct > 0 && st.pct < 100 || st.coberto ? `<span class="rep-barra ${st.cls}" aria-hidden="true"><i style="width:${st.pct}%"></i></span>` : "";
     const linhaS = (x, fut) => `<div class="pwrap"><a class="item" href="#/proposta/${x.p.id}"><div class="main"><div class="t">${nomeServ(x.p)}</div>
-        <div class="s">${U.svcPill(x.p.servico)} ${U.esc(U.periodo(x.p.data_inicio, x.p.data_fim))}</div></div>
-        <div class="r"><div class="v">${U.brl2(x.v)}</div><small class="rep-sit ${situacao(x, fut).cls}">${situacao(x, fut).txt}</small></div></a>
-      <div class="qa">${x.p.repasse_pago_em ? `<button class="qa-b" data-rep="${x.p.id}" data-acao="desfazer">Desfazer</button>` : situacao(x, fut).sem ? "" : `<button class="qa-b ok" data-rep="${x.p.id}" data-acao="pagar">${ic("check")} Paguei à parte</button>`}</div></div>`;
+        <div class="s">${U.svcPill(x.p.servico)} ${U.esc(U.periodo(x.p.data_inicio, x.p.data_fim))}</div>${barra(situacao(x, fut))}</div>
+        <div class="r"><div class="v">${U.brl2(x.v)}</div>${(st => `<small class="rep-sit ${st.cls}">${st.pago ? `pago ${U.fmt(x.p.repasse_pago_em)}` : st.txt}${st.sub ? `<br>${st.sub}` : ""}</small>`)(situacao(x, fut))}</div></a>
+      <div class="qa">${x.p.repasse_pago_em ? `<button class="qa-b" data-rep="${x.p.id}" data-acao="desfazer">Desfazer</button>` : situacao(x, fut).coberto ? "" : `<button class="qa-b ok" data-rep="${x.p.id}" data-acao="pagar">${ic("check")} Paguei à parte</button>`}</div></div>`;
     const linhaL = l => `<div class="pwrap"><div class="item"><div class="main"><div class="t">${db.lancadoJaPago(l) ? "Pago à parte" : l.tipo === "reembolso" ? "Reembolso" : "Adiantamento"}${l.descricao ? ` · ${U.esc(l.descricao)}` : ""}</div>
         <div class="s">${U.fmt(l.data)}${l.quitado_em ? ` · acertado em ${U.fmt(l.quitado_em)}` : ""}</div></div>
         <div class="r"><div class="v ${l.tipo === "adiantamento" ? "neg" : ""}">${l.tipo === "adiantamento" ? "− " : "+ "}${U.brl2(l.valor)}</div></div></div>
@@ -229,11 +227,20 @@ export async function mount(root) {
         </div>
       </div>
       ${sec("Cuidados já feitos", c.feitos.length, c.feitos.map(x => linhaS(x, false)).join(""), c.tAdiant ? "Os Pix lançados vão cobrindo do cuidado que terminou antes para o que terminou depois. Para fechar, use Acertar." : "")}
-      ${sec("Reembolsos e adiantamentos em aberto", c.reemb.length + c.adiant.length, [...c.reemb, ...c.adiant].map(linhaL).join(""))}
+      ${sec("Reembolsos em aberto", c.reemb.length, c.reemb.map(linhaL).join(""), "O que ela pagou e você ainda vai devolver.")}
+      ${c.adiant.length ? `<h2 class="sec">Pix lançados <span class="count">${c.adiant.length}</span></h2><p class="muted" style="margin:-4px 0 8px">Já estão abatendo dos cuidados acima. O Acertar só arquiva tudo em Já pago.</p>
+        <details class="rep-grupo" ${c.adiant.length <= 3 ? "open" : ""}><summary><span>${U.plural(c.adiant.length, "Pix", "Pix")} · ${periodoDatas(c.adiant.map(l => l.data))}</span><b>− ${U.brl2(c.tAdiant)}</b></summary><div class="list">${c.adiant.map(linhaL).join("")}</div></details>` : ""}
       ${sec("Ainda vão acontecer", c.futuros.length, c.futuros.map(x => linhaS(x, true)).join(""), "Cada um entra na conta no dia em que termina.")}
       ${c.semValor.length ? `<h2 class="sec">Sem valor definido <span class="count">${c.semValor.length}</span></h2><div class="list">${c.semValor.map(p => `<a class="item" href="#/proposta/${p.id}/editar"><div class="main"><div class="t">${nomeServ(p)}</div><div class="s">${U.esc(U.periodo(p.data_inicio, p.data_fim))} · toque para definir quanto ela recebe</div></div>${ic("seta")}</a>`).join("")}</div>` : ""}
-      ${sec("Já pago", null, [...c.pagos.map(x => linhaS(x, false)), ...c.quitados.map(linhaL)].join(""))}
+      ${sec("Já pago", null, [...grupoAvulsos(c.avulsos, linhaL), ...c.pagos.map(x => linhaS(x, false)), ...c.quitados.map(linhaL)].join(""))}
       <p class="muted fin-nota"><b>Mandou um Pix?</b> Lance em <b>+ Adiantamento</b>: ele abate do que você deve. <b>Reembolso</b>: algo que ela pagou e você devolve (Uber, ração, remédio). <b>Acertar</b>: fecha a conta de uma vez, juntando os cuidados que terminaram com os Pix lançados. <b>Paguei à parte</b>: só para um cuidado pago com um Pix que você <b>não</b> lançou como adiantamento (senão o pagamento conta duas vezes). <b>Apagar</b>: tira um lançamento feito por engano ou repetido. Nada disso tem a ver com o pet ir embora: isso o painel vê sozinho pela data.</p>`;
+  }
+  // v2.35 · lançado já pago (ex.: os Pix do Pacote 1): agrupa pelo começo da descrição ("Pacote 1 · Pix 25/11" → "Pacote 1")
+  const periodoDatas = ds => { const o = [...ds].sort(); return o[0] === o[o.length - 1] ? `em ${U.fmt(o[0])}` : `de ${U.fmt(o[0])} a ${U.fmt(o[o.length - 1])}`; };
+  function grupoAvulsos(ls, linhaL) {
+    const g = {}; ls.forEach(l => { const k = String(l.descricao || "Pago à parte").split(" · ")[0]; (g[k] = g[k] || []).push(l); });
+    return Object.entries(g).map(([k, xs]) => { const ds = xs.map(l => l.data).sort(), tot = xs.reduce((a, l) => a + Number(l.valor), 0);
+      return xs.length === 1 ? linhaL(xs[0]) : `<details class="rep-grupo"><summary><span>Pago à parte · ${U.esc(k)}<small>${U.plural(xs.length, "Pix", "Pix")} ${periodoDatas(ds)}</small></span><b>+ ${U.brl2(tot)}</b></summary><div class="list">${xs.sort((a, b) => a.data.localeCompare(b.data)).map(linhaL).join("")}</div></details>`; });
   }
   // v2.33 · Por mês: quantos pets ela cuidou, quanto ganhou e quanto recebeu de você, mês a mês
   const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
@@ -262,7 +269,7 @@ export async function mount(root) {
           ${m.ganhou ? `<tr><th>Ela ganhou <small>cuidados que terminaram</small></th><td>${U.brl2(m.ganhou)}</td></tr>` : ""}
           ${m.previsto ? `<tr><th>${m.futuro ? "Vai ganhar" : "Ainda vai ganhar"} <small>${m.futuro ? "cuidados que terminam neste mês" : "terminam ainda este mês"}</small></th><td>${U.brl2(m.previsto)}</td></tr>` : ""}
           ${m.reemb ? `<tr><th>Reembolsos <small>o que ela pagou</small></th><td>${U.brl2(m.reemb)}</td></tr>` : ""}
-          ${m.avulso ? `<tr><th>Pago à parte <small>${U.esc(m.avulsos.map(l => l.descricao || "lançado já pago").join("; "))}</small></th><td>${U.brl2(m.avulso)}</td></tr>` : ""}
+          ${m.avulso ? `<tr><th>Pago à parte <small>${U.esc(Object.entries(m.avulsos.reduce((g, l) => { const k = String(l.descricao || "lançado já pago").split(" · ")[0]; g[k] = (g[k] || 0) + 1; return g; }, {})).map(([k, n]) => n > 1 ? `${k} (${n} Pix)` : k).join("; "))}</small></th><td>${U.brl2(m.avulso)}</td></tr>` : ""}
           ${m.recebeu ? `<tr><th>Recebeu de você <small>${U.plural(m.nPix, "pagamento", "pagamentos")}</small></th><td class="neg">− ${U.brl2(m.recebeu)}</td></tr>` : ""}
           ${saldo != null ? `<tr class="tot"><th>${m.atual ? "Até hoje" : "No fim do mês"}</th><td>${saldo > 0.004 ? `falta ${U.brl2(saldo)}` : saldo < -0.004 ? `adiantado ${U.brl2(-saldo)}` : "em dia"}</td></tr>` : ""}
         </tbody></table>

@@ -494,3 +494,21 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 **Letícia hoje (27/12):** pago com os Pix: Luiz Inácio, Chloé, Pablo Emilio e Hazel; Mayte: faltam R$ 157,50. Gabriela e Ringo: a pagar quando terminarem.
 
 **Testes:** equipe 118/118 (novos: coberto sem botão, sem cobertura com botão, meio coberto mostra quanto falta, Pago à parte em Já pago e no Por mês, Apagar no lugar de Desfazer) · app 288/288 · portal 92/92 · fichas 21/21.
+
+## v2.35 (27/12/2026) · Pacote 1 completo e "100% pago" automático
+**Pedido do Bruno:** faltaram Pix do Pacote 1 (mandou print com 6 Pix); colocar para mostrar tudo, sem mudar a conta atual. E automatizar o "Paguei à parte": quando já pagou o suficiente de um cachorro, aparecer como 100% pago.
+
+**Dados (pelo conector, 27/12 ~22h45):** o lançamento único "Pacote 1 (ajuda inicial, Pix de 10/12 a 13/12)" de R$ 218 virou 6 lançamentos já pagos, um por Pix: 25/11 R$ 50 · 05/12 R$ 80 · 10/12 R$ 80 · 13/12 R$ 8 · 13/12 R$ 80 · 13/12 R$ 50 = **R$ 348** (os dois que faltavam: 25/11 e 05/12, R$ 130). Tipo "reembolso" já acertado na própria data, como antes: **não muda o que ele deve** (falta pagar continua R$ 850,50); muda o "Desde o início" (R$ 1.244 → R$ 1.374) e o Por mês (novembro passa a aparecer com R$ 50).
+
+**O que mudou no painel:**
+| Antes | Agora |
+|---|---|
+| "pago com os Pix" / "faltam R$ x" em texto | Barra em cada cuidado e **100% pago** (verde) / **N% pago · faltam R$ x** / **a pagar**, calculado sozinho pelos Pix lançados |
+| Quem cuida via "a receber" em tudo | Vê **100% recebido** / **N% recebido · faltam R$ x** / **quando terminar**, com a mesma conta |
+| 16 Pix soltos em "Reembolsos e adiantamentos em aberto" | **Reembolsos em aberto** separados; os Pix num bloco **Pix lançados** que abre (aberto quando são até 3) |
+| Lançamentos já pagos soltos em Já pago | Pix do mesmo pacote juntos: **Pago à parte · Pacote 1 · 6 Pix de 25/11 a 13/12 · + R$ 348**, abre para ver cada um (com Apagar) |
+| Por mês listava cada Pix do pacote | "Pacote 1 (5 Pix)" |
+
+**Sem gravar nada sozinho:** o "100%" é só cálculo na tela. Nada é marcado no banco até o Bruno tocar em Acertar (que arquiva em Já pago). Assim um Pix que cobre dois cuidados (ex.: o de R$ 182) não precisa ser dividido.
+
+**Testes:** equipe 122/122 (novos: 100% com barra verde, 60% pago · faltam R$ 100, pacote agrupado que abre com Apagar, quem cuida com 100% recebido e 40% recebido · faltam R$ 150) · app 288/288 · portal 92/92 · fichas 21/21 · versão 6/6.

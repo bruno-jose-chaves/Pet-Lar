@@ -811,3 +811,16 @@ h2.sec.alerta{color:var(--erro)}
 .rep-sit{display:block;color:var(--muted,#7a6e66)}
 .rep-sit.ok{color:var(--ok,#4d7a4f);font-weight:600}
 .rep-sit.falta{color:var(--c-terra-e,#9a4b31);font-weight:600}
+/* v2.35 · barra de quanto do cuidado já está pago; grupos que abrem (Pix lançados, Pacote 1) */
+.rep-barra{display:block;height:5px;border-radius:3px;background:var(--line,#e8e3dc);margin-top:6px;overflow:hidden;max-width:220px}
+.rep-barra i{display:block;height:100%;border-radius:3px;background:var(--c-terra,#C7694A)}
+.rep-barra.ok i{background:var(--ok,#4d7a4f)}
+.rep-grupo{border:1px solid var(--line,#e8e3dc);border-radius:14px;background:var(--card,#fff);margin-bottom:8px}
+.rep-grupo>summary{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:12px 14px;cursor:pointer;list-style:none}
+.rep-grupo>summary::-webkit-details-marker{display:none}
+.rep-grupo>summary span{font-weight:600}
+.rep-grupo>summary small{display:block;font-weight:400;color:var(--muted,#7a6e66)}
+.rep-grupo>summary b{white-space:nowrap;font-variant-numeric:tabular-nums}
+.rep-grupo>summary::after{content:"›";transform:rotate(90deg);color:var(--muted,#7a6e66);font-size:1.2rem;transition:transform .15s}
+.rep-grupo[open]>summary::after{transform:rotate(-90deg)}
+.rep-grupo .list{padding:0 8px 8px}

@@ -87,7 +87,11 @@ export async function mount(root, ctx = {}) {
     const recMes = pagos.reduce((a, x) => a + x.v, 0)
       + quitados.filter(l => l.tipo === "reembolso").reduce((a, l) => a + Number(l.valor), 0);
     const item = (x, txt) => linha(x.p, `<div class="v">${U.brl2(x.v)}</div><small class="muted">${txt}</small>`);
-    const itemL = l => `<div class="item"><div class="main"><div class="t">${l.tipo === "reembolso" ? "Reembolso" : "Adiantamento"}${l.descricao ? ` · ${U.esc(l.descricao)}` : ""}</div><div class="s">${U.fmt(l.data)}${l.quitado_em ? ` · acertado ${U.fmt(l.quitado_em)}` : ""}</div></div>
+    // v2.35 · o mesmo "100% pago / faltam R$ x" que a Larissa vê
+    const cob = db.coberturaPix(c);
+    const itemS = (x, fut) => { const st = db.situacaoCuidado(x, cob, fut);
+      return linha(x.p, `<div class="v">${U.brl2(x.v)}</div><small class="rep-sit ${st.cls}">${st.pct === 100 && st.coberto ? (fut ? "100% adiantado" : "100% recebido") : st.coberto ? `${st.pct}% recebido<br>${st.sub}` : fut ? "quando terminar" : "a receber"}</small>`); };
+    const itemL = l => `<div class="item"><div class="main"><div class="t">${db.lancadoJaPago(l) ? "Pago à parte" : l.tipo === "reembolso" ? "Reembolso" : "Pix"}${l.descricao ? ` · ${U.esc(l.descricao)}` : ""}</div><div class="s">${U.fmt(l.data)}${l.quitado_em ? ` · acertado ${U.fmt(l.quitado_em)}` : ""}</div></div>
       <div class="r"><div class="v ${l.tipo === "adiantamento" ? "neg" : ""}">${l.tipo === "adiantamento" ? "− " : "+ "}${U.brl2(l.valor)}</div></div></div>`;
     const sec = (t, l) => l ? `<h2 class="sec">${t}</h2><div class="list">${l}</div>` : "";
     root.innerHTML = `<h1 class="pg">A receber</h1>
@@ -99,9 +103,9 @@ export async function mount(root, ctx = {}) {
         ${c.tReemb ? `<tr class="sub"><th>· reembolsos</th><td>${U.brl2(c.tReemb)}</td></tr>` : ""}
         <tr><th>Já recebido</th><td class="neg">− ${U.brl2(c.tAdiant)}</td></tr>
         <tr class="tot"><th>${c.falta >= 0 ? "Falta receber" : "Recebido a mais"}</th><td>${U.brl2(Math.abs(c.falta))}</td></tr></tbody></table></div>` : ""}
-      ${sec("Cuidados já feitos", c.feitos.map(x => item(x, "a receber")).join(""))}
+      ${sec("Cuidados já feitos", c.feitos.map(x => itemS(x, false)).join(""))}
       ${sec("Reembolsos e adiantamentos", [...c.reemb, ...c.adiant].map(itemL).join(""))}
-      ${sec("Próximos cuidados", c.futuros.map(x => item(x, "quando terminar")).join(""))}
+      ${sec("Próximos cuidados", c.futuros.map(x => itemS(x, true)).join(""))}
       ${sec("Já recebido", [...pagos.slice(0, 20).map(x => item(x, `pago ${U.fmt(x.p.repasse_pago_em)}`)), ...quitados.slice(0, 10).map(itemL)].join(""))}
       ${!com.some(x => x.v != null) && !lancs.length ? `<div class="empty">Nenhum valor combinado ainda. Quando a Larissa definir quanto você recebe por um cuidado, aparece aqui.</div>` : ""}
       <p class="muted">Os valores são combinados com a Larissa em cada cuidado.</p>`;

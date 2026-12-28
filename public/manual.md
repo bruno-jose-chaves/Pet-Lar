@@ -1,6 +1,6 @@
 # Manual do painel Pet Lar
 
-Versão 2.34 · atualizado em 27/12/2026
+Versão 2.35 · atualizado em 27/12/2026
 
 O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e o dinheiro do negócio. Ele funciona no navegador do celular ou do computador, sem instalar nada.
 
@@ -126,10 +126,11 @@ Também dá para ver e mudar pelo resumo do serviço aceito (caixa **Quem cuida*
 - **Acertar R$ X**: depois de mandar o Pix, dá baixa em tudo da conta de uma vez e guarda esse Pix como "Pix do acerto de dd/mm" (já acertado), para o histórico ficar completo. Se você adiantou a mais, a sobra continua como crédito para os próximos.
 - **Desde o início, você já pagou R$ X**: soma de tudo o que já foi para ela (Pix de adiantamento, Pix de acerto e reembolsos acertados).
 - **Mandou um Pix?** Lance em **+ Adiantamento**. Não precisa marcar nada no cuidado: o Pix já abate da conta.
-- **Situação de cada cuidado**: os Pix lançados vão cobrindo do cuidado que terminou antes para o que terminou depois. Cada um mostra **pago com os Pix** (ou "já coberto pelos Pix", se ainda vai acontecer), **faltam R$ X** ou **a pagar**. O botão **Paguei à parte** só aparece em quem não tem nada coberto.
+- **Situação de cada cuidado**: os Pix lançados vão cobrindo do cuidado que terminou antes para o que terminou depois. Cada um mostra uma barra e **100% pago** (verde), **N% pago · faltam R$ X** ou **a pagar**. Isso é automático: não precisa apertar nada. O botão **Paguei à parte** só aparece em quem não tem nada coberto. Quem cuida vê o mesmo na tela dela (**100% recebido**, **N% recebido · faltam R$ X**).
+- **Pix lançados**: ficam juntos num bloco que abre ("16 Pix · de 16/12 a 27/12"). Eles já abatem dos cuidados; o **Acertar** só arquiva tudo em Já pago.
 - **Paguei à parte** (num cuidado): só quando você pagou aquele cuidado com um Pix que **não** lançou como adiantamento. O painel guarda esse Pix no histórico. Se já tem Pix lançado, ele avisa antes, porque marcar os dois conta o mesmo dinheiro duas vezes.
 - **Apagar** (num reembolso ou adiantamento em aberto): tira um lançamento feito por engano ou repetido. Não tem volta; o painel pergunta antes. Para fechar reembolsos e adiantamentos, use **Acertar**.
-- **Pago à parte** (em **Já pago**): algo que foi lançado já pago, como o **Pacote 1** da Letícia (a ajuda inicial, Pix de 10/12 a 13/12). Não entra no que você deve; entra em "Desde o início" e no Por mês. Tem **Apagar**, não Desfazer.
+- **Pago à parte** (em **Já pago**): algo que foi lançado já pago, como o **Pacote 1** da Letícia (a ajuda inicial: 6 Pix de 25/11 a 13/12, R$ 348). Pix do mesmo pacote ficam juntos num bloco que abre. Não entra no que você deve; entra em "Desde o início" e no Por mês. Tem **Apagar**, não Desfazer.
 - **Desfazer** (em **Já pago**) volta uma marcação. No "Paguei à parte", tira também o Pix que ele tinha guardado.
 - **Por mês** (botão ao lado de **Conta agora**): quantos pets ela cuidou (cachorros e gatos), quantos cuidados, quanto ela ganhou e quanto recebeu de você, desde o início e mês a mês. Cada cuidado conta no mês em que termina. No fim de cada mês aparece o acumulado: quanto faltava pagar ou quanto você tinha adiantado. **Ver os cuidados** abre a lista do mês.
 - Nada disso tem a ver com o pet ir embora: o painel vê pela data de fim quando o cuidado terminou.
@@ -532,6 +533,7 @@ O painel segue a **tabela v2.4** (10/12/2026). Para consultar com exemplos por n
 | 2.32 | 27/12/2026 | Repasses: bloco **Quando pagar** (o que entra na conta em cada data, já abatendo o adiantado). Botão "Dar baixa" do cuidado virou **Paguei à parte**, com aviso quando já tem Pix lançado (evita contar duas vezes); nos lançamentos, **Já devolvi** / **Já descontei**. Explicação nova no pé da conta |
 | 2.33 | 27/12/2026 | Repasses: visão **Por mês** (pets que ela cuidou, cuidados, quanto ganhou e quanto recebeu, mês a mês). Reembolsos e adiantamentos em aberto só têm **Apagar** (saíram "Já descontei" e "Já devolvi"; o Acertar fecha). **Paguei à parte** guarda o Pix no histórico, e Desfazer tira os dois. "Desde o início" não conta mais a sobra do acerto como Pix novo. Trocar de tela rápido não mostra mais "Não consegui abrir esta tela" |
 | 2.34 | 27/12/2026 | Repasses: cada cuidado mostra se já está **pago com os Pix**, quanto **falta** ou se está **a pagar**; o **Paguei à parte** só aparece em quem não tem nada coberto. O Pacote 1 aparece como **Pago à parte** (não como reembolso), com Apagar no lugar de Desfazer, e no Por mês fica em "Pago à parte" e soma no que ela ganhou |
+| 2.35 | 27/12/2026 | Repasses: cada cuidado com barra e **100% pago / N% pago · faltam R$ X**, automático pelos Pix lançados (quem cuida vê **100% recebido**). Pix lançados num bloco que abre. Pacote 1 com os 6 Pix (R$ 348), agrupados em **Pago à parte · Pacote 1** |
 | 2.28 | 24/12/2026 | Repasses: a conta de cada pessoa mostra **Total combinado**, **Já pago** (quanto cobre os cuidados feitos e quanto é adiantado) e **Falta pagar**. O mesmo no A receber de quem cuida |
 | 2.27 | 21/12/2026 | **Busca melhor** (sem acento, com erro de digitação, pelo nome do pet e por telefone). **Telefone padronizado**. **Enquadrar a foto** novo (foto inteira e círculo móvel). Fichas: já ficaram / ainda não vieram e tutor em destaque. **Relatório de visita em espera** |
 | 2.26 | 21/12/2026 | **Editar nome e e-mail** de quem tem acesso. Tela **Fichas dos pets**: um pet por vez, arrasta para preencher só o que falta (com foto e botões rápidos) ou para deixar para depois |
