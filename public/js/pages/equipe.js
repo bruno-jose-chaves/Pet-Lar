@@ -3,6 +3,7 @@
 // com o primeiro nome do tutor e SEM telefone. Quem cuida não lê nenhuma tabela direto.
 import * as U from "../ui.js";
 import * as db from "../db.js";
+import * as H from "../historico.js";
 import { ic } from "../icones.js";
 import { perfil } from "../perfil.js";
 
@@ -94,21 +95,34 @@ export async function mount(root, ctx = {}) {
     const itemL = l => `<div class="item"><div class="main"><div class="t">${db.lancadoJaPago(l) ? "Pago à parte" : l.tipo === "reembolso" ? "Reembolso" : "Pix"}${l.descricao ? ` · ${U.esc(l.descricao)}` : ""}</div><div class="s">${U.fmt(l.data)}${l.quitado_em ? ` · acertado ${U.fmt(l.quitado_em)}` : ""}</div></div>
       <div class="r"><div class="v ${l.tipo === "adiantamento" ? "neg" : ""}">${l.tipo === "adiantamento" ? "− " : "+ "}${U.brl2(l.valor)}</div></div></div>`;
     const sec = (t, l) => l ? `<h2 class="sec">${t}</h2><div class="list">${l}</div>` : "";
-    root.innerHTML = `<h1 class="pg">A receber</h1>
-      <div class="kpis kpis-2"><div class="kpi"><span>${c.falta >= 0 ? "Falta receber" : "Recebido a mais"}</span><b>${U.brl2(Math.abs(c.falta))}</b><small>de ${U.brl2(c.tTotal)} combinados</small></div>
-      <div class="kpi"><span>Já recebido</span><b>${U.brl2(c.tAdiant)}</b><small>${c.adiant.length ? U.plural(c.adiant.length, "Pix", "Pix") : "nenhum Pix ainda"}${recMes ? ` · além de ${U.brl2(recMes)} acertados` : ""}</small></div></div>
-      ${c.tTotal || c.tAdiant ? `<div class="panel"><table class="rep-tab"><tbody>
+    // v2.37 · A receber em duas vistas: Agora (a conta de hoje) e Por mês (quanto recebeu em cada mês)
+    const kpis = `<div class="kpis kpis-2"><div class="kpi"><span>${c.falta >= 0 ? "Falta receber" : "Recebido a mais"}</span><b>${U.brl2(Math.abs(c.falta))}</b><small>de ${U.brl2(c.tTotal)} combinados</small></div>
+      <div class="kpi"><span>Já recebido</span><b>${U.brl2(c.tAdiant)}</b><small>${c.adiant.length ? U.plural(c.adiant.length, "Pix", "Pix") : "nenhum Pix ainda"}${recMes ? ` · além de ${U.brl2(recMes)} acertados` : ""}</small></div></div>`;
+    const pixGrupo = c.adiant.length ? `<h2 class="sec">Pix recebidos</h2><details class="rep-grupo" ${c.adiant.length <= 3 ? "open" : ""}><summary><span>${U.plural(c.adiant.length, "Pix", "Pix")}<small>já abatendo dos cuidados acima</small></span><b>${U.brl2(c.tAdiant)}</b></summary><div class="list">${c.adiant.map(itemL).join("")}</div></details>` : "";
+    const agora = () => `${c.tTotal || c.tAdiant ? `<div class="panel"><table class="rep-tab"><tbody>
         <tr><th>Total combinado</th><td>${U.brl2(c.tTotal)}</td></tr>
         <tr class="sub"><th>· já feitos</th><td>${U.brl2(c.tFeitos)}</td></tr><tr class="sub"><th>· próximos</th><td>${U.brl2(c.tFut)}</td></tr>
         ${c.tReemb ? `<tr class="sub"><th>· reembolsos</th><td>${U.brl2(c.tReemb)}</td></tr>` : ""}
         <tr><th>Já recebido</th><td class="neg">− ${U.brl2(c.tAdiant)}</td></tr>
         <tr class="tot"><th>${c.falta >= 0 ? "Falta receber" : "Recebido a mais"}</th><td>${U.brl2(Math.abs(c.falta))}</td></tr></tbody></table></div>` : ""}
       ${sec("Cuidados já feitos", c.feitos.map(x => itemS(x, false)).join(""))}
-      ${sec("Reembolsos e adiantamentos", [...c.reemb, ...c.adiant].map(itemL).join(""))}
+      ${sec("Reembolsos", c.reemb.map(itemL).join(""))}
+      ${pixGrupo}
       ${sec("Próximos cuidados", c.futuros.map(x => itemS(x, true)).join(""))}
-      ${sec("Já recebido", [...pagos.slice(0, 20).map(x => item(x, `pago ${U.fmt(x.p.repasse_pago_em)}`)), ...quitados.slice(0, 10).map(itemL)].join(""))}
-      ${!com.some(x => x.v != null) && !lancs.length ? `<div class="empty">Nenhum valor combinado ainda. Quando a Larissa definir quanto você recebe por um cuidado, aparece aqui.</div>` : ""}
-      <p class="muted">Os valores são combinados com a Larissa em cada cuidado.</p>`;
+      ${sec("Já recebido", [...pagos.slice(0, 20).map(x => item(x, `pago ${U.fmt(x.p.repasse_pago_em)}`)), ...quitados.slice(0, 10).map(itemL)].join(""))}`;
+    const nomeServ = p => U.esc((p.pets || []).map(x => x.nome).filter(Boolean).join(" e ") || (p.tutor ? `pet de ${p.tutor}` : "Serviço"));
+    const porMes = () => {
+      const h = db.historicoPessoa(com.map(x => ({ p: { ...x.p, proposta_pets: (x.p.pets || []).map(pt => ({ pets: pt })), tutor_nome: x.p.tutor }, v: x.v })), lancs, hoje);
+      return h.meses.length ? H.htmlHistorico(h, { eu: true, titulo: "Desde o início", link: p => `#/equipe/servico/${p.id}`, nomeServ }) : `<div class="empty">Ainda não tem cuidados nem Pix para mostrar por mês.</div>`;
+    };
+    const pintarRec = () => { const v = localStorage.getItem("petlar_eq_rec_vista") === "mes" ? "mes" : "agora";
+      root.innerHTML = `<h1 class="pg">A receber</h1>${kpis}
+        <div class="chips rep-vista" id="recVista" role="tablist"><button class="chip ${v === "agora" ? "on" : ""}" data-vista="agora" role="tab">Agora</button><button class="chip ${v === "mes" ? "on" : ""}" data-vista="mes" role="tab">Por mês</button></div>
+        ${v === "mes" ? porMes() : agora()}
+        ${!com.some(x => x.v != null) && !lancs.length ? `<div class="empty">Nenhum valor combinado ainda. Quando a Larissa definir quanto você recebe por um cuidado, aparece aqui.</div>` : ""}
+        <p class="muted">Os valores são combinados com a Larissa em cada cuidado.</p>`; };
+    pintarRec();
+    root.addEventListener("click", e => { const b = e.target.closest("#recVista [data-vista]"); if (!b) return; try { localStorage.setItem("petlar_eq_rec_vista", b.dataset.vista); } catch { } pintarRec(); });
     return;
   }
 

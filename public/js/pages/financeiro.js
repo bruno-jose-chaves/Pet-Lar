@@ -4,6 +4,7 @@
 //  · Resumo    — como foi o mês? (vendido × entrou, por serviço, comparação com o mês anterior)
 import * as U from "../ui.js";
 import * as db from "../db.js";
+import * as H from "../historico.js";
 import { pixPayload } from "../pix.js";
 import * as F from "../filtros.js";
 import { ic } from "../icones.js";
@@ -242,41 +243,11 @@ export async function mount(root) {
     return Object.entries(g).map(([k, xs]) => { const ds = xs.map(l => l.data).sort(), tot = xs.reduce((a, l) => a + Number(l.valor), 0);
       return xs.length === 1 ? linhaL(xs[0]) : `<details class="rep-grupo"><summary><span>Pago à parte · ${U.esc(k)}<small>${U.plural(xs.length, "Pix", "Pix")} ${periodoDatas(ds)}</small></span><b>+ ${U.brl2(tot)}</b></summary><div class="list">${xs.sort((a, b) => a.data.localeCompare(b.data)).map(linhaL).join("")}</div></details>`; });
   }
-  // v2.33 · Por mês: quantos pets ela cuidou, quanto ganhou e quanto recebeu de você, mês a mês
-  const MESES = ["janeiro", "fevereiro", "março", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
-  const nomeMes = ym => { const [a, m] = ym.split("-"); return `${MESES[Number(m) - 1].replace(/^./, x => x.toUpperCase())} de ${a}`; };
-  const contaPets = ps => { const n = { cao: 0, gato: 0, outro: 0 }; ps.forEach(p => n[p.especie === "gato" ? "gato" : p.especie && p.especie !== "cao" ? "outro" : "cao"]++);
-    const partes = [n.cao && U.plural(n.cao, "cachorro", "cachorros"), n.gato && U.plural(n.gato, "gato", "gatos"), n.outro && U.plural(n.outro, "outro pet", "outros pets")].filter(Boolean);
-    return partes.join(" e ") || "nenhum pet"; };
+  // v2.33 · Por mês: quantos pets ela cuidou, quanto ganhou e quanto recebeu de você, mês a mês (v2.37: desenho em historico.js)
   function porMes(c, nomeServ) {
-    const hoje = U.today();
-    const h = db.historicoPessoa(reps.filter(p => p.cuidador_email === c.e).map(p => ({ p, v: db.valorRepasse(p) })), lancs.filter(l => l.cuidador_email === c.e), hoje);
+    const h = db.historicoPessoa(reps.filter(p => p.cuidador_email === c.e).map(p => ({ p, v: db.valorRepasse(p) })), lancs.filter(l => l.cuidador_email === c.e), U.today());
     if (!h.meses.length) return `<div class="empty">Ainda não tem cuidados nem Pix de ${U.esc(c.nome)}.</div>`;
-    const t = h.tot;
-    const kpis = `<div class="panel rh-resumo"><h3 style="margin:0 0 8px">${U.esc(c.nome)} · desde o início</h3><div class="rh-kpis">
-      <div><small>Pets que cuidou</small><b>${t.pets.length}</b><span>${contaPets(t.pets)}</span></div>
-      <div><small>Cuidados</small><b>${t.cuidados}</b><span>contando os que estão acontecendo</span></div>
-      <div><small>Ela ganhou</small><b>${U.brl2(t.ganhou + t.avulso)}</b><span>${t.avulso ? `com ${U.brl2(t.avulso)} pagos à parte` : "cuidados que terminaram"}${t.previsto ? ` · + ${U.brl2(t.previsto)} dos próximos` : ""}</span></div>
-      <div><small>Recebeu de você</small><b>${U.brl2(t.recebeu)}</b><span>${U.plural(t.nPix, "pagamento", "pagamentos")}</span></div></div></div>`;
-    const cartao = m => {
-      const pets = Object.values(m.pets), saldo = m.saldoFim;
-      const linhas = m.cuidados.sort((a, b) => a.fim.localeCompare(b.fim)).map(x => `<a class="item" href="#/proposta/${x.p.id}"><div class="main"><div class="t">${nomeServ(x.p)}</div>
-          <div class="s">${U.svcPill(x.p.servico)} ${U.esc(U.periodo(x.p.data_inicio, x.p.data_fim))}</div></div>
-          <div class="r"><div class="v">${U.brl2(x.v)}</div><small class="muted">${x.feito ? "terminou" : "previsto"}</small></div></a>`).join("");
-      return `<div class="panel rh-mes" data-ym="${m.ym}"><h3>${nomeMes(m.ym)}${m.atual ? " <small>até hoje</small>" : m.futuro ? " <small>previsto</small>" : ""}</h3>
-        <p class="muted rh-pets">${m.cuidados.length ? `${U.plural(m.cuidados.length, "cuidado", "cuidados")} · ${contaPets(pets)}${pets.length ? `: ${pets.map(p => U.esc(p.rotulo || p.nome)).join(", ")}` : ""}` : "Sem cuidados terminando neste mês"}</p>
-        <table class="rep-tab"><tbody>
-          ${m.ganhou ? `<tr><th>Ela ganhou <small>cuidados que terminaram</small></th><td>${U.brl2(m.ganhou)}</td></tr>` : ""}
-          ${m.previsto ? `<tr><th>${m.futuro ? "Vai ganhar" : "Ainda vai ganhar"} <small>${m.futuro ? "cuidados que terminam neste mês" : "terminam ainda este mês"}</small></th><td>${U.brl2(m.previsto)}</td></tr>` : ""}
-          ${m.reemb ? `<tr><th>Reembolsos <small>o que ela pagou</small></th><td>${U.brl2(m.reemb)}</td></tr>` : ""}
-          ${m.avulso ? `<tr><th>Pago à parte <small>${U.esc(Object.entries(m.avulsos.reduce((g, l) => { const k = String(l.descricao || "lançado já pago").split(" · ")[0]; g[k] = (g[k] || 0) + 1; return g; }, {})).map(([k, n]) => n > 1 ? `${k} (${n} Pix)` : k).join("; "))}</small></th><td>${U.brl2(m.avulso)}</td></tr>` : ""}
-          ${m.recebeu ? `<tr><th>Recebeu de você <small>${U.plural(m.nPix, "pagamento", "pagamentos")}</small></th><td class="neg">− ${U.brl2(m.recebeu)}</td></tr>` : ""}
-          ${saldo != null ? `<tr class="tot"><th>${m.atual ? "Até hoje" : "No fim do mês"}</th><td>${saldo > 0.004 ? `falta ${U.brl2(saldo)}` : saldo < -0.004 ? `adiantado ${U.brl2(-saldo)}` : "em dia"}</td></tr>` : ""}
-        </tbody></table>
-        ${linhas ? `<details class="rh-det"><summary>Ver os cuidados</summary><div class="list">${linhas}</div></details>` : ""}</div>`;
-    };
-    return `${kpis}<h2 class="sec">Mês a mês</h2>${h.meses.map(cartao).join("")}
-      <p class="muted fin-nota">Cada cuidado conta no mês em que termina (uma hospedagem de 21/12 a 08/01 entra em janeiro). <b>Recebeu de você</b> soma os Pix lançados como adiantamento, os acertos e o que foi pago à parte. <b>No fim do mês</b> é o acumulado até ali: quanto faltava pagar ou quanto você tinha adiantado.</p>`;
+    return H.htmlHistorico(h, { eu: false, titulo: `${c.nome} · desde o início`, link: p => `#/proposta/${p.id}`, nomeServ });
   }
   // v2.32 · quando pagar: cada cuidado entra na conta no dia em que termina; o que já foi adiantado vai abatendo
   function quandoPagar(c, nomeServ) {

@@ -225,8 +225,19 @@ async function entrar(s) {
     $("#root").innerHTML = `<div class="login"><div class="box"><img src="/assets/logo-petlar.webp" alt="Pet Lar" width="180"><p class="msg err">O e-mail ${esc(perfil.email || "")} não tem mais acesso ao painel. Fale com o administrador.</p><button class="btn soft" id="bSairX">Sair</button></div></div>`;
     $("#bSairX").onclick = sair; return;
   }
+  if (gestao()) await baixasDoDia(sb); // v2.37 · antes da primeira tela, para ela já vir com as baixas do dia
   shell(); route();
   if (s.user?.user_metadata?.trocar_senha) trocarProvisoria();
+}
+// v2.37 · regra da Pet Lar: sinal pago na reserva, restante pago na entrega. O banco dá essas baixas (função baixa_entregas);
+// o painel pede uma vez por dia neste aparelho. Sem a função no banco (ou sem resposta em 2,5 s), segue sem travar.
+async function baixasDoDia(sb) {
+  const hoje = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Sao_Paulo" }), k = "petlar_baixas_dia";
+  try { if (localStorage.getItem(k) === hoje) return; } catch { }
+  try {
+    const r = await Promise.race([sb.rpc("baixa_entregas"), new Promise(res => setTimeout(() => res({ error: "sem resposta" }), 2500))]);
+    if (!r.error) try { localStorage.setItem(k, hoje); } catch { }
+  } catch { }
 }
 // A-04: entrou com senha provisória → precisa criar a própria senha antes de usar o painel
 function trocarProvisoria() {
@@ -258,7 +269,7 @@ async function start() {
   if (!session) loginView();
 }
 
-export const VERSAO = "2.36";
+export const VERSAO = "2.37";
 
 // L-39 · no celular, o nome da tela na barra de cima só aparece quando o título grande da página sai da tela.
 let obsTit = null, obsMut = null;

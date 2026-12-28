@@ -258,3 +258,9 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 
 /* L-27: cinza de texto com contraste */
 
+/* v2.37 · duas opções: um QR do sinal para cada */
+.cond .pix-duplo{flex-wrap:wrap;gap:14px 22px}
+.cond .pix-op{display:flex;align-items:center;gap:10px}
+.cond .pix-op .pix-qr{width:88px;height:88px}
+.cond .pix-dica{flex:1 1 220px}
+.cond .pix-op .pix-t > span.pix-v{font-family:"Playfair Display",serif;font-size:20px;font-weight:700;color:var(--terra);line-height:1.2}

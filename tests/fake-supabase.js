@@ -150,6 +150,15 @@
     const papelAtual = () => (T.admins.find(x => x.email === session.user.email) || {}).papel || "admin";
     if (window.__FAKE_SEM_EQUIPE && /cuidador/.test(fn)) return Promise.resolve({ data: null, error: { message: "function not found" } });
     if (fn === "equipe_nomes") return Promise.resolve(papelAtual() === "cuidador" ? { data: [], error: null } : { data: T.admins.map(a => ({ email: a.email, nome: a.nome || a.email.split("@")[0] })), error: null });
+    if (fn === "baixa_entregas") { // v2.37 · mesma regra da função do banco: sinal na reserva, restante depois da entrega
+      window.__BAIXAS = (window.__BAIXAS || 0) + 1;
+      if (window.__FAKE_SEM_BAIXA) return Promise.resolve({ data: null, error: { message: "function baixa_entregas does not exist" } });
+      if (!["admin", "gestora"].includes(papelAtual())) return Promise.resolve({ data: 0, error: null });
+      const hoje = new Date().toLocaleDateString("sv-SE"); let n = 0;
+      T.pagamentos.forEach(g => { const p = T.propostas.find(x => x.id === g.proposta_id); if (!p || p.status !== "aceita" || g.pago_em || g.auto_em) return;
+        const fim = p.data_fim || p.data_inicio, sinal = /sinal/i.test(g.descricao || "");
+        if (sinal || fim < hoje) { g.pago_em = sinal ? (g.vencimento < hoje ? g.vencimento : hoje) : fim; g.forma = g.forma || "pix"; g.auto_em = hoje; n++; } });
+      return Promise.resolve({ data: n, error: null }); }
     if (fn === "equipe_cuidadores") return Promise.resolve(["admin", "gestora"].includes(papelAtual())
       ? { data: T.admins.filter(a => a.papel === "cuidador").map(a => ({ email: a.email, nome: a.nome || a.email.split("@")[0] })), error: null } : { data: [], error: null });
     if (fn === "cuidador_servicos") {

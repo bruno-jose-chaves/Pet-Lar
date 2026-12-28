@@ -824,3 +824,8 @@ h2.sec.alerta{color:var(--erro)}
 .rep-grupo>summary::after{content:"›";transform:rotate(90deg);color:var(--muted,#7a6e66);font-size:1.2rem;transition:transform .15s}
 .rep-grupo[open]>summary::after{transform:rotate(-90deg)}
 .rep-grupo .list{padding:0 8px 8px}
+/* v2.37 · Por mês: valor recebido/pago no mês no topo do cartão */
+.rh-mes-top{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.rh-mes-v{text-align:right;flex:none}
+.rh-mes-v b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ok,#4d7a4f)}
+.rh-mes-v small{color:var(--muted,#7a6e66)}

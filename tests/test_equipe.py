@@ -103,6 +103,17 @@ with sync_playwright() as p:
     go(q, "#/equipe", 300); go(q, "#/equipe/receber"); t = q.inner_text("#view")
     check("Cuidador v2.35: cuidado feito coberto aparece '100% recebido'", "100% recebido" in t, t[:600])
     check("Cuidador v2.35: próximo meio adiantado mostra quanto falta", "40% recebido" in t and "faltam R$ 150" in t, t[:900])
+    # v2.37 · A receber › Por mês: quanto ela recebeu em cada mês
+    check("Cuidador v2.37: A receber tem 'Agora' e 'Por mês'", q.locator("#recVista [data-vista=mes]").count() == 1 and q.locator("#recVista .chip.on[data-vista=agora]").count() == 1)
+    check("Cuidador v2.37: Pix recebidos num bloco (530)", q.locator("details.rep-grupo", has_text="Pix").count() == 1 and "R$ 530" in q.locator("details.rep-grupo").first.inner_text())
+    q.click("#recVista [data-vista=mes]"); q.wait_for_timeout(400); t = q.inner_text("#view")
+    mesq = q.locator(".rh-mes", has_text="até hoje").first.inner_text() if q.locator(".rh-mes", has_text="até hoje").count() else ""
+    check("Cuidador v2.37: Por mês mostra quanto recebeu no mês (R$ 530) e o resumo dela", "Pets que você cuidou" in t and "Você recebeu" in t and "R$ 530" in mesq and "recebido no mês" in mesq, mesq[:300])
+    check("Cuidador v2.37: Por mês nunca mostra o valor do cliente (R$ 1.000)", "1.000" not in q.inner_text("body"))
+    sem_rolagem(q, "Cuidador Por mês"); q.screenshot(path=str(OUT / "eq_receber_mes.png"), full_page=True)
+    go(q, "#/equipe", 300); go(q, "#/equipe/receber")
+    check("Cuidador v2.37: a vista escolhida fica lembrada", q.locator("#recVista .chip.on[data-vista=mes]").count() == 1)
+    q.click("#recVista [data-vista=agora]"); q.wait_for_timeout(300)
     q.evaluate("() => { window.__FAKE_DB.repasse_lancamentos = window.__FAKE_DB.repasse_lancamentos.filter(l => l.id !== 'AQ'); }")
     go(q, "#/equipe", 300); go(q, "#/equipe/receber"); t = q.inner_text("#view")
     sem_rolagem(q, "Cuidador A receber"); q.screenshot(path=str(OUT / "eq_receber.png"), full_page=True)
@@ -248,6 +259,12 @@ with sync_playwright() as p:
         if "Não consegui abrir" in q.inner_text("#view") or not ops or len(ops) != len(set(ops)): ruins.append((i, ops, q.inner_text("#view")[:60]))
     q.evaluate("window.__FAKE_ATRASO = 0")
     check("Editor v2.36: abrir e editar logo em seguida abre certo, sem pessoa repetida em 'Pessoa'", not ruins, str(ruins))
+    # v2.37 · duas pessoas diferentes com o mesmo nome: as duas aparecem, diferenciadas pelo e-mail
+    q.evaluate("() => { window.__FAKE_DB.admins.push({ email: 'bruna.souza@petlar.app', nome: 'Bruna', papel: 'cuidador' }); }")
+    q.evaluate("async () => { const m = await import('/js/db.js'); m.invalidate('cuidadores'); }"); go(q, "#/hoje", 300); go(q, "#/proposta/h1/editar", 2500)
+    ops = q.evaluate("[...document.querySelectorAll('#cuidSel option')].map(o => o.value + '=' + o.textContent)")
+    check("Editor v2.37: duas 'Bruna' com e-mails diferentes aparecem as duas, cada uma com o começo do e-mail", any(o.startswith("irma@") and "(irma)" in o for o in ops) and any(o.startswith("bruna.souza@") and "(bruna.souza)" in o for o in ops), str(ops))
+    q.evaluate("async () => { window.__FAKE_DB.admins = window.__FAKE_DB.admins.filter(a => a.email !== 'bruna.souza@petlar.app'); const m = await import('/js/db.js'); m.invalidate('cuidadores'); }")
     # Propostas › Aceitas
     q.evaluate("sessionStorage.removeItem('petlar_aceitas_quando'); sessionStorage.removeItem('petlar_aceitas_quem')")
     go(q, "#/propostas/aceitas", 1500); t = q.inner_text("#view")

@@ -681,7 +681,7 @@ export async function mount(root, ctx) {
       <div class="cond">
         <div><b>Pagamento</b>Pix · 50% na confirmação e 50% ao final do serviço</div>
         <div><b>Remarcação</b>Sem custo, avisando com 24h de antecedência</div>
-        ${S.alt && !S.escolhida ? `<div><b>Pix do sinal</b>Mando assim que você escolher a opção</div>` : pixBox(Rp)}
+        ${S.alt && !S.escolhida ? pixBoxDuplo() : pixBox(Rp)}
       </div>
       ${S.obs?`<div class="obs">${esc(S.obs)}</div>`:""}
       <div class="end"><div><div style="font-size:13px;color:#4C443E">Qualquer dúvida, é só me chamar. Com carinho,</div><div class="sign">Lari</div></div></div>
@@ -752,6 +752,9 @@ export async function mount(root, ctx) {
     if (!lista) { $("#cardCuid").style.display = "none"; return; } // banco ainda sem o recurso
     const ops = [...new Map(lista.map(c => [String(c.email).trim().toLowerCase(), c.nome])).entries()]; if (S.cuidador_email && !ops.some(([e]) => e === S.cuidador_email)) ops.push([S.cuidador_email, S.cuidador_email.split("@")[0]]);
     sel.querySelectorAll('option:not([value=""])').forEach(o => o.remove()); // v2.36 · nunca a mesma pessoa duas vezes
+    // v2.37 · pessoas diferentes (e-mails diferentes) com o mesmo nome: as duas aparecem, com o começo do e-mail para diferenciar
+    const nomesRep = ops.map(([, n]) => String(n || "").trim().toLowerCase());
+    ops.forEach((o, i) => { if (nomesRep.filter(x => x === nomesRep[i]).length > 1) o[1] = `${o[1]} (${o[0].split("@")[0]})`; });
     sel.insertAdjacentHTML("beforeend", ops.map(([e, n]) => `<option value="${esc(e)}">${esc(n)}</option>`).join(""));
     sel.value = S.cuidador_email || ""; $("#cuidVazio").style.display = ops.length ? "none" : "block"; infoRepasse();
   });
@@ -773,6 +776,22 @@ export async function mount(root, ctx) {
     }
     return `<div class="pix-box"><div class="pix-qr">${pixState.url ? `<img src="${pixState.url}" alt="QR Code do Pix">` : ""}</div>
       <div class="pix-t"><b>Pix do sinal</b><span class="pix-v">${brl2(p.valor)}</span><span>para confirmar as datas. Abra o app do banco, escolha <i>Pix</i> e aponte a câmera para o QR${SET.pix_chave ? `, ou use a chave <span class="pix-ch">${esc(SET.pix_chave)}</span>` : ""}.</span></div></div>`;
+  }
+
+  // v2.37 · proposta com duas opções e nenhuma escolhida: um QR do sinal para cada opção (antes ia sem Pix)
+  const qrCache = {};
+  function qrUrl(payload) {
+    if (qrCache[payload] === undefined) { qrCache[payload] = ""; pixQR(payload, 6).then(u => { qrCache[payload] = u; if (alive) renderPage(); }).catch(() => {}); }
+    return qrCache[payload];
+  }
+  function pixOpcoes() { return [1, 2].map(n => ({ n, p: withOpt(n, () => pixInfo(calc())) })); }
+  function pixBoxDuplo() {
+    const ps = pixOpcoes();
+    if (ps.some(x => !x.p)) return `<div><b>Pix do sinal</b>Mando assim que você escolher a opção</div>`;
+    if (ps[0].p.valor === ps[1].p.valor) return pixBox(withOpt(1, calc)); // sinal igual nas duas: um QR só
+    return `<div class="pix-box pix-duplo">${ps.map(({ n, p }) => `<div class="pix-op"><div class="pix-qr">${qrUrl(p.payload) ? `<img src="${qrUrl(p.payload)}" alt="QR Code do Pix da opção ${n}">` : ""}</div>
+        <div class="pix-t"><b>Opção ${n}</b><span class="pix-v">${brl2(p.valor)}</span></div></div>`).join("")}
+      <div class="pix-t pix-dica"><b>Pix do sinal</b><span>Pague o sinal da opção que escolher: abra o app do banco, escolha <i>Pix</i> e aponte a câmera para o QR dela${SET.pix_chave ? `, ou use a chave <span class="pix-ch">${esc(SET.pix_chave)}</span> com o valor da opção` : ""}.</span></div></div>`;
   }
 
   /* ================= cabeçalho / status ================= */
@@ -1056,7 +1075,13 @@ export async function mount(root, ctx) {
         t += `\n*Opção ${n}${n === pr ? (S.escolhida ? " (escolhida)" : " (recomendada)") : ""}:* ${r.title}${pe.data_inicio ? " (" + U.periodo(pe.data_inicio, pe.data_fim) + ")" : ""}\n💛 *${brl(r.final)}*${r.save >= 1 && S.mostrarDesc !== false ? ` (de ${brl(r.full)})` : ""}\n`; });
       const Rp = withOpt(pr, calc); const px = S.escolhida ? pixInfo(Rp) : null;
       t += `\nPara confirmar: 50% de sinal e o restante ao final do serviço.`;
-      t += S.escolhida ? (px ? `\n\nPix do sinal (${brl2(sinalDe(Rp))}, copia e cola):\n${px.payload}` : "") : `\nMe conta qual opção prefere que eu já te mando o Pix do sinal 😊`;
+      if (S.escolhida) t += px ? `\n\nPix do sinal (${brl2(sinalDe(Rp))}, copia e cola):\n${px.payload}` : "";
+      else { // v2.37 · sem opção escolhida: manda o Pix do sinal de cada opção
+        const ps = pixOpcoes();
+        if (ps.every(x => x.p)) t += ps[0].p.valor === ps[1].p.valor ? `\n\nPix do sinal (${brl2(ps[0].p.valor)}, vale para as duas opções, copia e cola):\n${ps[0].p.payload}`
+          : `\nÉ só me contar qual opção prefere e pagar o sinal dela pelo Pix:` + ps.map(({ n, p }) => `\n\n*Opção ${n}* · sinal ${brl2(p.valor)} (copia e cola):\n${p.payload}`).join("");
+        else t += `\nMe conta qual opção prefere que eu já te mando o Pix do sinal 😊`;
+      }
       return t + `\n\nQualquer dúvida é só me chamar!\nLari · Pet Lar`;
     }
     const per = periodoDe(); const p = pixInfo(R); const nomes = namesList(S.pets);

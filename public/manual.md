@@ -1,6 +1,6 @@
 # Manual do painel Pet Lar
 
-Versão 2.36 · atualizado em 27/12/2026
+Versão 2.37 · atualizado em 28/12/2026
 
 O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e o dinheiro do negócio. Ele funciona no navegador do celular ou do computador, sem instalar nada.
 
@@ -137,6 +137,8 @@ Também dá para ver e mudar pelo resumo do serviço aceito (caixa **Quem cuida*
 - "Ainda vão acontecer" mostra os próximos cuidados dela (entram na conta quando terminarem).
 - "Sem valor definido": escalada, mas sem valor combinado. Toque para definir.
 
+**A receber da Letícia (quem cuida)** tem duas vistas: **Agora** (a conta de hoje, com cada cuidado em "100% recebido" ou "N% recebido · faltam R$ X" e os Pix num bloco) e **Por mês** (quanto ela recebeu em cada mês, quanto ganhou, quantos pets cuidou e o acumulado no fim do mês). A vista escolhida fica lembrada.
+
 **Ela vê só o que vai receber**: o repasse dela, os reembolsos e adiantamentos dela. Nunca o valor que o cliente paga, nem o telefone do tutor. Em **A receber**, os dois números do alto são **Falta receber** e **Já recebido** (os Pix, mais o que já foi acertado). A Agenda abre com "Oi, (primeiro nome)!". Na ficha do pet aparece só o que está preenchido, com "Ainda sem: …" para o que falta e "Dúvida? Fale com a Larissa".
 
 **Etiqueta e agenda por pessoa:** em **Hoje**, nas listas de propostas e na Agenda, cada serviço aceito tem a etiqueta de quem cuida (Larissa, quando ninguém foi escalado). Na **Agenda**, os botões **Todos · Larissa · (nome)** mostram o calendário de cada uma separado.
@@ -218,7 +220,7 @@ Serve para mandar, no mesmo PDF, duas alternativas para o cliente escolher. Por 
 2. Mude o que for diferente: serviço, datas, desconto, adicionais ou valor combinado. **O desconto (e o valor combinado) é de cada opção**: o passo 4 mostra "Desconto especial da opção N", embaixo aparece o desconto das duas e o botão **Usar o mesmo desconto nas duas**. Use as abas **Opção 1** e **Opção 2** para alternar entre elas. Cliente e recado valem para as duas.
    - **Pets diferentes em cada opção:** com mais de um pet, aparece **Pets nesta opção** logo abaixo das abas. Toque no pet para tirar ou pôr de volta naquela opção. Ex.: opção 1 com os dois gatos (visitas), opção 2 só com um (hospedagem). O preço, o PDF ("Para Mimi") e o aceite usam só os pets daquela opção. Cada opção precisa de pelo menos 1 pet.
 3. A opção com ⭐ é a **recomendada**: fica em destaque no PDF e no card. Para trocar, abra a outra opção e toque em **Recomendar a opção**.
-4. No PDF, no card e na mensagem aparecem as duas, cada uma com o seu valor. O Pix do sinal só vai depois que o cliente escolher.
+4. No PDF, no card e na mensagem aparecem as duas, cada uma com o seu valor. O **Pix do sinal vai junto para cada opção**: no PDF, um QR para cada uma; na mensagem, um Pix copia e cola para cada uma (se o sinal for igual nas duas, vai um só).
 5. Quando o cliente responder: menu ••• → **Aceitou a opção 1** ou **Aceitou a opção 2**. O sinal e o saldo saem com o valor da opção escolhida, e ela passa a aparecer como "Escolhida". Se precisar mandar de novo, o PDF já sai com o QR do Pix.
 
 Na lista de propostas, na agenda e nos totais conta a opção recomendada (ou a escolhida, depois da resposta). Para voltar a ter uma opção só, abra a que quer tirar e toque em **remover opção**.
@@ -298,6 +300,7 @@ Dá para fazer tudo direto da lista, sem abrir o orçamento: em **A fazer** e **
 Dentro do orçamento também funciona:
 
 - **Aceitou:** menu ••• → **Cliente aceitou**. O sistema lança duas parcelas no Financeiro: o sinal de 50% (vence hoje) e o saldo de 50% (vence no último dia do serviço). O serviço aparece na Agenda e em Hoje.
+- **Regra do sinal e do restante (v2.37):** o cliente paga o **sinal quando reserva** (proposta aceita) e o **restante quando você entrega o pet**. O painel dá essas baixas sozinho: o sinal fica pago na reserva, e o restante fica pago no dia seguinte ao fim do serviço, com a data da entrega. No dia da entrega ele ainda aparece em **A receber**, como lembrete. Se um cliente não pagou, abra a parcela e toque em **Desmarcar**: ela volta para A receber e o painel não dá baixa nela de novo.
 - **Recebeu o dinheiro:** Financeiro → **A receber** → **Recebi**. Já vem com Pix, o valor da parcela e a data de hoje; é só confirmar. Também dá para fazer isso dentro da proposta, no quadro Pagamentos.
 - **Recusou:** menu ••• → **Cliente recusou**. Entra na taxa de aceite.
 - **Desistiu depois de aceitar:** menu ••• → **Cancelar serviço**.
@@ -535,6 +538,7 @@ O painel segue a **tabela v2.4** (10/12/2026). Para consultar com exemplos por n
 | 2.34 | 27/12/2026 | Repasses: cada cuidado mostra se já está **pago com os Pix**, quanto **falta** ou se está **a pagar**; o **Paguei à parte** só aparece em quem não tem nada coberto. O Pacote 1 aparece como **Pago à parte** (não como reembolso), com Apagar no lugar de Desfazer, e no Por mês fica em "Pago à parte" e soma no que ela ganhou |
 | 2.35 | 27/12/2026 | Repasses: cada cuidado com barra e **100% pago / N% pago · faltam R$ X**, automático pelos Pix lançados (quem cuida vê **100% recebido**). Pix lançados num bloco que abre. Pacote 1 com os 6 Pix (R$ 348), agrupados em **Pago à parte · Pacote 1** |
 | 2.36 | 27/12/2026 | Correções de estabilidade: cada tela abre numa área nova, então toques e respostas atrasadas da tela anterior não disparam mais na seguinte (ex.: o "Pôr foto" das Fichas dava erro da tela Incompletos). O editor abre certo mesmo tocando em Editar logo depois de abrir a proposta, e a lista **Pessoa** nunca repete ninguém |
+| 2.37 | 28/12/2026 | Proposta com **duas opções** leva o **Pix do sinal de cada opção** (um QR para cada no PDF, um copia e cola para cada na mensagem). **A receber de quem cuida** com **Agora / Por mês** (quanto recebeu em cada mês). Lista **Pessoa**: duas pessoas com o mesmo nome aparecem as duas, com o começo do e-mail. Regra **sinal na reserva, restante na entrega** com baixa automática (a parte do banco aguarda autorização) |
 | 2.28 | 24/12/2026 | Repasses: a conta de cada pessoa mostra **Total combinado**, **Já pago** (quanto cobre os cuidados feitos e quanto é adiantado) e **Falta pagar**. O mesmo no A receber de quem cuida |
 | 2.27 | 21/12/2026 | **Busca melhor** (sem acento, com erro de digitação, pelo nome do pet e por telefone). **Telefone padronizado**. **Enquadrar a foto** novo (foto inteira e círculo móvel). Fichas: já ficaram / ainda não vieram e tutor em destaque. **Relatório de visita em espera** |
 | 2.26 | 21/12/2026 | **Editar nome e e-mail** de quem tem acesso. Tela **Fichas dos pets**: um pet por vez, arrasta para preencher só o que falta (com foto e botões rápidos) ou para deixar para depois |

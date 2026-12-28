@@ -532,3 +532,23 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 **Depois:** editor abre certo 8 de 8 vezes na corrida; troca rápida de telas 0 erros em 24; simulação dos três perfis (50 telas) sem erro de JavaScript e sem rolagem lateral.
 
 **Testes:** fichas 22/22 (novo: Pôr foto abre o seletor uma vez só, sem erro de outra tela; falhava no código antigo) · equipe 123/123 (novo: abrir e editar logo em seguida, sem pessoa repetida) · app 288/288 · portal 92/92 · preços 36/36 · versão 6/6 · busca e foto 26/26.
+
+## v2.37 (28/12/2026) · Pix nas duas opções, A receber por mês, lista Pessoa e regra do sinal/restante
+**Pedidos do Bruno (27/12, 23h44):**
+1. Na lista de pessoas que "não repete ninguém": cuidou para não apagar só pelo nome, conferindo telefones e afins?
+2. "Sempre que alguém reserva a data a pessoa me paga o sinal, e quando entrego o cachorro me pagam o restante; então hoje ninguém me deve nada."
+3. No login de quem cuida, organizar a aba A receber mostrando quanto ela recebeu em cada mês.
+4. Proposta com 2 opções: o Pix não está indo junto.
+
+**1 · Lista Pessoa.** Não apaga nada do banco: só monta as opções do seletor. Desde a v2.36, a regra é não repetir o mesmo **e-mail** (que é o que identifica cada acesso; a equipe não tem telefone cadastrado). Duas pessoas diferentes com o mesmo nome sempre apareceram as duas; agora aparecem com o começo do e-mail para diferenciar ("Bruna (irma)" / "Bruna (bruna.souza)").
+
+**4 · Pix nas duas opções.** Antes, sem opção escolhida, o PDF dizia "Mando assim que você escolher a opção" e a mensagem não tinha Pix. Agora: PDF com um QR do sinal para cada opção (com o valor) e a chave; mensagem com "*Opção 1* · sinal R$ X (copia e cola)" e "*Opção 2* · sinal R$ Y". Se o sinal for igual nas duas, vai um QR/Pix só. Depois que o cliente escolhe, continua o Pix único da escolhida.
+
+**3 · A receber de quem cuida.** Duas vistas, **Agora** e **Por mês** (lembra a escolhida). Agora: a conta de hoje, cuidados com 100%/N% recebido, reembolsos e os Pix num bloco "Pix recebidos". Por mês: resumo desde o início (pets, cuidados, quanto ganhou, quanto recebeu) e um cartão por mês com o **valor recebido no mês em destaque**, quanto ganhou, reembolsos, Pacote, acumulado no fim do mês e "Ver os cuidados". Nunca mostra o valor do cliente. O desenho do Por mês agora é um módulo só (`js/historico.js`), usado aqui e em Financeiro › Repasses › Por mês.
+
+**2 · Sinal na reserva, restante na entrega.** No banco (28/12): 9 sinais de propostas aceitas e 6 restantes de serviços já terminados estavam como "não pagos" — é o "R$ 3.128 vencido" do Financeiro. Ficou pronto:
+- Migração `supabase/migrations/20261228030000_petlar_baixa_automatica.sql`: coluna `pagamentos.auto_em`; o gatilho do aceite passa a criar o **sinal já pago** (Pix, na data do aceite); função `baixa_entregas()` (só gestão) que dá baixa no sinal em aberto das aceitas e no restante de quem foi entregue antes de hoje (com a data da entrega). Parcela que você desmarcar não volta a ser baixada sozinha (`auto_em`).
+- Painel: ao entrar (administrador ou gestora), pede as baixas do dia uma vez por dia no aparelho, antes da primeira tela; sem resposta em 2,5 s ou sem a função no banco, segue normal e tenta na próxima vez.
+- **Aguardando autorização:** o sistema de segurança automático bloqueou aplicar a migração (muda gatilho e dados de pagamento). Ao aplicar, a primeira entrada no painel dá as baixas dos 15 pagamentos acima.
+
+**Testes:** novo `tests/test_baixas.py` 13/13 (sinal pago com a data do vencimento, restante pago no dia da entrega, entrega de hoje continua a receber, desmarcado não volta, uma vez por dia, assistente não pede, banco sem a função não trava) · equipe 130/130 (novos: A receber Agora/Por mês, recebido no mês, nunca o valor do cliente, vista lembrada; duas "Bruna" diferenciadas) · app 289/289 (novos: PDF com 2 QR e mensagem com 2 Pix) · portal 92/92 · preços 36/36 · fichas 22/22 · busca e foto 26/26 · versão 6/6. O CI passa a rodar também `test_versao.py` e `test_baixas.py`.
