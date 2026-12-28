@@ -107,6 +107,7 @@ const TEMPLATE = `
       <h3><button type="button" class="dobra-b" id="ajToggle" aria-expanded="true" aria-controls="ajCorpo"><span class="n">4</span>Ajustes e recado <span class="hint" id="ajOpt"></span><span class="dobra-seta" aria-hidden="true">▾</span></button></h3>
       <p class="aj-res muted" id="ajRes"></p>
       <div id="ajCorpo">
+      <div id="extraBox" class="extra-box hide"></div>
       <label class="f"><span id="descLbl">Desconto especial (%)</span> <span class="hint">Deixe vazio para usar a regra da tabela. Hoje: <b id="autoDesc">—</b></span>
         <input type="number" min="0" max="50" step="1" data-k="descManual" placeholder="Automático">
       </label>
@@ -186,7 +187,7 @@ export async function mount(root, ctx) {
     pets:[newPet()],
     v_ini:"", v_fim:"", v_dia:"1", v_combo:false,
     p_plano:"3", p_outro:"", p_ini:"", e_qtd:1, e_data:"", h_in:"", h_out:"", h_leva:false,
-    b_plano:"avulso", b_data:"", descManual:"", valorFechado:"", obs:"", alt:null, editando:1, recomendada:1, escolhida:null, adds:[], cidadeNome:"", deslocValor:30, cobrarDesloc:true, mostrarDesc:true, cuidador_email:"", repasse_tipo:"valor", repasse_valor:"", recado_cuidador:"", tutor_id:null, tutorWhats:"" }; }
+    b_plano:"avulso", b_data:"", descManual:"", valorFechado:"", extraPet:{}, obs:"", alt:null, editando:1, recomendada:1, escolhida:null, adds:[], cidadeNome:"", deslocValor:30, cobrarDesloc:true, mostrarDesc:true, cuidador_email:"", repasse_tipo:"valor", repasse_valor:"", recado_cuidador:"", tutor_id:null, tutorWhats:"" }; }
   function newPet(){ return {id:Math.random().toString(36).slice(2,8), pet_id:null, foto_path:null, nome:"", especie:"cao", raca:"", idade:"", porte:"P", passeia:true, foto:"", alimentacao:"", medicacao:"", comportamento:"", limitacoes:"", veterinario:"", reativo:false}; }
 
   const store = { get(k){ try{return JSON.parse(localStorage.getItem(k));}catch(e){return null;} },
@@ -237,19 +238,33 @@ export async function mount(root, ctx) {
   function fileNames(arr){ return arr.every(p=>(p.nome||"").trim()) ? namesList(arr) : (arr.length>1? arr.length+" pets" : bicho(arr[0])); }
 
   /* ================= PRICING ================= */
+  // v2.39 · valor do pet adicional: o combinado no passo 4 (por visita/diária) ou o da tabela
+  function extraDe(p, padrao){ const o=(S.extraPet||{})[p.id]; return (o!==undefined && o!==null && String(o).trim()!=="" && Number(o)>=0) ? Number(o) : padrao; }
+  function extraCombinado(p){ const o=(S.extraPet||{})[p.id]; return o!==undefined && o!==null && String(o).trim()!=="" && Number(o)>=0; }
   function walkers(){ return S.pets.filter(p=>p.especie==="cao" && p.passeia); }
   function visitUnit(base){ // base value for the 1st pet; returns {unit, extras:[{pet,val}]}
     const pets=[...S.pets]; let first = pets.findIndex(p=>p.especie==="cao"&&p.passeia); if(first<0) first=0;
     const extras=[]; pets.forEach((p,i)=>{ if(i===first) return;
-      const v = (p.especie==="cao"&&p.passeia) ? base*T.extraPasseio : T.extraSemPasseio; extras.push({pet:p,val:v}); });
+      const padrao = (p.especie==="cao"&&p.passeia) ? base*T.extraPasseio : T.extraSemPasseio; extras.push({pet:p,val:extraDe(p,padrao),padrao,combinado:extraCombinado(p)}); });
     return {unit: base + extras.reduce((a,e)=>a+e.val,0), extras, firstPet:pets[first]};
   }
   function pushExtras(R, extras, mult, suffix){
     if(!extras.length) return;
-    if(extras.length===1){ const e=extras[0]; R.lines.push({l:`${petName(e.pet)} (pet adicional${e.val===T.extraSemPasseio&&e.pet.especie==="cao"?", sem passeio":""})${suffix?" · + "+brl2(e.val)+suffix:""}`, v:e.val*mult}); return; }
-    const tot=extras.reduce((a,e)=>a+e.val,0);
-    R.lines.push({l:`${extras.length} pets adicionais (${extras.map(petName).join(", ")})${suffix?" · + "+brl2(tot)+suffix:""}`, v:tot*mult});
+    if(extras.length===1){ const e=extras[0]; R.lines.push({l:`${petName(e.pet)} (pet adicional${!e.combinado&&e.val===T.extraSemPasseio&&e.pet.especie==="cao"?", sem passeio":""})${suffix?" · + "+brl2(e.val)+suffix:""}`, v:e.val*mult, pets:[e.pet.id]}); return; }
+    // cada pet adicional na sua linha (assim dá para ver e combinar o valor de cada um)
+    extras.forEach(e=>R.lines.push({l:`${petName(e.pet)} (pet adicional)${suffix?" · + "+brl2(e.val)+suffix:""}`, v:e.val*mult, pets:[e.pet.id]}));
   }
+  // v2.39 · para quem vale o adicional: "todos" (cada pet), um pet (id) ou "uma" (uma vez só; adicionais antigos sem escolha)
+  function paraDe(a){
+    const para = a.para || (a.tipo==="pct" ? "todos" : "uma"), nP=S.pets.length;
+    if(para==="todos") return {cada:true, vezes:nP};
+    if(para==="uma") return {cada:false, vezes:1};
+    const pet=S.pets.find(p=>p.id===para); if(pet) return {pet, vezes:1};
+    return (petsTodos().some(p=>p.id===para)) ? {fora:true, vezes:0} : {cada:true, vezes:nP};
+  }
+  function petsTodos(){ return SPets || S.pets; }
+  // v2.39 · quanto cada pet pesa no valor (para um adicional que vale só para um pet)
+  function pesosVisita(firstPet, extras){ const o={}; o[firstPet.id]=T.visita; extras.forEach(e=>{ o[e.pet.id]=e.val; }); return o; }
   // mês = 4,3 semanas (há meses com 4 e meses com 5 semanas). 1x=4 · 3x=13 · 5x=21 (tabela oficial)
   function visitasMes(nSem){ return Math.round(nSem*T.semanasMes - 0.01); }
   function pacoteDesc(nSem){ return nSem>=5? .15 : nSem>=3? .10 : .05; }
@@ -258,7 +273,8 @@ export async function mount(root, ctx) {
 
   // C-05: cada opção pode ter só alguns pets (S.petsFora = ids fora desta opção)
   function petsDaOpcao(){ const f=S.petsFora||[]; const ps=S.pets.filter(p=>!f.includes(p.id)); return ps.length?ps:S.pets; }
-  function calc(){ if(!S.alt||!(S.petsFora||[]).length) return calcBase(); const all=S.pets; S.pets=petsDaOpcao(); try { return calcBase(); } finally { S.pets=all; } }
+  let SPets=null; // todos os pets da proposta enquanto a conta usa só os da opção
+  function calc(){ if(!S.alt||!(S.petsFora||[]).length) return calcBase(); const all=S.pets; SPets=all; S.pets=petsDaOpcao(); try { return calcBase(); } finally { S.pets=all; SPets=null; } }
   function calcBase(){
     const R = {ok:true, lines:[], disc:0, discAuto:0, discountable:0, fixed:0, desloc:0, deslocN:0,
                count:0, unitLabel:"", when:[], holidays:0, title:"", subtitle:"", inc:[], msg:""};
@@ -276,15 +292,15 @@ export async function mount(root, ctx) {
       const {unit,extras,firstPet}=visitUnit(T.visita);
       let mult=0, mult2=0; for(let i=0;i<days;i++){ const f=isFeriado(addDays(a,i)); if(f) R.holidays+=porDia; const m=(f?1+T.feriado:1); mult+=porDia*m; if(porDia>1) mult2+=m; }
       const hol=R.holidays>0;
-      R.lines.push({l: hol? `${n} visitas · ${petName(firstPet)}` : `${n} visitas × ${brl(T.visita)} · ${petName(firstPet)}`, v:T.visita*mult});
-      pushExtras(R, extras, mult, hol?"":" por visita");
+      R.lines.push({l: hol? `${n} visitas · ${petName(firstPet)}` : `${n} visitas × ${brl(T.visita)} · ${petName(firstPet)}`, v:T.visita*mult, pets:[firstPet.id]});
+      pushExtras(R, extras, mult, hol?"":" por visita"); R.pesos=pesosVisita(firstPet, extras); R.extraInfo=extras.map(e=>({pet:e.pet, padrao:e.padrao, val:e.val, por:"visita"}));
       R.discountable = unit*mult;
       if(mult2){ const dv=unit*mult2*T.segundaVisita; R.extraOff=dv; R.lines.push({l:`Desconto na 2ª visita do dia (${Math.round(T.segundaVisita*100)}%) · ${days} ${days>1?"visitas":"visita"}`, v:-dv, neg:true}); R.discountable-=dv; }
       R.discAuto=travelDisc(days); R.count=n; R.unitLabel="visita";
       R.when=[`<b>${fmtY(a)}</b> a <b>${fmtY(b)}</b>`, `${days} ${days>1?"dias":"dia"} · ${porDia} ${porDia>1?"visitas":"visita"} por dia · <b>${n} visitas</b>`];
       const cb=S.pets.filter(p=>!exo(p)); if(S.v_combo && cb.length<S.pets.length) R.warnExoBanho=true;
       if(S.v_combo && cb.length){ let v=0; cb.forEach((p,i)=>{ v+= T.combo[petKey(p)]*(i>0?1-T.banho2pet:1); });
-        const np=cb.length; R.lines.push({l: np>1?`Banho no último dia · ${np} pets (2º em diante −10%)`:`Banho no último dia · ${petName(cb[0])}`, v}); R.fixed+=v;
+        const np=cb.length; R.lines.push({l: np>1?`Banho no último dia · ${np} pets (2º em diante −10%)`:`Banho no último dia · ${petName(cb[0])}`, v, pets:cb.map(x=>x.id)}); R.fixed+=v;
         R.when.push(`Banho em casa no último dia (<b>${fmt(b)}</b>)`); }
       if(fora){ R.deslocN=n; }
       R.inc = incVisita().concat(S.v_combo&&cb.length?[["banho","Banho no último dia","Com tosa higiênica, sem sair de casa"]]:[]);
@@ -294,8 +310,8 @@ export async function mount(root, ctx) {
       R.title=`Pet Sitter · Pacote ${nSem||"?"}x/semana`;
       if(!nSem){ R.ok=false; R.msg="Digite quantas visitas por semana."; return R; }
       const P={v:visitasMes(nSem), d:pacoteDesc(nSem)}; const {unit,extras,firstPet}=visitUnit(T.visita);
-      R.lines.push({l:`${P.v} visitas no mês × ${brl(T.visita)} · ${petName(firstPet)}`, v:T.visita*P.v});
-      pushExtras(R, extras, P.v, " × "+P.v);
+      R.lines.push({l:`${P.v} visitas no mês × ${brl(T.visita)} · ${petName(firstPet)}`, v:T.visita*P.v, pets:[firstPet.id]});
+      pushExtras(R, extras, P.v, " × "+P.v); R.pesos=pesosVisita(firstPet, extras); R.extraInfo=extras.map(e=>({pet:e.pet, padrao:e.padrao, val:e.val, por:"visita"}));
       R.discountable=unit*P.v;
       const seg = P.v - visitasMes(Math.min(nSem,7)); // visitas além de 1 por dia = 2ª visita do dia
       if(seg>0){ const dv=unit*seg*T.segundaVisita; R.extraOff=dv; R.lines.push({l:`Desconto na 2ª visita do dia (${Math.round(T.segundaVisita*100)}%) · ${seg} visitas`, v:-dv, neg:true}); R.discountable-=dv; }
@@ -311,8 +327,10 @@ export async function mount(root, ctx) {
       if(f) R.holidays=1; if(fds) R.fds=true; const m=(f||fds)?1+T.feriado:1;
       R.title="Visita estendida · 3 horas";
       const pets=[...S.pets].sort((x,y)=>T.hosp[petKey(y)]-T.hosp[petKey(x)]); let unit=0;
-      pets.forEach((p,i)=>{ const v=T.hosp[petKey(p)]*(i===0?1:T.hospExtra); unit+=v;
-        R.lines.push({l: (f||fds)?`${q} ${q>1?"visitas estendidas":"visita estendida"} · ${petName(p)}${i?" (pet adicional)":""}`:`${q} × visita estendida ${brl(v)} · ${petName(p)}${i?" (pet adicional, 60%)":""}`, v:v*q*m}); });
+      R.pesos={}; R.extraInfo=[];
+      pets.forEach((p,i)=>{ const padrao=T.hosp[petKey(p)]*(i===0?1:T.hospExtra), v=i===0?padrao:extraDe(p,padrao), comb=i>0&&extraCombinado(p); unit+=v; R.pesos[p.id]=v;
+        if(i>0) R.extraInfo.push({pet:p, padrao, val:v, por:"visita estendida"});
+        R.lines.push({l: (f||fds)?`${q} ${q>1?"visitas estendidas":"visita estendida"} · ${petName(p)}${i?" (pet adicional)":""}`:`${q} × visita estendida ${brl(v)} · ${petName(p)}${i?(comb?" (pet adicional)":" (pet adicional, 60%)"):""}`, v:v*q*m, pets:[p.id]}); });
       R.discountable=unit*q*m; R.discAuto=0; R.count=q; R.unitLabel="visita";
       R.when=[d&&q===1?`<b>${fmtY(d)}</b>`:`<b>${q} ${q>1?"visitas":"visita"}</b> de 3 horas`, "Ideal para a primeira visita, adaptação ou quando o tutor passa o dia fora"];
       if(fora) R.deslocN=q;
@@ -327,8 +345,10 @@ export async function mount(root, ctx) {
       const fds=soFimDeSemana(a,n); if(fds) R.fds=true; // só fim de semana: +20% em todas as diárias (não soma com feriado)
       let mult=0; for(let i=0;i<n;i++){ const f=n<21&&isFeriado(addDays(a,i)); if(f) R.holidays++; mult+=(f||fds)?1+T.feriado:1; }
       const hol=R.holidays>0||fds; let daily=0;
-      pets.forEach((p,i)=>{ const d=T.hosp[petKey(p)]*(i===0?1:T.hospExtra); daily+=d;
-        R.lines.push({l: hol?`${n} ${n>1?"diárias":"diária"} · ${petName(p)}${i?" (pet adicional)":""}`:`${n} ${n>1?"diárias":"diária"} × ${brl(d)} · ${petName(p)}${i?" (pet adicional, 60%)":""}`, v:d*mult}); });
+      R.pesos={}; R.extraInfo=[];
+      pets.forEach((p,i)=>{ const padrao=T.hosp[petKey(p)]*(i===0?1:T.hospExtra), d=i===0?padrao:extraDe(p,padrao), comb=i>0&&extraCombinado(p); daily+=d; R.pesos[p.id]=d;
+        if(i>0) R.extraInfo.push({pet:p, padrao, val:d, por:"diária"});
+        R.lines.push({l: hol?`${n} ${n>1?"diárias":"diária"} · ${petName(p)}${i?" (pet adicional)":""}`:`${n} ${n>1?"diárias":"diária"} × ${brl(d)} · ${petName(p)}${i?(comb?" (pet adicional)":" (pet adicional, 60%)"):""}`, v:d*mult, pets:[p.id]}); });
       R.discountable=daily*mult; R.discAuto=hospDisc(n); R.count=n; R.unitLabel="dia";
       R.when=[`Entrada <b>${fmtY(a)}</b> · Saída <b>${fmtY(b)}</b>`, `<b>${n} ${n>1?"diárias":"diária"}</b> em casa, com a gente`];
       if(fora && S.h_leva) R.deslocN=2;
@@ -343,8 +363,9 @@ export async function mount(root, ctx) {
       let second=0; const bp=S.pets.filter(p=>!exo(p));
       if(!bp.length){ R.ok=false; R.msg="Banho em casa é só para cães e gatos. Para exóticos, use Visitas."; return R; }
       if(bp.length<S.pets.length) R.warnExoBanho=true;
-      bp.forEach((p,i)=>{ const v=T.banho[petKey(p)]*P.n*m;
-        R.lines.push({l:`${P.n>1?P.n+" banhos":"Banho"} · ${petName(p)}${(p.nome||"").trim()?` (${p.especie==="gato"?"gato":"porte "+p.porte})`:""}`, v});
+      R.pesos={};
+      bp.forEach((p,i)=>{ const v=T.banho[petKey(p)]*P.n*m; R.pesos[p.id]=T.banho[petKey(p)]*(i>0?1-T.banho2pet:1);
+        R.lines.push({l:`${P.n>1?P.n+" banhos":"Banho"} · ${petName(p)}${(p.nome||"").trim()?` (${p.especie==="gato"?"gato":"porte "+p.porte})`:""}`, v, pets:[p.id]});
         if(i>0) second+=v; });
       R.discountable=R.lines.reduce((a,x)=>a+x.v,0); R.discAuto=P.d; R.count=P.n*bp.length; R.unitLabel="banho";
       R.second2=second;
@@ -361,11 +382,17 @@ export async function mount(root, ctx) {
     R.desloc = R.deslocN*R.deslocUnit;
     // adicionais
     const base = after + R.fixed; R.addLines=[]; let addTot=0, addFull=0;
-    (S.adds||[]).forEach(a=>{ const v=Number(a.valor)||0; if(!v) return; let val=0, lbl=a.desc.trim()||"Adicional";
-      if(a.tipo==="pct"){ val=base*v/100; lbl+=` (+${v}%)`; addFull+= (R.discountable+R.fixed)*v/100; }
-      else if(a.tipo==="unit"){ val=v*R.count; lbl+=` · + ${brl2(v)} por ${R.unitLabel} × ${R.count}`; addFull+=val; }
-      else { val=v; addFull+=val; }
-      addTot+=val; R.addLines.push({l:lbl, v:val, show:a.mostrar!==false}); });
+    // v2.39 · cada adicional vale para cada pet (padrão), só para um pet, ou uma vez só (como era antes)
+    const nP=S.pets.length, pesos=R.pesos||{}, somaPesos=S.pets.reduce((a,p)=>a+(pesos[p.id]||0),0);
+    (S.adds||[]).forEach(a=>{ const v=Number(a.valor)||0; if(!v) return; let val=0, lbl=(a.desc||"").trim()||"Adicional";
+      const alvo=paraDe(a), umPet=alvo.pet, vezes=alvo.vezes;
+      if(alvo.fora) return; // o pet escolhido não está nesta opção
+      const parte = umPet ? (somaPesos ? (pesos[umPet.id]||0)/somaPesos : 1/nP) : 1;
+      if(a.tipo==="pct"){ val=base*parte*v/100; lbl+=` (+${v}%)`; addFull+= (R.discountable+R.fixed)*parte*v/100; }
+      else if(a.tipo==="unit"){ val=v*R.count*vezes; lbl+=` · + ${brl2(v)} por ${R.unitLabel}${vezes>1?" por pet":""} × ${R.count}${vezes>1?" × "+vezes+" pets":""}`; addFull+=val; }
+      else { val=v*vezes; if(vezes>1) lbl+=` · ${brl2(v)} por pet × ${vezes}`; addFull+=val; }
+      if(umPet) lbl+=` · ${petName(umPet)}`; else if(nP>1 && alvo.cada && a.tipo==="pct") lbl+=` · ${nP===2?"os 2 pets":"os "+nP+" pets"}`;
+      addTot+=val; R.addLines.push({l:lbl, v:val, show:a.mostrar!==false, pets: umPet?[umPet.id]:null}); });
     R.full = R.discountable + (R.extraOff||0) + R.fixed + addFull + R.desloc;
     R.final = r5(base + addTot) + R.desloc;
     R.full = Math.max(R.full, R.final);
@@ -382,17 +409,17 @@ export async function mount(root, ctx) {
 
   /* ================= DUAS OPÇÕES =================
      S guarda a opção que está sendo editada; S.alt guarda a outra (só os campos do serviço). */
-  const SVC_KEYS = ["servico","v_ini","v_fim","v_dia","v_combo","p_plano","p_outro","p_ini","e_qtd","e_data","h_in","h_out","h_leva","b_plano","b_data","descManual","valorFechado","adds","petsFora"];
-  function pick(src){ const o={}; for(const k of SVC_KEYS) o[k]=src[k]; o.petsFora=src.petsFora||[]; return JSON.parse(JSON.stringify(o)); }
+  const SVC_KEYS = ["servico","v_ini","v_fim","v_dia","v_combo","p_plano","p_outro","p_ini","e_qtd","e_data","h_in","h_out","h_leva","b_plano","b_data","descManual","valorFechado","adds","petsFora","extraPet"];
+  function pick(src){ const o={}; for(const k of SVC_KEYS) o[k]=src[k]; o.petsFora=src.petsFora||[]; o.extraPet=src.extraPet||{}; return JSON.parse(JSON.stringify(o)); }
   function edit(){ return S.editando===2 ? 2 : 1; }
   function principal(){ return S.alt ? (S.escolhida || S.recomendada || 1) : 1; }
   function withOpt(n, fn){
     if(!S.alt || edit()===n) return fn();
-    const old=S; S=Object.assign({}, S, {petsFora:[]}, JSON.parse(JSON.stringify(S.alt)));
+    const old=S; S=Object.assign({}, S, {petsFora:[], extraPet:{}}, JSON.parse(JSON.stringify(S.alt)));
     try { return fn(); } finally { S=old; }
   }
   function trocarOpcao(){
-    const cur=pick(S); Object.assign(S, {petsFora:[]}, JSON.parse(JSON.stringify(S.alt))); S.alt=cur; S.editando=3-edit();
+    const cur=pick(S); Object.assign(S, {petsFora:[], extraPet:{}}, JSON.parse(JSON.stringify(S.alt))); S.alt=cur; S.editando=3-edit();
     bindValues(); renderAdds(); update();
   }
   function renderOptTabs(){
@@ -467,7 +494,6 @@ export async function mount(root, ctx) {
     ["shield","Ambiente que não estressa seu pet","O pet não sai de casa e você não perde tempo levando e buscando"],
     ["broom","Ambiente do jeito que estava","A gente deixa tudo limpinho no final"]]; }
   const ico = k => `<svg viewBox="0 0 24 24" fill="none" stroke="#C7694A" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${IC[k]||IC.heart}</svg>`;
-  const PAW = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5.2 8.5C3.6 9.5 3.2 13 4.3 15.2c1.4-.4 2.2-2.6 2.2-4.8z" fill="#B88A66"/><path d="M18.8 8.5c1.6 1 2 4.5.9 6.7-1.4-.4-2.2-2.6-2.2-4.8z" fill="#B88A66"/><circle cx="12" cy="13" r="6.5" fill="#EBD2B7"/><ellipse cx="12" cy="15.6" rx="3.1" ry="2.4" fill="#F9EFE3"/><ellipse cx="12" cy="14.3" rx="1.3" ry=".9" fill="#5A3B2A"/><circle cx="9.5" cy="11.9" r=".85" fill="#5A3B2A"/><circle cx="14.5" cy="11.9" r=".85" fill="#5A3B2A"/><path d="M12 15.2v1.1M10.6 16.7c.5.5 2.3.5 2.8 0" fill="none" stroke="#5A3B2A" stroke-width=".8" stroke-linecap="round"/></svg>`;
   const MARK = `<svg class="mk" viewBox="0 0 48 48" fill="none" stroke="#C7694A" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M5 23 24 7l19 16"/><path d="M10 19v21h28V19"/><g fill="#F9F3EC" stroke="none"><ellipse cx="24" cy="31.5" rx="5.2" ry="4.2"/><circle cx="18.3" cy="25.8" r="2.1"/><circle cx="22" cy="22.6" r="2.1"/><circle cx="26" cy="22.6" r="2.1"/><circle cx="29.7" cy="25.8" r="2.1"/></g></svg>`;
 
   /* ================= RENDER: FORM ================= */
@@ -496,7 +522,7 @@ export async function mount(root, ctx) {
     box.innerHTML = S.pets.map((p,i)=>`
       <div class="pet" data-id="${p.id}">
         <div class="pet-head">
-          <div class="ph" data-photo="${p.id}" title="Trocar foto">${p.foto?`<img src="${p.foto}" alt=""><span class="chg">trocar</span>`:PAW+'<small>foto</small>'}</div>
+          <div class="ph" data-photo="${p.id}" title="Trocar foto">${p.foto?`<img src="${p.foto}" alt=""><span class="chg">trocar</span>`:U.petAv(p.especie)+'<small>foto</small>'}</div>
           <div class="grow">
             <label class="f" style="margin:0">Nome do pet ${i? "#"+(i+1):""} <span class="hint">(se não souber, deixe em branco)</span><input type="text" data-pk="nome" value="${esc(p.nome)}" placeholder="Ex.: Bento"></label>
           </div>
@@ -538,7 +564,7 @@ export async function mount(root, ctx) {
     const chip=e.target.closest("[data-pc]"); if(chip){ e.preventDefault(); p[chip.dataset.pc]=chip.dataset.v; update(true); return; }
     if(e.target.closest("[data-ajustar]")){ e.preventDefault(); (async()=>{ const b = await enquadrar(p.foto).catch(err=>{ toast(err.message); return null; }); if(!b) return; p.foto = await U.blobToDataURL(b); p._fotoNova=true; p._fotoRemover=false; update(true); })(); return; }
     if(e.target.closest("[data-photo]")){ e.preventDefault(); photoTarget=p.id; $("#petFile").value=""; $("#petFile").click(); return; }
-    if(e.target.dataset.rm){ S.pets=S.pets.filter(x=>x.id!==p.id); if(S.petsFora) S.petsFora=S.petsFora.filter(x=>x!==p.id); if(S.alt&&S.alt.petsFora) S.alt.petsFora=S.alt.petsFora.filter(x=>x!==p.id); update(true); renderTutorPets(); return; }
+    if(e.target.dataset.rm){ S.pets=S.pets.filter(x=>x.id!==p.id); (S.adds||[]).forEach(a=>{ if(a.para===p.id) a.para="todos"; }); if(S.extraPet) delete S.extraPet[p.id]; if(S.petsFora) S.petsFora=S.petsFora.filter(x=>x!==p.id); if(S.alt&&S.alt.petsFora) S.alt.petsFora=S.alt.petsFora.filter(x=>x!==p.id); update(true); renderTutorPets(); return; }
     if(e.target.closest("[data-rmfoto]")){ p.foto=""; p._fotoNova=false; if(p.foto_path) p._fotoRemover=true; update(true); return; }
   });
   $("#addPet").addEventListener("click",()=>{ if(S.pets.length>=4){ toast("Até 4 pets por proposta."); return; } S.pets.push(newPet()); update(true); renderTutorPets(); });
@@ -560,17 +586,36 @@ export async function mount(root, ctx) {
         <option value="pct" ${a.tipo==="pct"?"selected":""}>% sobre o serviço</option>
         <option value="fixo" ${a.tipo==="fixo"?"selected":""}>R$ valor único</option>
         <option value="unit" ${a.tipo==="unit"?"selected":""}>R$ por ${unit}</option></select>
+        ${S.pets.length>1?(()=>{ const para=a.para||(a.tipo==="pct"?"todos":"uma"); return `<select data-ak="para" aria-label="Para quais pets">
+          <option value="todos" ${para==="todos"?"selected":""}>${a.tipo==="pct"?"Sobre todos os pets":`Para cada pet (× ${S.pets.length})`}</option>
+          ${S.pets.map(p=>`<option value="${p.id}" ${para===p.id?"selected":""}>Só ${esc(petName(p))}</option>`).join("")}
+          ${a.tipo!=="pct"?`<option value="uma" ${para==="uma"?"selected":""}>Uma vez só (não multiplica)</option>`:""}</select>`; })():""}
         <label class="check"><input type="checkbox" data-ak="mostrar" ${a.mostrar!==false?"checked":""}> mostrar para o tutor</label>
         <button class="x" data-arm="${a.id}" aria-label="Remover este adicional">remover</button></div></div>`).join("");
   }
   $("#addPresets").addEventListener("click",e=>{ const b=e.target.closest("[data-preset]"); if(!b) return; e.preventDefault();
-    S.adds.push(Object.assign({id:Math.random().toString(36).slice(2,8),mostrar:true}, PRESETS[b.dataset.preset])); renderAdds(); update(); });
+    S.adds.push(Object.assign({id:Math.random().toString(36).slice(2,8),mostrar:true,para:"todos"}, PRESETS[b.dataset.preset])); renderAdds(); update(); });
   $("#addList").addEventListener("input",e=>{ const box=e.target.closest(".add"); const k=e.target.dataset.ak; if(!box||!k) return;
     const a=S.adds.find(x=>x.id===box.dataset.aid); a[k]= e.target.type==="checkbox"? e.target.checked : e.target.value; update(); });
   $("#addList").addEventListener("change",e=>{ const box=e.target.closest(".add"); const k=e.target.dataset.ak; if(!box||!k) return;
-    const a=S.adds.find(x=>x.id===box.dataset.aid); a[k]= e.target.type==="checkbox"? e.target.checked : e.target.value; update(); });
+    const a=S.adds.find(x=>x.id===box.dataset.aid); a[k]= e.target.type==="checkbox"? e.target.checked : e.target.value; if(k==="tipo"){ if(a.tipo==="pct"&&a.para==="uma") a.para="todos"; renderAdds(); } update(); });
   $("#addList").addEventListener("click",e=>{ if(!e.target.dataset.arm) return; S.adds=S.adds.filter(x=>x.id!==e.target.dataset.arm); renderAdds(); update(); });
+  $("#extraBox").addEventListener("input",e=>{ const id=e.target.dataset.extra; if(!id) return; S.extraPet=Object.assign({}, S.extraPet||{}); if(e.target.value.trim()==="") delete S.extraPet[id]; else S.extraPet[id]=e.target.value; update(); });
 
+  // v2.39 · redesenha uma parte do passo 4 só quando ninguém está digitando nela (não perde o foco)
+  function semFoco(sel, fn){ const el=$(sel); if(!el || el.contains(document.activeElement)) return; fn(); }
+  // v2.39 · valor do pet adicional combinado nesta proposta (por visita ou diária); vazio = tabela
+  let extraChave="";
+  function renderExtra(){
+    const box=$("#extraBox"); if(!box) return; const R=calc(); const info=(R.ok&&R.extraInfo)||[];
+    if(S.pets.length<2 || !info.length){ box.classList.add("hide"); box.innerHTML=""; extraChave=""; return; }
+    // mesma lista de pets e valores da tabela: não redesenha (quem está digitando não perde o foco)
+    const chave=info.map(x=>x.pet.id+":"+x.padrao+":"+x.por+":"+petName(x.pet)).join("|")+"|"+edit();
+    if(chave===extraChave && box.contains(document.activeElement)) return;
+    extraChave=chave; box.classList.remove("hide");
+    box.innerHTML = `<div class="extra-t">Pet adicional <span class="hint">valor de cada pet a mais, por ${info[0].por}. Vazio = tabela.</span></div>` + info.map(x=>{ const o=(S.extraPet||{})[x.pet.id];
+      return `<label class="f extra-f"><span>${esc(petName(x.pet))} <small>tabela ${brl2(x.padrao)}</small></span><input type="number" min="0" step="1" inputmode="decimal" data-extra="${x.pet.id}" value="${o!==undefined&&o!==null?esc(o):""}" placeholder="${String(Math.round(x.padrao*100)/100).replace(".",",")}" aria-label="Valor de ${esc(petName(x.pet))} por ${x.por}"></label>`; }).join("");
+  }
   /* ================= RENDER: CALC PANEL ================= */
   function renderCalc(R){
     $("#valorTabela").textContent = R.ok ? brl(R.tabela) : "—";
@@ -596,6 +641,7 @@ export async function mount(root, ctx) {
     if(R.warnExoBanho) notes.push("O exótico ficou fora do banho (o banho é só para cães e gatos).");
     if(S.mostrarDesc===false && (R.disc||R.ajuste)) notes.push("Desconto escondido do tutor: o PDF mostra só o valor final, já com desconto.");
     if(R.addLines.some(x=>!x.show)) notes.push("Adicional escondido do tutor: entra no valor dos itens do PDF, sem aparecer separado.");
+    (R.extraInfo||[]).filter(x=>extraCombinado(x.pet)).forEach(x=>notes.push(`${esc(petName(x.pet))}: pet adicional combinado em ${brl2(x.val)} por ${x.por} (tabela ${brl2(x.padrao)}).`));
     notes.push(R.ajuste ? "Valor final combinado à mão (campo do passo 4)." : "Valor arredondado para múltiplo de R$ 5.");
     $("#calcInt").innerHTML=notes.join("<br>");
   }
@@ -610,11 +656,11 @@ export async function mount(root, ctx) {
     const petsHTML = S.pets.map(p=>{
       const tags=[]; if(p.especie==="gato") tags.push("Gato"); else if(exo(p)) tags.push("Exótico"); else tags.push("Porte "+PORTE_TXT[p.porte]);
       const det=[p.raca, U.idadeTxt(p.idade) && "Idade: "+U.idadeTxt(p.idade)].filter(Boolean).join(" · ");
-      return `<div class="pcard"><div class="pimg">${p.foto?`<img src="${p.foto}">`:PAW}</div>
+      return `<div class="pcard"><div class="pimg">${p.foto?`<img src="${p.foto}">`:U.petAv(p.especie)}</div>
         <div><div class="pn">${esc(petTitle(p))}</div>${det?`<div class="pd">${esc(det)}</div>`:""}<div>${tags.map(t=>`<span class="tag">${t}</span>`).join("")}</div></div></div>`; }).join("");
     const p0=S.pets[0];
     const ficha=[[exo(p0)?"Espécie":"Raça",p0.raca],["Idade",U.idadeTxt(p0.idade)],["Porte",p0.especie!=="cao"?"":PORTE_TXT[p0.porte][0].toUpperCase()+PORTE_TXT[p0.porte].slice(1)]].filter(x=>x[1]&&String(x[1]).trim());
-    const soloHTML = `<div class="pcard solo"><div class="pimg">${p0.foto?`<img src="${p0.foto}">`:PAW}</div>
+    const soloHTML = `<div class="pcard solo"><div class="pimg">${p0.foto?`<img src="${p0.foto}">`:U.petAv(p0.especie)}</div>
       <div class="pinfo"><div class="pk">Quem vamos cuidar</div><div class="pn">${esc(petTitle(p0))}</div>
       <div class="ficha">${ficha.map(([k,v])=>`<div><span>${k}</span><b>${esc(v)}</b></div>`).join("")}</div></div></div>`;
 
@@ -631,9 +677,13 @@ export async function mount(root, ctx) {
     if(S.servico==="banho"&&R.second2 && !escDesc) resto.push({neg:true, l:"Desconto do 2º pet no banho (10%)", v:-R.second2*(1-R.disc)*T.banho2pet});
     R.addLines.filter(x=>x.show).forEach(x=>resto.push({l:x.l, v:x.v}));
     if(R.desloc) resto.push({l:`Deslocamento ${R.cidadeTxt} · ${brl(R.deslocUnit)} por deslocamento × ${R.deslocN}`, v:R.desloc, inteiro:true});
-    if(!escDesc){ if(R.ajuste<0) resto.push({neg:true, l:"Condição especial combinada", v:R.ajuste}); else if(R.ajuste>0) resto.push({l:"Ajuste combinado", v:R.ajuste}); }
+    if(!escDesc && R.ajuste){ // v2.39: o ajuste fecha a conta com o valor combinado (inclui o arredondamento de R$ 5)
+      const aj = R.final - [...itens, ...resto].reduce((a,x)=>a+x.v,0);
+      if(Math.abs(aj)>=0.005) resto.push(aj<0 ? {neg:true, l:"Condição especial combinada", v:aj} : {l:"Ajuste combinado", v:aj}); }
     const oculto = R.addLines.some(x=>!x.show) || (escDesc && (R.disc || R.ajuste || (S.servico==="banho"&&R.second2)));
     if(oculto){
+      // v2.39 · adicional escondido que vale só para um pet entra na linha desse pet
+      R.addLines.filter(x=>!x.show && x.pets).forEach(x=>{ const alvo=itens.filter(i=>i.v>0 && (i.pets||[]).some(id=>x.pets.includes(id))), b=alvo.reduce((a,i)=>a+i.v,0); if(b>0) alvo.forEach(i=>{ i.v += x.v*i.v/b; }); });
       const soma = [...itens, ...resto].reduce((a,x)=>a+x.v,0), pos = itens.filter(x=>x.v>0), base = pos.reduce((a,x)=>a+x.v,0);
       if(base>0) pos.forEach(x=>{ x.v += (R.final-soma)*x.v/base; x.l = x.l.replace(/ × R\$ ?[\d.,]+/g,"").replace(/ · \+ R\$ ?[\d.,]+( por [a-zç]+| × \d+)?/g,"").replace(/, 60%\)/,")"); });
     }
@@ -702,7 +752,7 @@ export async function mount(root, ctx) {
 
   /* ================= UPDATE ================= */
   let saveT;
-  function update(rerenderPets){ if(rerenderPets) renderPets(); syncChips(); renderOptTabs(); renderPage(); markDirty(); renderEnvio(); resumoAj(); infoRepasse(); }
+  function update(rerenderPets){ if(rerenderPets) renderPets(); syncChips(); semFoco("#addList", renderAdds); renderExtra(); renderOptTabs(); renderPage(); markDirty(); renderEnvio(); resumoAj(); infoRepasse(); }
   // v2.24 · quanto vai para quem cuida e quanto fica para a Pet Lar (interno)
   function repasseDe(total){ const v=Number(S.repasse_valor); if(!S.cuidador_email || S.repasse_valor===""||!(v>=0)) return null; return S.repasse_tipo==="pct" ? Math.round(total*v)/100 : v; }
   function infoRepasse(){ const el=$("#repasseInfo"); if(!el) return; const R=withOpt(principal(), calc); const tot=R.ok?R.final:(Number(S.valorFechado)||Number(META.valor_total)||0), rp=repasseDe(tot);
@@ -745,7 +795,7 @@ export async function mount(root, ctx) {
   on(window,"scroll",()=>{ const b=$("#btnVer"); if(!b) return; b.textContent = $(".pv").getBoundingClientRect().top < window.innerHeight*0.5 ? "Editar" : "Ver prévia"; },{passive:true});
 
   /* ================= INIT ================= */
-  bindForm(); renderPets(); renderAdds(); syncChips(); renderOptTabs(); renderPage();
+  bindForm(); renderPets(); renderAdds(); renderExtra(); syncChips(); renderOptTabs(); renderPage();
   // v2.24 · lista de quem cuida (carrega depois; o resto da tela não espera)
   db.equipeCuidadores().catch(() => null).then(lista => {
     const sel = $("#cuidSel"); if (!sel) return;
@@ -1071,7 +1121,7 @@ export async function mount(root, ctx) {
     return `<div class="wcard">
       <div class="wc-top"><img src="${LOGO}" class="wc-logo" alt=""><div class="wc-num">${esc(META.numero || "Proposta")}</div></div>
       <div class="wc-hi">Olá${S.tutor ? ", " + esc(S.tutor) : ""}!</div>
-      <div class="wc-pet">${fotos.length ? fotos.map(p => `<img src="${p.foto}" alt="">`).join("") : `<div class="wc-paw">${PAW}</div>`}<div><div class="wc-nome">${esc(nomes.charAt(0).toUpperCase() + nomes.slice(1))}</div><div class="wc-svc">${S.alt ? "Duas opções para você" : esc(R.title)}</div><div class="wc-when">${!S.alt && per.data_inicio ? U.periodo(per.data_inicio, per.data_fim) : ""}</div></div></div>
+      <div class="wc-pet">${fotos.length ? fotos.map(p => `<img src="${p.foto}" alt="">`).join("") : `<div class="wc-paw">${U.petAv((S.pets[0]||{}).especie)}</div>`}<div><div class="wc-nome">${esc(nomes.charAt(0).toUpperCase() + nomes.slice(1))}</div><div class="wc-svc">${S.alt ? "Duas opções para você" : esc(R.title)}</div><div class="wc-when">${!S.alt && per.data_inicio ? U.periodo(per.data_inicio, per.data_fim) : ""}</div></div></div>
       ${S.alt ? (() => { const pr = principal(); const ops = [1, 2].map(n => withOpt(n, () => ({ n, R: calc(), per: periodoDe() })));
         return `<div class="wc-opts">${ops.map(o => `<div class="wc-opt ${o.n === pr ? "rec" : ""}"><div class="wc-ok">Opção ${o.n}${o.n === pr ? (S.escolhida ? " · escolhida" : " · recomendada") : ""}</div><div class="wc-ot">${esc(o.R.title)}</div><div class="wc-ow">${o.per.data_inicio ? U.periodo(o.per.data_inicio, o.per.data_fim) : ""}</div>${o.R.save >= 1 && S.mostrarDesc !== false ? `<div class="wc-de">de ${brl(o.R.full)}</div>` : ""}<div class="wc-ov">${brl(o.R.final)}</div></div>`).join("")}</div>
         <div class="wc-pg" style="text-align:center;margin:10px 22px 0">50% para confirmar · 50% no fim do serviço</div>`; })() : `
@@ -1168,7 +1218,7 @@ export async function mount(root, ctx) {
     const atuais = await db.getPets(ids).catch(() => []);
     S.pets = await Promise.all(S.pets.map(async p => {
       const a = atuais.find(x => x.id === p.pet_id);
-      if (a) return petFromDb(a);
+      if (a) { const n = await petFromDb(a); if (p.id) n.id = p.id; return n; }
       const n = Object.assign(newPet(), p); n.foto = ""; return n;
     }));
     if (acao === "duplicar") {
@@ -1186,7 +1236,7 @@ export async function mount(root, ctx) {
   window.G = { get S() { return S; }, set S(v) { S = v; }, blank, newPet, calc, withOpt, principal, bindValues, update, renderAdds, renderPets, save, META, setStatus };
 
   if (S.importada && META.id) $("#impBanner").innerHTML = `<div class="warn" style="margin-bottom:12px">${ic("importado")} <b>Orçamento importado do histórico</b> (feito antes do sistema${S.importada.quando ? ", " + U.esc(S.importada.quando) : ""}). O valor que foi passado ao cliente está em “Valor final combinado”. Complete o que faltar: datas, WhatsApp, fotos e a ficha dos pets.${S.importada.nota ? "<br>" + U.esc(S.importada.nota) : ""}</div>`;
-  bindValues(); renderLinked(); renderHead(); renderPets(); renderAdds(); syncChips(); renderOptTabs(); renderPage(); loadPagtos(); infoRepasse();
+  bindValues(); renderLinked(); renderHead(); renderPets(); renderAdds(); renderExtra(); syncChips(); renderOptTabs(); renderPage(); loadPagtos(); infoRepasse();
   document.fonts && document.fonts.ready.then(fitPreview);
   clearTimeout(autoT); dirty = false; window.__dirty = false; setState(META.id ? "Salvo ✓" : "");
   if (acao === "duplicar") { replaceHash("#/proposta/nova"); markDirty(); toast("Cópia criada. Ajuste e ela salva sozinha."); }

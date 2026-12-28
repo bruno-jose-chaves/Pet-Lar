@@ -590,3 +590,31 @@ A busca usa a mesma função do banco (`busca_ids`), que já comparava os dígit
 **Para o Bruno conferir:** Luciara e Beti têm um 2º pet sem nome que parece repetido; Patrícia: no WhatsApp o contato é "Pepi" e no painel "Pebi"; Mari: o WhatsApp do cadastro (+54) era provisório, o oficial é (47) 98431-1471 (anotado nas observações do tutor, o campo não foi trocado); pets citados que não estão cadastrados: Belinha (Nelça), Brownie (Beta), Batman (Christiane), Chloe (Rafaela — a Larissa disse à cliente que a proposta aceita só 4 pets).
 
 **Fotos:** ainda não. Os clientes mandaram foto de vários pets sem foto no painel (Chloé, Hazel, Frappé, Sky e Luna, Fiona e Kiara, Catarina, Marley, Pablo Emilio, Marquinhos, Ozzy e Marofinha, Meg e Nina, os 3 da Luana), e a Larissa tem fotos próprias de outros (Ringo). Para enviar, o painel precisa estar com login no Chrome do computador; o pedido de login ficou sem resposta.
+
+## v2.39 (28/12/2026) · pet adicional com valor combinado, adicional por pet, ilustração por espécie e fotos dos pets
+**Pedidos do Bruno (28/12, 11h52):**
+1. Com pet adicional (passeio, hospedagem e visita), o adicional de valor tem de valer para os 2 pets e o valor tem de aparecer certo na proposta; ter um campo para trabalhar o valor do pet adicional. Exemplo: 2 gatos nas visitas, o 2º gato saía por R$ 15.
+2. Sem foto, a imagem do pet deve seguir a espécie (hoje fica sempre o cachorro); testar todos os campos da proposta.
+3. Colocar as fotos do WhatsApp pelo login dele, escolhendo a mais nítida e centralizando no rosto do pet.
+4. "Ainda ficaram tantos pets sem nome e sem raça?"
+
+**1 · Pet adicional e adicionais.** Como era: o adicional "R$ por dia/visita" contava **uma vez por dia**, não por pet; o 2º pet seguia só a tabela (60% ou R$ 15).
+| Antes | Agora |
+|---|---|
+| R$ 20 por dia com 2 cães, 3 diárias = + R$ 60 | **Para cada pet** (padrão dos adicionais novos): + R$ 120 · **Só um pet**: + R$ 60 · **Uma vez só**: + R$ 60 |
+| % sobre o serviço (todos os pets) | Igual, ou **só sobre um pet** (pela parte dele no valor) |
+| 2º gato nas visitas sempre R$ 15; 2º cão na hospedagem sempre 60% | Campo **Pet adicional** no passo 4, um por pet a mais, com o valor da tabela ao lado. Vazio = tabela; 0 = não cobra |
+| Vários pets a mais numa linha só | Cada pet adicional na sua linha (dá para ver o valor de cada um) |
+| Adicional escondido espalhado em todos os itens | Escondido e de um pet só: entra **na linha desse pet** |
+- Propostas antigas não mudam de valor: adicional em R$ sem a escolha fica como "uma vez só"; em % continua sobre tudo.
+- Cada opção (proposta com 2 opções) tem o seu valor de pet adicional.
+- **Correção encontrada no teste:** ao reabrir uma proposta, os pets ganhavam um id novo, então "este pet fora da opção 2" (C-05) e o novo "só este pet" se perdiam. Agora o id é mantido.
+- **Correção encontrada no teste:** com **valor combinado** visível, as linhas do PDF somavam até R$ 2,50 a menos que o total (o arredondamento de R$ 5 ficava de fora). A linha "Ajuste combinado / Condição especial" agora fecha a conta.
+
+**2 · Ilustração por espécie.** Novas ilustrações de **gato** e de **exótico** (`U.petAv`), no mesmo traço do cachorro. Valem no editor e no PDF da proposta, no cartão do WhatsApp, na ficha do pet, em Pets, Fichas, Completar, Tutor, Serviço, Agenda e Hoje.
+
+**Teste novo `tests/test_proposta_campos.py` (49 verificações):** 18 contas (cada tipo de adicional × para quem, pet adicional combinado em visitas, pacote, estendida e hospedagem, valor 0, vazio, adicional antigo); PDF (nome do pet no adicional, escondido só na linha do pet, sem "60%" quando combinado); campo na tela (aparece com 2 pets, some no banho e com 1 pet, digitar não perde o foco, apagar volta à tabela, remover o pet devolve o adicional para todos); ilustração cão/gato/exótico no editor e no PDF; **120 combinações** de serviço × cidade (BC, Itajaí, outra, sem deslocamento) × desconto/valor combinado/adicionais com total > 0, PDF igual à conta e linhas somando o total; salvar e reabrir mantendo valores e ids; celular sem rolagem lateral.
+
+**3 · Fotos.** Pelo login do Bruno no Chrome, pelo próprio painel (ficha do pet › Adicionar foto › Enquadrar), não direto no banco: assim a foto passa pelo mesmo recorte quadrado e pela mesma pasta do app. Para cada pet: todas as fotos da conversa lado a lado, escolha da mais nítida com o rosto visível, recorte centrado no rosto. **13 fotos**: Chloé, Hazel, Frappé, Kiara, Catarina, Marley, Pablo Emilio, Marquinhos, Marofinha, Ozzy, Madona, Chase e Ringo. Ficaram de fora: as gatas Sky e Luna do Gabriel (não dá para saber qual é qual), os 2 cães da Natalie (sem nome no cadastro), Fiona (só vídeo), Meg e Nina (só de costas), comprovantes, papagaio e fotos que não estão no WhatsApp Web (Márcio).
+
+**4 · Sem nome e sem raça (28/12):** 52 sem nome em 161 pets, e **50 deles são de orçamentos que não fecharam** (o cliente pediu preço e não disse o nome). Só 2 têm serviço aceito: o gato da Ana Paula e a buldogue francesa da Gabriela. Sem raça: 56, dos quais 28 são gatos (normalmente sem raça definida).

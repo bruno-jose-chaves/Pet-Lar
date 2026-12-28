@@ -54,7 +54,7 @@ export async function mount(root) {
   const cartao = (x, atras = false) => {
     const p = x.pet, falta = faltando(p), foto = p.foto_path && fotos[p.foto_path];
     return `<article class="fx-card ${atras ? "atras" : ""}" data-pet="${p.id}" ${atras ? 'aria-hidden="true"' : ""}>
-      <div class="fx-foto ${foto ? "" : "sem"}">${foto ? `<img src="${foto}" alt="Foto de ${U.esc(p.nome || "pet")}" draggable="false">` : `<div class="fx-paw">${U.PAW}</div>`}
+      <div class="fx-foto ${foto ? "" : "sem"}">${foto ? `<img src="${foto}" alt="Foto de ${U.esc(p.nome || "pet")}" draggable="false">` : `<div class="fx-paw">${U.petAv(p.especie)}</div>`}
         ${!atras && !foto ? `<button class="fx-cam" data-foto="${p.id}">${ic("camera")} Pôr foto</button>` : ""}
         <span class="fx-stamp sim">Preencher</span><span class="fx-stamp nao">Depois</span></div>
       <div class="fx-info"><div class="fx-nome">${U.esc(p.nome || "Pet sem nome")}<small>${U.esc(U.descPet(p) || "")}${p.idade ? ` · ${U.esc(U.idadeTxt(p.idade))}` : ""}</small></div>

@@ -23,7 +23,7 @@ export async function mount(root, { params }) {
   const cuidado = (t, v, forte) => v ? `<div class="pf-c ${forte ? "forte" : ""}"><span>${t}</span><p>${U.esc(v)}</p></div>` : "";
   const resumoPet = [U.descPet(pet), pet.idade, pet.aniversario ? "aniversário " + U.anivTexto(pet.aniversario) : ""].filter(Boolean).join(" · ");
   const perfilHtml = id ? `<section class="pf">
-      <div class="pf-top"><div class="pf-foto">${fotoUrl ? `<img src="${fotoUrl}" alt="Foto de ${U.esc(pet.nome || "pet")}">` : U.PAW}</div>
+      <div class="pf-top"><div class="pf-foto">${fotoUrl ? `<img src="${fotoUrl}" alt="Foto de ${U.esc(pet.nome || "pet")}">` : U.petAv(pet.especie)}</div>
         <div class="pf-id"><p>${U.esc(resumoPet)}</p>
           <div class="pf-tags">${pet.reativo ? `<span class="pill recusada">pode ser reativo</span>` : ""}${pet.medicacao ? `<span class="pill enviada">toma remédio</span>` : ""}${pet.ativo === false ? `<span class="pill">inativo</span>` : ""}</div>
           ${tutor ? `<p class="pf-tutor">Tutor: <a href="#/tutor/${tutor.id}">${U.esc(tutor.nome)}</a>${tutor.whatsapp ? ` · <a href="${U.waLink(tutor.whatsapp, "")}" target="_blank" rel="noopener">WhatsApp</a>` : ""}</p>` : ""}</div></div>
@@ -39,7 +39,7 @@ export async function mount(root, { params }) {
     <div class="grid2">
       <form class="panel ${id ? "hide" : ""}" id="fPet">
         <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">
-          <div class="ph" id="ph" style="width:96px;height:96px">${fotoUrl ? `<img src="${fotoUrl}" alt=""><span class="chg">trocar</span>` : U.PAW + "<small>foto</small>"}</div>
+          <div class="ph" id="ph" style="width:96px;height:96px">${fotoUrl ? `<img src="${fotoUrl}" alt=""><span class="chg">trocar</span>` : U.petAv(pet.especie) + "<small>foto</small>"}</div>
           <div class="photo-actions" style="margin:0;flex-direction:column;align-items:flex-start">
             <button type="button" class="btn mini" id="bFoto">${ic("camera")} ${fotoUrl ? "Trocar" : "Adicionar"} foto</button>
             ${fotoUrl ? `<button type="button" class="btn mini" id="bAjFoto">${ic("foto")} Enquadrar</button><button type="button" class="btn mini danger" id="bRmFoto">${ic("lixo")} Remover foto</button>` : ""}

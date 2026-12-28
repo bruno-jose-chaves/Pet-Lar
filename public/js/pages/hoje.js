@@ -12,7 +12,7 @@ export function itemProposta(p, fotos = {}, extra = "") {
   const f = pets.find(x => x.foto_path && fotos[x.foto_path]);
   const nomes = pets.map(x => x.nome).filter(Boolean).join(", ");
   return `<a class="item" href="#/proposta/${p.id}">
-    <div class="av">${f ? `<img src="${fotos[f.foto_path]}" alt="" loading="lazy">` : U.PAW}</div>
+    <div class="av">${f ? `<img src="${fotos[f.foto_path]}" alt="" loading="lazy">` : U.petAv(pets[0]?.especie)}</div>
     <div class="main"><div class="t">${U.esc(nomes || p.tutor_nome || "Sem nome")}</div>
       <div class="s">${U.svcPill(p.servico)} ${U.esc(U.periodo(p.data_inicio, p.data_fim))}${p.tutor_nome ? " · " + U.esc(p.tutor_nome) : ""}</div></div>
     <div class="r">${extra}</div></a>`;

@@ -1,6 +1,6 @@
 # Manual do painel Pet Lar
 
-Versão 2.38 · atualizado em 28/12/2026
+Versão 2.39 · atualizado em 28/12/2026
 
 O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e o dinheiro do negócio. Ele funciona no navegador do celular ou do computador, sem instalar nada.
 
@@ -484,7 +484,7 @@ O painel segue a **tabela v2.4** (10/12/2026). Para consultar com exemplos por n
 | Hospedagem | **P R$ 100 · M R$ 120 · G R$ 140 · GG R$ 160 · gato R$ 100**. Conta o dia de entrada e o de saída. 7–20 diárias −10% · 21+ −15% |
 | Hospedagem só no fim de semana | **+20%** em todas as diárias quando a estadia tem até 4 dias, só entre sexta e segunda, com sábado ou domingo (ex.: sexta a domingo, sábado a segunda, sexta a segunda). Não soma com feriado. Não aparece para o cliente |
 | Visita estendida (3h) | **Mesma tabela da hospedagem** (P R$ 100 · M R$ 120 · G R$ 140 · GG R$ 160 · gato R$ 100), pet a mais 60%. **+20% no sábado e no domingo** |
-| Pet adicional | Visita: +60% se passeia (R$ 36), +R$ 15 se não passeia. Hospedagem e estendida: 60% da diária |
+| Pet adicional | Visita: +60% se passeia (R$ 36), +R$ 15 se não passeia. Hospedagem e estendida: 60% da diária. **Dá para combinar outro valor em cada proposta:** no passo 4, campo **Pet adicional** (vazio = tabela) |
 | Banho em casa | P R$ 90 · M R$ 120 · G R$ 160 · GG R$ 200 · gato R$ 100. Quinzenal −10% · semanal −15% · 2º pet −10%. Com mais de um banho, a proposta mostra **quanto sai cada banho** |
 | Exótico | Visitas: igual a qualquer pet (o 2º pet em diante +R$ 15). Hospedagem: valor de gato, com aviso para conferir. Banho: não tem |
 | Deslocamento | Itajaí e Camboriú R$ 30 por deslocamento. Outra cidade: valor digitado. **Opcional:** desmarque "Cobrar deslocamento" no passo 1 para não cobrar |
@@ -495,6 +495,12 @@ O painel segue a **tabela v2.4** (10/12/2026). Para consultar com exemplos por n
 ### Esconder adicional ou desconto do tutor
 
 - **Adicional** (ex.: cão bravo): desmarque **mostrar para o tutor** no adicional. O valor continua no total, mas entra dentro dos itens do PDF, sem linha separada.
+
+### Pet adicional e adicionais com mais de um pet (v2.39)
+- **Valor do pet adicional:** com 2 pets ou mais, o passo 4 começa com o campo **Pet adicional**, um por pet a mais, com o valor da tabela escrito ao lado (ex.: "tabela R$ 15" para o 2º gato nas visitas, "tabela R$ 60" para o 2º cão na hospedagem). Digite o valor combinado por visita ou por diária. Vazio volta para a tabela; 0 não cobra o pet a mais. A conta (só você vê) avisa quando o valor foi combinado.
+- **Para quem vale cada adicional:** com 2 pets ou mais, cada adicional tem a escolha **Para cada pet** (o padrão: R$ 20 por dia com 2 pets vira R$ 20 × dias × 2), **Só [nome do pet]** (ex.: só o cardíaco) ou **Uma vez só** (não multiplica). Em %: **Sobre todos os pets** ou só sobre um pet.
+- No PDF, o adicional diz para quem é ("· Bolinha" ou "por pet × 3 × 2 pets"). Escondido do tutor, o adicional de um pet só entra **na linha desse pet**.
+- Propostas antigas não mudam de valor: adicional em R$ criado antes da v2.39 fica como **Uma vez só**.
 - **Desconto ou valor combinado:** desmarque **Mostrar o desconto para o tutor** no passo 4. O PDF, a imagem e a mensagem mostram só o valor final, sem "de R$…" e sem a linha do desconto.
 - No painel (quadro do valor) você continua vendo tudo, com a marca "escondido do tutor".
 
@@ -541,6 +547,7 @@ O painel segue a **tabela v2.4** (10/12/2026). Para consultar com exemplos por n
 | 2.36 | 27/12/2026 | Correções de estabilidade: cada tela abre numa área nova, então toques e respostas atrasadas da tela anterior não disparam mais na seguinte (ex.: o "Pôr foto" das Fichas dava erro da tela Incompletos). O editor abre certo mesmo tocando em Editar logo depois de abrir a proposta, e a lista **Pessoa** nunca repete ninguém |
 | 2.37 | 28/12/2026 | Proposta com **duas opções** leva o **Pix do sinal de cada opção** (um QR para cada no PDF, um copia e cola para cada na mensagem). **A receber de quem cuida** com **Agora / Por mês** (quanto recebeu em cada mês). Lista **Pessoa**: duas pessoas com o mesmo nome aparecem as duas, com o começo do e-mail. Regra **sinal na reserva, restante na entrega** com baixa automática (a parte do banco aguarda autorização) |
 | 2.38 | 28/12/2026 | Novo orçamento: as sugestões de cliente mostram os **pets** (para conferir se é a mesma pessoa), e dá para **buscar pelo WhatsApp**: digite o número no campo WhatsApp e toque no cliente. Regra do sinal e do restante **ativada no banco**: 15 parcelas antigas receberam baixa sozinhas e não há mais vencidos |
+| 2.39 | 28/12/2026 | Proposta: campo **Pet adicional** no passo 4 para combinar o valor de cada pet a mais (ex.: o 2º gato não precisa ficar em R$ 15). Cada adicional escolhe **para cada pet**, **só um pet** ou **uma vez só**, e o PDF diz para quem é. Sem foto, a ilustração segue a espécie (cão, gato ou exótico) em todo o painel. Valor combinado fecha a soma das linhas do PDF. Proposta reaberta mantém os pets de cada opção |
 | 2.28 | 24/12/2026 | Repasses: a conta de cada pessoa mostra **Total combinado**, **Já pago** (quanto cobre os cuidados feitos e quanto é adiantado) e **Falta pagar**. O mesmo no A receber de quem cuida |
 | 2.27 | 21/12/2026 | **Busca melhor** (sem acento, com erro de digitação, pelo nome do pet e por telefone). **Telefone padronizado**. **Enquadrar a foto** novo (foto inteira e círculo móvel). Fichas: já ficaram / ainda não vieram e tutor em destaque. **Relatório de visita em espera** |
 | 2.26 | 21/12/2026 | **Editar nome e e-mail** de quem tem acesso. Tela **Fichas dos pets**: um pet por vez, arrasta para preencher só o que falta (com foto e botões rápidos) ou para deixar para depois |

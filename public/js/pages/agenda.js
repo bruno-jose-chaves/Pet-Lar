@@ -91,7 +91,7 @@ export async function mount(root) {
     const pets = (p.proposta_pets || []).map(x => x.pets).filter(Boolean); const fp = pets.find(x => x.foto_path && fotos[x.foto_path]);
     const fim = p.data_fim || p.data_inicio;
     const marco = p.servico === "hosp" ? (p.data_inicio === dia ? "chega" : fim === dia ? "vai embora" : "hospedado") : p.data_inicio === dia && fim !== dia ? "1º dia" : fim === dia && p.data_inicio !== dia ? "último dia" : "";
-    return `<a class="item svc-${tipo(p)}" href="#/proposta/${p.id}"><div class="av">${fp ? `<img src="${fotos[fp.foto_path]}" alt="" loading="lazy">` : U.PAW}</div>
+    return `<a class="item svc-${tipo(p)}" href="#/proposta/${p.id}"><div class="av">${fp ? `<img src="${fotos[fp.foto_path]}" alt="" loading="lazy">` : U.petAv(pets[0]?.especie)}</div>
       <div class="main"><div class="t">${U.esc(nomesPet(p))}</div><div class="s">${U.svcPill(p.servico)} ${A.chipQuem(p, nomes, true)} ${U.esc(U.periodo(p.data_inicio, p.data_fim))} · ${U.esc(p.tutor_nome || "")}</div></div>
       <div class="r">${marco ? `<span class="pill marco-${tipo(p)}">${marco}</span>` : ""}</div></a>`;
   }

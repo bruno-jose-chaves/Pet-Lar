@@ -264,3 +264,14 @@ input[type=date]::-webkit-date-and-time-value{text-align:left}
 .cond .pix-op .pix-qr{width:88px;height:88px}
 .cond .pix-dica{flex:1 1 220px}
 .cond .pix-op .pix-t > span.pix-v{font-family:"Playfair Display",serif;font-size:20px;font-weight:700;color:var(--terra);line-height:1.2}
+/* v2.39 · valor do pet adicional (passo 4) e "para quais pets" de cada adicional */
+.extra-box{background:var(--papel2);border:1px solid var(--line);border-radius:12px;padding:10px 12px 2px;margin-bottom:12px}
+.extra-box .extra-t{font-weight:600;font-size:14px;margin-bottom:6px}
+.extra-box .extra-t .hint{display:block;font-weight:400}
+.extra-f{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.extra-f > span{flex:1;min-width:0}
+.extra-f > span small{display:block;color:var(--muted,#7a6f66);font-size:12px}
+.extra-f input{width:110px;flex:none}
+.add .r2 select[data-ak="para"]{max-width:100%}
+/* v2.39 · valor da linha não quebra ("R$" e número juntos) */
+.inv .det div span:last-child,.opt-det div span:last-child,.calc .lines div span:last-child{white-space:nowrap;flex-shrink:0}

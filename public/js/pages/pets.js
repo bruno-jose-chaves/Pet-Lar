@@ -41,7 +41,7 @@ export async function mount(root) {
     U.$("#esp", root).classList.toggle("hide", aba !== "todos"); U.$$("#esp .chip", root).forEach(c => c.classList.toggle("on", c.dataset.e === esp)); };
 
   const petRow = (p, fotos, sub, extra = "") => `<a class="item" href="#/pet/${p.id}">
-    <div class="av">${p.foto_path && fotos[p.foto_path] ? `<img src="${fotos[p.foto_path]}" alt="" loading="lazy">` : U.PAW}</div>
+    <div class="av">${p.foto_path && fotos[p.foto_path] ? `<img src="${fotos[p.foto_path]}" alt="" loading="lazy">` : U.petAv(p.especie)}</div>
     <div class="main"><div class="t">${U.esc(p.nome || U.semNomePet(p))}</div><div class="s">${sub}</div></div><div class="r">${extra}</div></a>`;
 
   async function loadServicos(tipo) {
