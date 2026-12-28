@@ -186,14 +186,20 @@ export async function mount(root) {
     const cs = contas(); if (!cs.length) return `<div class="empty">Ninguém da equipe ainda. Dê o nível <b>Quem cuida</b> em Configurações › Quem tem acesso e escolha a pessoa no orçamento.</div>`;
     const sel = sessionStorage.getItem("petlar_rep_pessoa"); const c = cs.find(x => x.e === sel) || cs[0];
     const nomeServ = p => U.esc(petsDe(p).join(" e ") || p.tutor_nome || "Serviço");
+    const cob = db.coberturaPix(c);
+    const situacao = (x, fut) => { if (x.p.repasse_pago_em) return { txt: `pago ${U.fmt(x.p.repasse_pago_em)}`, cls: "" };
+      const k = cob[x.p.id] || { coberto: 0, falta: x.v };
+      if (k.falta <= 0.004) return { txt: fut ? "já coberto pelos Pix" : "pago com os Pix", cls: "ok", sem: true };
+      if (k.coberto > 0.004) return { txt: `faltam ${U.brl2(k.falta)}`, cls: "falta", sem: true };
+      return { txt: fut ? "ainda vai acontecer" : "a pagar", cls: fut ? "" : "falta" }; };
     const linhaS = (x, fut) => `<div class="pwrap"><a class="item" href="#/proposta/${x.p.id}"><div class="main"><div class="t">${nomeServ(x.p)}</div>
         <div class="s">${U.svcPill(x.p.servico)} ${U.esc(U.periodo(x.p.data_inicio, x.p.data_fim))}</div></div>
-        <div class="r"><div class="v">${U.brl2(x.v)}</div><small class="muted">${x.p.repasse_pago_em ? `pago ${U.fmt(x.p.repasse_pago_em)}` : fut ? "ainda vai acontecer" : "já terminou"}</small></div></a>
-      <div class="qa">${x.p.repasse_pago_em ? `<button class="qa-b" data-rep="${x.p.id}" data-acao="desfazer">Desfazer</button>` : `<button class="qa-b ok" data-rep="${x.p.id}" data-acao="pagar">${ic("check")} Paguei à parte</button>`}</div></div>`;
-    const linhaL = l => `<div class="pwrap"><div class="item"><div class="main"><div class="t">${l.tipo === "reembolso" ? "Reembolso" : "Adiantamento"}${l.descricao ? ` · ${U.esc(l.descricao)}` : ""}</div>
+        <div class="r"><div class="v">${U.brl2(x.v)}</div><small class="rep-sit ${situacao(x, fut).cls}">${situacao(x, fut).txt}</small></div></a>
+      <div class="qa">${x.p.repasse_pago_em ? `<button class="qa-b" data-rep="${x.p.id}" data-acao="desfazer">Desfazer</button>` : situacao(x, fut).sem ? "" : `<button class="qa-b ok" data-rep="${x.p.id}" data-acao="pagar">${ic("check")} Paguei à parte</button>`}</div></div>`;
+    const linhaL = l => `<div class="pwrap"><div class="item"><div class="main"><div class="t">${db.lancadoJaPago(l) ? "Pago à parte" : l.tipo === "reembolso" ? "Reembolso" : "Adiantamento"}${l.descricao ? ` · ${U.esc(l.descricao)}` : ""}</div>
         <div class="s">${U.fmt(l.data)}${l.quitado_em ? ` · acertado em ${U.fmt(l.quitado_em)}` : ""}</div></div>
         <div class="r"><div class="v ${l.tipo === "adiantamento" ? "neg" : ""}">${l.tipo === "adiantamento" ? "− " : "+ "}${U.brl2(l.valor)}</div></div></div>
-      <div class="qa">${l.quitado_em ? (db.ehAParte(l) ? "" : `<button class="qa-b" data-lanc="${l.id}" data-acao="reabrir">Desfazer</button>`) : `<button class="qa-b" data-lanc="${l.id}" data-acao="apagar">Apagar</button>`}</div></div>`;
+      <div class="qa">${l.quitado_em ? (db.ehAParte(l) ? "" : db.lancadoJaPago(l) ? `<button class="qa-b" data-lanc="${l.id}" data-acao="apagar">Apagar</button>` : `<button class="qa-b" data-lanc="${l.id}" data-acao="reabrir">Desfazer</button>`) : `<button class="qa-b" data-lanc="${l.id}" data-acao="apagar">Apagar</button>`}</div></div>`;
     const vista = sessionStorage.getItem("petlar_rep_vista") === "mes" ? "mes" : "conta";
     const chipsVista = `<div class="chips rep-vista" id="repVista" role="tablist"><button class="chip ${vista === "conta" ? "on" : ""}" data-vista="conta" role="tab">Conta agora</button><button class="chip ${vista === "mes" ? "on" : ""}" data-vista="mes" role="tab">Por mês</button></div>`;
     const sec = (t, n, corpo, dica = "") => corpo ? `<h2 class="sec">${t}${n != null ? ` <span class="count">${n}</span>` : ""}</h2>${dica ? `<p class="muted" style="margin:-4px 0 8px">${dica}</p>` : ""}<div class="list">${corpo}</div>` : "";
@@ -222,7 +228,7 @@ export async function mount(root) {
           <button class="btn soft" data-novo="adiantamento" data-pessoa-l="${U.esc(c.e)}">+ Adiantamento</button>
         </div>
       </div>
-      ${sec("Cuidados já feitos", c.feitos.length, c.feitos.map(x => linhaS(x, false)).join(""))}
+      ${sec("Cuidados já feitos", c.feitos.length, c.feitos.map(x => linhaS(x, false)).join(""), c.tAdiant ? "Os Pix lançados vão cobrindo do cuidado que terminou antes para o que terminou depois. Para fechar, use Acertar." : "")}
       ${sec("Reembolsos e adiantamentos em aberto", c.reemb.length + c.adiant.length, [...c.reemb, ...c.adiant].map(linhaL).join(""))}
       ${sec("Ainda vão acontecer", c.futuros.length, c.futuros.map(x => linhaS(x, true)).join(""), "Cada um entra na conta no dia em que termina.")}
       ${c.semValor.length ? `<h2 class="sec">Sem valor definido <span class="count">${c.semValor.length}</span></h2><div class="list">${c.semValor.map(p => `<a class="item" href="#/proposta/${p.id}/editar"><div class="main"><div class="t">${nomeServ(p)}</div><div class="s">${U.esc(U.periodo(p.data_inicio, p.data_fim))} · toque para definir quanto ela recebe</div></div>${ic("seta")}</a>`).join("")}</div>` : ""}
@@ -243,7 +249,7 @@ export async function mount(root) {
     const kpis = `<div class="panel rh-resumo"><h3 style="margin:0 0 8px">${U.esc(c.nome)} · desde o início</h3><div class="rh-kpis">
       <div><small>Pets que cuidou</small><b>${t.pets.length}</b><span>${contaPets(t.pets)}</span></div>
       <div><small>Cuidados</small><b>${t.cuidados}</b><span>contando os que estão acontecendo</span></div>
-      <div><small>Ela ganhou</small><b>${U.brl2(t.ganhou)}</b><span>${t.previsto ? `+ ${U.brl2(t.previsto)} dos próximos` : "cuidados que terminaram"}</span></div>
+      <div><small>Ela ganhou</small><b>${U.brl2(t.ganhou + t.avulso)}</b><span>${t.avulso ? `com ${U.brl2(t.avulso)} pagos à parte` : "cuidados que terminaram"}${t.previsto ? ` · + ${U.brl2(t.previsto)} dos próximos` : ""}</span></div>
       <div><small>Recebeu de você</small><b>${U.brl2(t.recebeu)}</b><span>${U.plural(t.nPix, "pagamento", "pagamentos")}</span></div></div></div>`;
     const cartao = m => {
       const pets = Object.values(m.pets), saldo = m.saldoFim;
@@ -256,6 +262,7 @@ export async function mount(root) {
           ${m.ganhou ? `<tr><th>Ela ganhou <small>cuidados que terminaram</small></th><td>${U.brl2(m.ganhou)}</td></tr>` : ""}
           ${m.previsto ? `<tr><th>${m.futuro ? "Vai ganhar" : "Ainda vai ganhar"} <small>${m.futuro ? "cuidados que terminam neste mês" : "terminam ainda este mês"}</small></th><td>${U.brl2(m.previsto)}</td></tr>` : ""}
           ${m.reemb ? `<tr><th>Reembolsos <small>o que ela pagou</small></th><td>${U.brl2(m.reemb)}</td></tr>` : ""}
+          ${m.avulso ? `<tr><th>Pago à parte <small>${U.esc(m.avulsos.map(l => l.descricao || "lançado já pago").join("; "))}</small></th><td>${U.brl2(m.avulso)}</td></tr>` : ""}
           ${m.recebeu ? `<tr><th>Recebeu de você <small>${U.plural(m.nPix, "pagamento", "pagamentos")}</small></th><td class="neg">− ${U.brl2(m.recebeu)}</td></tr>` : ""}
           ${saldo != null ? `<tr class="tot"><th>${m.atual ? "Até hoje" : "No fim do mês"}</th><td>${saldo > 0.004 ? `falta ${U.brl2(saldo)}` : saldo < -0.004 ? `adiantado ${U.brl2(-saldo)}` : "em dia"}</td></tr>` : ""}
         </tbody></table>

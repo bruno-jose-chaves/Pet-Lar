@@ -807,3 +807,7 @@ h2.sec.alerta{color:var(--erro)}
 .rh-mes h3 small{font-weight:400;color:var(--muted,#7a6e66);font-size:.8em}
 .rh-pets{margin:0 0 6px}
 .rh-det summary{cursor:pointer;padding:8px 0;color:var(--c-terra,#C7694A);font-weight:600}
+/* v2.34 · situação de cada cuidado na conta (coberto pelos Pix / faltam R$ x / a pagar) */
+.rep-sit{display:block;color:var(--muted,#7a6e66)}
+.rep-sit.ok{color:var(--ok,#4d7a4f);font-weight:600}
+.rep-sit.falta{color:var(--c-terra-e,#9a4b31);font-weight:600}

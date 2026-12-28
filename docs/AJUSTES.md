@@ -477,3 +477,20 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 **Regra do mês:** cada cuidado conta no mês em que termina (o Ringo, de 21/12 a 08/01, entra em janeiro). Pix e reembolsos contam pela data deles. Funções novas em `db.js`: `historicoPessoa`, `saiuPara`, `pagarAParte`, `desfazerPago`, `ehAParte`.
 
 **Testes:** app 288/288 (novo: 12 trocas rápidas de tela com rede lenta, nenhuma com erro) · equipe 112/112 (novos: pago à parte guarda e desfaz o Pix, sem duplicar em Já pago; só Apagar nos lançamentos; Por mês com resumo, mês atual batendo com a conta, pets pelo nome, lista do mês, voltar para a conta, sem rolagem lateral) · portal 92/92 · preços 36/36 · versão 6/6 · fichas 21/21.
+
+## v2.34 (27/12/2026) · "Paguei à parte" aparecia em cuidado já pago; R$ 218 como "reembolso"
+**Perguntas do Bruno:** por que aparece R$ 218 em reembolso e quando foi lançado; se já pagou aqueles cachorros, por que continua aparecendo "Paguei à parte".
+
+**R$ 218 = Pacote 1.** Lançado por mim em **24/12 às 09h41**, a partir do chat "Recebíveis Letícia": tudo o que o Bruno pagou à Letícia até 13/12 (Pix de 10/12 a 13/12, a ajuda inicial), que ele pediu para ficar fora da conta. O painel só tinha "reembolso" e "adiantamento", então entrou como reembolso já acertado em 13/12. Nunca entrou no que ele deve; só no "Desde o início" (R$ 1.244 = R$ 1.026 de Pix + R$ 218).
+
+**O que mudou:**
+| Antes | Agora |
+|---|---|
+| Todo cuidado não acertado tinha "Paguei à parte", mesmo já coberto pelos Pix | Cada cuidado mostra **pago com os Pix** / **faltam R$ X** / **a pagar** (Pix cobrem do que terminou antes para o que terminou depois, depois de cobrir os reembolsos). O botão só aparece em quem não tem nada coberto |
+| Pacote 1 em Já pago como "Reembolso", com Desfazer (que voltaria a cobrar R$ 218) | Aparece como **Pago à parte · Pacote 1…**, com **Apagar** no lugar de Desfazer |
+| Por mês: Pacote 1 em "Reembolsos (o que ela pagou)" | Linha **Pago à parte** com a descrição; soma em "Ela ganhou" |
+| Um reembolso acertado no mesmo dia em que foi lançado contaria duas vezes no "Desde o início" | Só conta como pago à parte o que foi lançado depois de já pago (`lancadoJaPago`) |
+
+**Letícia hoje (27/12):** pago com os Pix: Luiz Inácio, Chloé, Pablo Emilio e Hazel; Mayte: faltam R$ 157,50. Gabriela e Ringo: a pagar quando terminarem.
+
+**Testes:** equipe 118/118 (novos: coberto sem botão, sem cobertura com botão, meio coberto mostra quanto falta, Pago à parte em Já pago e no Por mês, Apagar no lugar de Desfazer) · app 288/288 · portal 92/92 · fichas 21/21.

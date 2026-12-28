@@ -418,11 +418,23 @@ export async function desfazerPago(id) {
 export const ehAParte = l => String(l?.descricao || "").startsWith("Pago à parte");
 // v2.33 · quanto saiu para a pessoa: todo Pix (adiantamento, acerto, pago à parte) + reembolso lançado já pago no mesmo dia (ex.: Pacote 1)
 // (a "Sobra do acerto" não é dinheiro novo: é o crédito que sobrou dos Pix já contados)
-export const saiuPara = l => (l.tipo === "adiantamento" && !String(l.descricao || "").startsWith("Sobra do acerto")) || (l.tipo === "reembolso" && l.quitado_em && l.quitado_em === l.data);
+// (reembolso só conta aqui quando foi lançado já pago, depois do pagamento, como o Pacote 1; um reembolso acertado no mesmo dia já está no Pix do acerto)
+export const lancadoJaPago = l => l.tipo === "reembolso" && !!l.quitado_em && l.quitado_em === l.data && (!l.created_at || String(l.created_at).slice(0, 10) > l.quitado_em);
+export const saiuPara = l => (l.tipo === "adiantamento" && !String(l.descricao || "").startsWith("Sobra do acerto")) || lancadoJaPago(l);
+// v2.34 · quanto dos Pix em aberto já cobre cada cuidado: primeiro os reembolsos, depois os cuidados do que terminou antes para o que termina depois
+export function coberturaPix(c) {
+  let pool = Math.round((c.tAdiant - c.tReemb) * 100) / 100; const out = {};
+  const fim = x => x.p.data_fim || x.p.data_inicio || "";
+  [...c.feitos, ...c.futuros].sort((a, b) => fim(a).localeCompare(fim(b)) || String(a.p.data_inicio).localeCompare(String(b.p.data_inicio))).forEach(x => {
+    const cob = Math.max(0, Math.min(x.v, pool)); pool = Math.round((pool - cob) * 100) / 100;
+    out[x.p.id] = { coberto: Math.round(cob * 100) / 100, falta: Math.round((x.v - cob) * 100) / 100 };
+  });
+  return out;
+}
 // v2.33 · histórico por mês: cada cuidado conta no mês em que termina; Pix e reembolsos no mês da data deles
 export function historicoPessoa(servicos, lancs, hoje) {
   const ym = d => String(d || "").slice(0, 7), r2 = v => Math.round(v * 100) / 100;
-  const M = {}; const mes = k => (M[k] = M[k] || { ym: k, cuidados: [], pets: {}, ganhou: 0, previsto: 0, reemb: 0, recebeu: 0, nPix: 0 });
+  const M = {}; const mes = k => (M[k] = M[k] || { ym: k, cuidados: [], pets: {}, ganhou: 0, previsto: 0, reemb: 0, avulso: 0, avulsos: [], recebeu: 0, nPix: 0 });
   servicos.filter(x => x.v != null).forEach(x => {
     const fim = x.p.data_fim || x.p.data_inicio, m = mes(ym(fim)), feito = fim <= hoje;
     m.cuidados.push({ ...x, fim, feito });
@@ -431,18 +443,19 @@ export function historicoPessoa(servicos, lancs, hoje) {
   });
   lancs.forEach(l => {
     const m = mes(ym(l.data));
-    if (l.tipo === "reembolso") m.reemb += Number(l.valor);
+    if (lancadoJaPago(l)) { m.avulso += Number(l.valor); m.avulsos.push(l); } // ex.: Pacote 1 (ajuda inicial, já pago)
+    else if (l.tipo === "reembolso") m.reemb += Number(l.valor);
     if (saiuPara(l)) { m.recebeu += Number(l.valor); m.nPix++; }
   });
   const meses = Object.values(M).filter(m => m.ym).sort((a, b) => a.ym.localeCompare(b.ym));
   let acum = 0; const agoraYm = ym(hoje);
-  meses.forEach(m => { ["ganhou", "previsto", "reemb", "recebeu"].forEach(k => m[k] = r2(m[k]));
+  meses.forEach(m => { ["ganhou", "previsto", "reemb", "avulso", "recebeu"].forEach(k => m[k] = r2(m[k]));
     m.futuro = m.ym > agoraYm; m.atual = m.ym === agoraYm;
-    if (!m.futuro) { acum = r2(acum + m.ganhou + m.reemb - m.recebeu); m.saldoFim = acum; } });
+    if (!m.futuro) { acum = r2(acum + m.ganhou + m.reemb + m.avulso - m.recebeu); m.saldoFim = acum; } });
   const todos = {}; meses.forEach(m => m.cuidados.filter(c => c.p.data_inicio <= hoje).forEach(c => (c.p.proposta_pets || []).forEach(pp => { if (pp.pets) todos[pp.pets.id || pp.pets.nome] = pp.pets; })));
   const soma = k => r2(meses.reduce((a, m) => a + m[k], 0));
   return { meses: meses.reverse(), tot: { cuidados: meses.reduce((a, m) => a + m.cuidados.filter(c => c.p.data_inicio <= hoje).length, 0), pets: Object.values(todos),
-    ganhou: soma("ganhou"), previsto: soma("previsto"), reemb: soma("reemb"), recebeu: soma("recebeu"), nPix: meses.reduce((a, m) => a + m.nPix, 0) } };
+    ganhou: soma("ganhou"), previsto: soma("previsto"), reemb: soma("reemb"), avulso: soma("avulso"), recebeu: soma("recebeu"), nPix: meses.reduce((a, m) => a + m.nPix, 0) } };
 }
 export async function marcarRepasse(id, pagoEm) { invalidate("lista"); return chk(await sb.from("propostas").update({ repasse_pago_em: pagoEm }).eq("id", id).select("id,repasse_pago_em").single()); }
 export const valorRepasse = p => !p || !p.repasse_tipo || p.repasse_valor == null || p.repasse_valor === "" ? null
