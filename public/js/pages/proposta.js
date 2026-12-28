@@ -25,7 +25,7 @@ const TEMPLATE = `
       <h3><span class="n">1</span>Cliente</h3>
       <div id="tutorLinked"></div>
       <div class="ac"><label class="f">Nome do tutor<input type="text" data-k="tutor" placeholder="Digite para buscar ou cadastrar" autocomplete="off"></label><div class="ac-list hide" id="acList"></div></div>
-      <label class="f">WhatsApp do tutor<input type="tel" data-k="tutorWhats" inputmode="tel" placeholder="(47) 9 9999-9999"></label>
+      <div class="ac"><label class="f">WhatsApp do tutor<input type="tel" data-k="tutorWhats" inputmode="tel" placeholder="(47) 9 9999-9999" autocomplete="off"></label><div class="ac-list hide" id="acWhats"></div></div>
       <label class="f">Onde é o atendimento</label>
       <div class="chips" data-chips="cidade">
         <button class="chip" data-v="BC">Balneário Camboriú</button>
@@ -844,11 +844,31 @@ export async function mount(root, ctx) {
     if (vazio && ativos.length) S.pets = await Promise.all(ativos.slice(0, 4).map(petFromDb));
     update(true); renderTutorPets();
   }
+  // v2.38 · cada sugestão mostra os pets do cliente, para conferir se é a mesma pessoa
+  function sugTutor(t) {
+    const ps = (t.pets || []).slice().sort((a, b) => (b.ativo ? 1 : 0) - (a.ativo ? 1 : 0));
+    const nomes = ps.map(p => p.nome || (p.especie === "gato" ? "gato sem nome" : "cão sem nome"));
+    const pets = nomes.length ? `<span class="ac-pets">${ic("pets")} ${esc(nomes.slice(0, 4).join(", "))}${nomes.length > 4 ? ` e mais ${nomes.length - 4}` : ""}</span>` : `<span class="ac-pets muted">sem pets cadastrados</span>`;
+    return `<button type="button" data-tid="${t.id}">${esc(t.nome)}${pets}<small>${esc(t.whatsapp || "")} ${esc(t.cidade || "")}</small></button>`;
+  }
+  // v2.38 · buscar o cliente pelo WhatsApp: digitando o número (4 dígitos ou mais) num orçamento ainda sem cliente
+  const acWhats = $("#acWhats"); const whatsInput = $('[data-k="tutorWhats"]');
+  const buscaWhats = U.debounce(async q => {
+    const dig = String(q || "").replace(/\D/g, "");
+    if (S.tutor_id || dig.length < 4) { acWhats.classList.add("hide"); return; }
+    const r = await db.searchTutores(dig).catch(() => []);
+    if (whatsInput.value !== q || S.tutor_id || document.activeElement !== whatsInput) return;
+    if (!r.length) { acWhats.classList.add("hide"); return; }
+    acWhats.innerHTML = `<span class="ac-dica">Cliente com este WhatsApp:</span>` + r.map(sugTutor).join(""); acWhats.classList.remove("hide"); acWhats._data = r;
+  }, 250);
+  on(whatsInput, "input", () => buscaWhats(whatsInput.value));
+  on(whatsInput, "blur", () => setTimeout(() => { if (alive && document.activeElement !== whatsInput) acWhats.classList.add("hide"); }, 300));
+  on(acWhats, "click", e => { const b = e.target.closest("button[data-tid]"); if (!b) return; const t = acWhats._data.find(x => x.id === b.dataset.tid); if (t) { acWhats.classList.add("hide"); linkTutor(t); } });
   const buscaTutor = U.debounce(async q => {
     if (S.tutor_id || q.trim().length < 2) { acList.classList.add("hide"); return; }
     const r = await db.searchTutores(q).catch(() => []);
     if (tutorInput.value !== q || S.tutor_id || document.activeElement !== tutorInput) return; // já saiu do campo: não abre a lista
-    acList.innerHTML = r.map(t => `<button type="button" data-tid="${t.id}">${esc(t.nome)}<small>${esc(t.whatsapp || "")} ${esc(t.cidade || "")}</small></button>`).join("")
+    acList.innerHTML = r.map(sugTutor).join("")
       + `<button type="button" data-novo>+ Cliente novo: <b>${esc(q)}</b></button>`;
     acList.classList.remove("hide"); acList._data = r;
   }, 250);

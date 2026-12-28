@@ -108,8 +108,9 @@ const limpaQ = q => String(q || "").replace(/[%,()]/g, " ").trim();
 // ---------- tutores ----------
 export async function searchTutores(q, limit = 6) {
   const t = limpaQ(q); const ids = await buscaIds("tutores", t, limit * 3);
-  if (ids) { if (!ids.length) return []; const l = chk(await sb.from("tutores").select("id,nome,whatsapp,cidade").in("id", ids)); return ids.map(i => l.find(x => x.id === i)).filter(Boolean).slice(0, limit); }
-  return chk(await sb.from("tutores").select("id,nome,whatsapp,cidade").ilike("nome", `%${t}%`).order("nome").limit(limit));
+  const COLS = "id,nome,whatsapp,cidade,pets(nome,especie,ativo)"; // v2.38 · os pets vêm junto, para conferir se é o mesmo cliente
+  if (ids) { if (!ids.length) return []; const l = chk(await sb.from("tutores").select(COLS).in("id", ids)); return ids.map(i => l.find(x => x.id === i)).filter(Boolean).slice(0, limit); }
+  return chk(await sb.from("tutores").select(COLS).ilike("nome", `%${t}%`).order("nome").limit(limit));
 }
 export async function listTutores({ q, page = 0, size = 30, comPropostas = false } = {}) {
   let r = sb.from("tutores").select(`id,nome,whatsapp,cidade,bairro,created_at,pets(id,nome,especie,foto_path)${comPropostas ? ",propostas(status,created_at,valor_total,data_inicio,servico)" : ""}`, { count: "exact" }).order("nome").range(page * size, page * size + size - 1);

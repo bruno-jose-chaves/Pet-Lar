@@ -552,3 +552,18 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - **Aguardando autorização:** o sistema de segurança automático bloqueou aplicar a migração (muda gatilho e dados de pagamento). Ao aplicar, a primeira entrada no painel dá as baixas dos 15 pagamentos acima.
 
 **Testes:** novo `tests/test_baixas.py` 13/13 (sinal pago com a data do vencimento, restante pago no dia da entrega, entrega de hoje continua a receber, desmarcado não volta, uma vez por dia, assistente não pede, banco sem a função não trava) · equipe 130/130 (novos: A receber Agora/Por mês, recebido no mês, nunca o valor do cliente, vista lembrada; duas "Bruna" diferenciadas) · app 289/289 (novos: PDF com 2 QR e mensagem com 2 Pix) · portal 92/92 · preços 36/36 · fichas 22/22 · busca e foto 26/26 · versão 6/6. O CI passa a rodar também `test_versao.py` e `test_baixas.py`.
+
+## v2.38 (28/12/2026) · regra do sinal ativada; cliente com pets e busca pelo WhatsApp no orçamento
+**Pedidos do Bruno (28/12, 00h43):** "tem um monte na aba de vencidos, por quê? Eu te falei que não tenho ninguém inadimplente"; no orçamento, ao digitar o nome da cliente, mostrar o nome do cachorro para conferir; poder pesquisar pelo WhatsApp do tutor; e acessar o WhatsApp do computador para preencher nome e foto dos pets.
+
+**Vencidos:** a migração `20261228030000_petlar_baixa_automatica.sql` estava parada esperando autorização. Com o pedido do Bruno, foi aplicada (versão no banco `petlar_baixa_automatica`). Ao abrir o painel com o acesso dele, a função `baixa_entregas()` deu baixa em **15 parcelas (R$ 4.890)**: 9 sinais e 6 restantes de serviços já entregues. Agora: **0 vencidos**; em aberto só 4 restantes que ainda vão ser pagos na entrega (R$ 1.515: Evelyn, Joice, Gabriela, Ringo). Recebido em dezembro: R$ 7.175.
+
+**Orçamento:**
+| Antes | Agora |
+|---|---|
+| Sugestão do cliente: nome, telefone e cidade | Também os **pets** do cliente ("cão sem nome" quando falta o nome), para conferir se é a mesma pessoa |
+| Buscar só pelo nome | Campo **WhatsApp** também busca: com 4 dígitos ou mais num orçamento sem cliente, aparece "Cliente com este WhatsApp"; tocar liga o cliente e traz os pets |
+
+A busca usa a mesma função do banco (`busca_ids`), que já comparava os dígitos do telefone e o nome dos pets.
+
+**Testes:** app 293/293 (novos: sugestão com o pet, busca pelo WhatsApp, tocar preenche nome e pet, sem rolagem lateral) · equipe 130/130 · portal 92/92 · baixas 13/13 · fichas 22/22.

@@ -331,6 +331,23 @@ with sync_playwright() as p:
     pg.evaluate(f"() => {{ const T=window.__FAKE_DB; const p=T.propostas.find(x=>x.id==='{nid}'); const tid=p.tutor_id; T.propostas=T.propostas.filter(x=>x.id!=='{nid}'); T.proposta_pets=T.proposta_pets.filter(x=>x.proposta_id!=='{nid}'); T.pets=T.pets.filter(x=>x.tutor_id!==tid); T.tutores=T.tutores.filter(t=>t.id!==tid); }}")
     go("#/propostas"); pg.wait_for_timeout(500)
 
+    # ---------- v2.38: sugestões de cliente com os pets; buscar pelo WhatsApp ----------
+    go("#/proposta/nova"); pg.wait_for_timeout(600)
+    pg.click("[data-k=tutor]"); pg.keyboard.type("Sabr", delay=60); pg.wait_for_timeout(900)
+    sug = pg.inner_text("#acList") if pg.is_visible("#acList") else ""
+    check("Novo orçamento v2.38: sugestão do cliente mostra o nome do pet (Sabrina · Bento)", "Sabrina Teste" in sug and "Bento" in sug, sug)
+    pg.fill("[data-k=tutor]", ""); pg.wait_for_timeout(300)
+    pg.click("[data-k=tutorWhats]"); pg.keyboard.type("98888", delay=60); pg.wait_for_timeout(900)
+    sw = pg.inner_text("#acWhats") if pg.is_visible("#acWhats") else ""
+    check("Novo orçamento v2.38: digitar o WhatsApp mostra o cliente com esse número", "Cliente com este WhatsApp" in sw and "Sabrina Teste" in sw and "Bento" in sw, sw)
+    pg.click("#acWhats button[data-tid]"); pg.wait_for_timeout(1200)
+    check("Novo orçamento v2.38: tocar no cliente achado pelo WhatsApp preenche nome e pet", pg.input_value("[data-k=tutor]") == "Sabrina Teste" and pg.evaluate("!!G.S.tutor_id") and pg.input_value("#petList [data-pk=nome]") == "Bento")
+    sem_rolagem = pg.evaluate("document.documentElement.scrollWidth") <= 432
+    check("Novo orçamento v2.38: sem rolagem lateral com as sugestões", sem_rolagem)
+    pg.wait_for_timeout(3500); nid2 = pg.evaluate("G.META.id")
+    if nid2: pg.evaluate(f"() => {{ const T=window.__FAKE_DB; T.propostas=T.propostas.filter(x=>x.id!=='{nid2}'); T.proposta_pets=T.proposta_pets.filter(x=>x.proposta_id!=='{nid2}'); }}")
+    go("#/propostas"); pg.wait_for_timeout(500)
+
     # ---------- v1.2: duas opções na mesma proposta ----------
     go(f"#/proposta/{pid}/editar"); pg.wait_for_timeout(900)
     check("2 opções: convite com atalhos (hospedagem ou visitas, avulso ou pacote)", "duas opções" in pg.inner_text("#optTabs") and pg.locator("#optTabs [data-par]").count() == 2)

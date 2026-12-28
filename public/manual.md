@@ -1,6 +1,6 @@
 # Manual do painel Pet Lar
 
-Versão 2.37 · atualizado em 28/12/2026
+Versão 2.38 · atualizado em 28/12/2026
 
 O painel Pet Lar é onde ficam os clientes, os pets, os orçamentos, a agenda e o dinheiro do negócio. Ele funciona no navegador do celular ou do computador, sem instalar nada.
 
@@ -175,6 +175,7 @@ Toque em **+ Nova proposta** (na tela Hoje, em Propostas ou na ficha do tutor).
 2. **Pets.** Nome, espécie, raça, idade, porte e foto. Toque em **+ pet** para incluir outro. Sem foto, a proposta usa uma patinha.
    - **Espécie:** Cão, Gato ou **Exótico** (pássaro, peixe, hamster, coelho…). No exótico, o campo Raça vira **Qual bicho?** (ex.: calopsita) e não tem porte nem passeio.
    - **Passeio** só aparece para cães que passeiam. Com gato ou exótico, a proposta não fala de passeio.
+   - **Achar o cliente:** ao digitar o nome, cada sugestão mostra os pets dele ("Sabrina · Bento"). Também dá para começar pelo **WhatsApp**: digite 4 números ou mais no campo WhatsApp e aparece "Cliente com este WhatsApp"; toque nele e o nome e os pets já vêm preenchidos.
 3. **Serviço.** Visitas, pacote mensal, visita estendida (3h), hospedagem ou banho em casa. Preencha as datas. O valor é calculado na hora pela tabela. Para mandar duas alternativas, veja [Proposta com duas opções](#proposta-com-duas-opcoes).
 4. **Ajustes.** Desconto especial (%), adicionais (cuidado especial, pet reativo, outro) e **Valor final combinado**. Use este último quando fechar um valor diferente da tabela: a proposta mostra a diferença como "Condição especial combinada".
 5. **Recado.** Texto livre que aparece no PDF.
@@ -539,6 +540,7 @@ O painel segue a **tabela v2.4** (10/12/2026). Para consultar com exemplos por n
 | 2.35 | 27/12/2026 | Repasses: cada cuidado com barra e **100% pago / N% pago · faltam R$ X**, automático pelos Pix lançados (quem cuida vê **100% recebido**). Pix lançados num bloco que abre. Pacote 1 com os 6 Pix (R$ 348), agrupados em **Pago à parte · Pacote 1** |
 | 2.36 | 27/12/2026 | Correções de estabilidade: cada tela abre numa área nova, então toques e respostas atrasadas da tela anterior não disparam mais na seguinte (ex.: o "Pôr foto" das Fichas dava erro da tela Incompletos). O editor abre certo mesmo tocando em Editar logo depois de abrir a proposta, e a lista **Pessoa** nunca repete ninguém |
 | 2.37 | 28/12/2026 | Proposta com **duas opções** leva o **Pix do sinal de cada opção** (um QR para cada no PDF, um copia e cola para cada na mensagem). **A receber de quem cuida** com **Agora / Por mês** (quanto recebeu em cada mês). Lista **Pessoa**: duas pessoas com o mesmo nome aparecem as duas, com o começo do e-mail. Regra **sinal na reserva, restante na entrega** com baixa automática (a parte do banco aguarda autorização) |
+| 2.38 | 28/12/2026 | Novo orçamento: as sugestões de cliente mostram os **pets** (para conferir se é a mesma pessoa), e dá para **buscar pelo WhatsApp**: digite o número no campo WhatsApp e toque no cliente. Regra do sinal e do restante **ativada no banco**: 15 parcelas antigas receberam baixa sozinhas e não há mais vencidos |
 | 2.28 | 24/12/2026 | Repasses: a conta de cada pessoa mostra **Total combinado**, **Já pago** (quanto cobre os cuidados feitos e quanto é adiantado) e **Falta pagar**. O mesmo no A receber de quem cuida |
 | 2.27 | 21/12/2026 | **Busca melhor** (sem acento, com erro de digitação, pelo nome do pet e por telefone). **Telefone padronizado**. **Enquadrar a foto** novo (foto inteira e círculo móvel). Fichas: já ficaram / ainda não vieram e tutor em destaque. **Relatório de visita em espera** |
 | 2.26 | 21/12/2026 | **Editar nome e e-mail** de quem tem acesso. Tela **Fichas dos pets**: um pet por vez, arrasta para preencher só o que falta (com foto e botões rápidos) ou para deixar para depois |

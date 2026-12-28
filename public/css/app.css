@@ -829,3 +829,8 @@ h2.sec.alerta{color:var(--erro)}
 .rh-mes-v{text-align:right;flex:none}
 .rh-mes-v b{display:block;font-size:1.25rem;font-variant-numeric:tabular-nums;white-space:nowrap;color:var(--ok,#4d7a4f)}
 .rh-mes-v small{color:var(--muted,#7a6e66)}
+/* v2.38 · sugestões de cliente com os pets e busca pelo WhatsApp */
+.ac-list .ac-pets{display:block;font-size:.85rem;font-weight:500;color:var(--c-terra-e,#9a4b31);margin-top:2px}
+.ac-list .ac-pets .ic{width:14px;height:14px;vertical-align:-2px}
+.ac-list .ac-pets.muted{color:var(--muted,#7a6e66)}
+.ac-list .ac-dica{display:block;padding:8px 12px 2px;font-size:.8rem;color:var(--muted,#7a6e66)}
