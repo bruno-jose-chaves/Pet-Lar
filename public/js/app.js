@@ -143,7 +143,8 @@ async function route() {
   const mais = document.getElementById("navMais"); if (mais) mais.classList.toggle("on", !document.querySelector(".bottomnav a.on:not(#navMais)"));
   // v2.36 · L-44: cada tela ganha uma área principal nova. Ouvintes de toque e respostas atrasadas da tela anterior
   // ficam presos na área velha (fora da página) e não disparam nem escrevem na tela nova.
-  const velha = $("#view"); const view = velha.cloneNode(false); velha.replaceWith(view);
+  const velha = $("#view"); if (!velha) return; // ainda na tela de entrar: o painel abre a rota depois do login
+  const view = velha.cloneNode(false); velha.replaceWith(view);
   view.className = "view" + (r.wide ? " wide" : ""); $("#pageTitle").textContent = r.title; $("#saveState").textContent = "";
   seguirTitulo(view);
   view.innerHTML = `<div class="list" style="padding:${r.wide ? "18px" : "0"}"><div class="sk" style="height:34px;width:200px;margin:6px 0 10px"></div><div class="sk sk-item"></div><div class="sk sk-item"></div><div class="sk sk-item"></div></div>`;

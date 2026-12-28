@@ -527,6 +527,7 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 - No editor, `$`/`$$` procuram primeiro dentro da própria tela, e só na página inteira enquanto a tela está aberta.
 - A lista **Pessoa** limpa as opções antes de preencher e não repete e-mail.
 - Banco simulado dos testes: `window.__FAKE_ATRASO` também vale para as funções (rpc).
+- Se a rota tentar abrir antes de existir a área principal (ainda na tela de entrar), ela espera: some o erro antigo `view.className` da lista "Erros do painel".
 
 **Depois:** editor abre certo 8 de 8 vezes na corrida; troca rápida de telas 0 erros em 24; simulação dos três perfis (50 telas) sem erro de JavaScript e sem rolagem lateral.
 
