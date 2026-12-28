@@ -119,6 +119,7 @@ async function atualizarBadge() {
   } catch { }
 }
 window.addEventListener("petlar:propostas", () => { badgeT = 0; atualizarBadge(); });
+let aberturas = 0; // v2.33 · L-43
 async function route() {
   const h = location.hash || "#/hoje";
   if (navGuard && h !== lastHash) {
@@ -145,11 +146,17 @@ async function route() {
   view.innerHTML = `<div class="list" style="padding:${r.wide ? "18px" : "0"}"><div class="sk" style="height:34px;width:200px;margin:6px 0 10px"></div><div class="sk sk-item"></div><div class="sk sk-item"></div><div class="sk sk-item"></div></div>`;
   window.scrollTo(0, 0);
   if (gestao()) atualizarBadge();
+  // v2.33 · L-43: trocar de tela rápido deixava a tela anterior (ainda carregando) escrever "Não consegui abrir esta tela"
+  // por cima da nova. Cada abertura ganha um número; o que chega atrasado de uma abertura velha é ignorado.
+  const minha = ++aberturas;
   try {
     const mod = await import(`./pages/${r.mod}.js`);
-    if (location.hash !== h && !(h === "#/hoje" && !location.hash)) return; // trocou de rota enquanto carregava
-    current = await mod.mount(view, { params, session }) || null;
+    if (minha !== aberturas || (location.hash !== h && !(h === "#/hoje" && !location.hash))) return; // trocou de rota enquanto carregava
+    const c = await mod.mount(view, { params, session }) || null;
+    if (minha !== aberturas) { try { c?.destroy?.(); } catch { } return; }
+    current = c;
   } catch (e) {
+    if (minha !== aberturas) return; // erro da tela que já foi trocada: não mostra por cima da nova
     console.error(e);
     view.innerHTML = `<div class="empty" style="margin:18px">Não consegui abrir esta tela.<br><small>${esc(e.message || e)}</small><br><button class="btn soft" onclick="location.reload()">Tentar de novo</button></div>`;
   }

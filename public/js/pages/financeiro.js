@@ -251,10 +251,10 @@ export async function mount(root) {
           <div class="s">${U.svcPill(x.p.servico)} ${U.esc(U.periodo(x.p.data_inicio, x.p.data_fim))}</div></div>
           <div class="r"><div class="v">${U.brl2(x.v)}</div><small class="muted">${x.feito ? "terminou" : "previsto"}</small></div></a>`).join("");
       return `<div class="panel rh-mes" data-ym="${m.ym}"><h3>${nomeMes(m.ym)}${m.atual ? " <small>até hoje</small>" : m.futuro ? " <small>previsto</small>" : ""}</h3>
-        <p class="muted rh-pets">${m.cuidados.length ? `${U.plural(m.cuidados.length, "cuidado", "cuidados")} · ${contaPets(pets)}${pets.length ? `: ${pets.map(p => U.esc(p.nome)).join(", ")}` : ""}` : "Sem cuidados terminando neste mês"}</p>
+        <p class="muted rh-pets">${m.cuidados.length ? `${U.plural(m.cuidados.length, "cuidado", "cuidados")} · ${contaPets(pets)}${pets.length ? `: ${pets.map(p => U.esc(p.rotulo || p.nome)).join(", ")}` : ""}` : "Sem cuidados terminando neste mês"}</p>
         <table class="rep-tab"><tbody>
           ${m.ganhou ? `<tr><th>Ela ganhou <small>cuidados que terminaram</small></th><td>${U.brl2(m.ganhou)}</td></tr>` : ""}
-          ${m.previsto ? `<tr><th>Ainda vai ganhar <small>terminam ainda este mês</small></th><td>${U.brl2(m.previsto)}</td></tr>` : ""}
+          ${m.previsto ? `<tr><th>${m.futuro ? "Vai ganhar" : "Ainda vai ganhar"} <small>${m.futuro ? "cuidados que terminam neste mês" : "terminam ainda este mês"}</small></th><td>${U.brl2(m.previsto)}</td></tr>` : ""}
           ${m.reemb ? `<tr><th>Reembolsos <small>o que ela pagou</small></th><td>${U.brl2(m.reemb)}</td></tr>` : ""}
           ${m.recebeu ? `<tr><th>Recebeu de você <small>${U.plural(m.nPix, "pagamento", "pagamentos")}</small></th><td class="neg">− ${U.brl2(m.recebeu)}</td></tr>` : ""}
           ${saldo != null ? `<tr class="tot"><th>${m.atual ? "Até hoje" : "No fim do mês"}</th><td>${saldo > 0.004 ? `falta ${U.brl2(saldo)}` : saldo < -0.004 ? `adiantado ${U.brl2(-saldo)}` : "em dia"}</td></tr>` : ""}

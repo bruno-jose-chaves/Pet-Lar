@@ -427,7 +427,7 @@ export function historicoPessoa(servicos, lancs, hoje) {
     const fim = x.p.data_fim || x.p.data_inicio, m = mes(ym(fim)), feito = fim <= hoje;
     m.cuidados.push({ ...x, fim, feito });
     if (feito) m.ganhou += x.v; else m.previsto += x.v;
-    (x.p.proposta_pets || []).forEach(pp => { if (pp.pets) m.pets[pp.pets.id || pp.pets.nome] = pp.pets; });
+    (x.p.proposta_pets || []).forEach(pp => { if (pp.pets) m.pets[pp.pets.id || pp.pets.nome] = { ...pp.pets, rotulo: pp.pets.nome || (x.p.tutor_nome ? `pet de ${String(x.p.tutor_nome).split(" ")[0]}` : "pet sem nome") }; });
   });
   lancs.forEach(l => {
     const m = mes(ym(l.data));

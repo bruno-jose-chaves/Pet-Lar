@@ -94,7 +94,7 @@
     limit(n) { this.lim = n; return this; }
     single() { this.one = true; return this; }
     maybeSingle() { this.one = true; this.talvez = true; return this; }
-    then(res, rej) { return Promise.resolve().then(() => this.run()).then(res, rej); }
+    then(res, rej) { const ms = window.__FAKE_ATRASO || 0; return (ms ? new Promise(r => setTimeout(r, ms)) : Promise.resolve()).then(() => this.run()).then(res, rej); } // __FAKE_ATRASO: simula rede lenta
     run() {
       window.__FAKE_LOG.push(this.t + ":" + this.op);
       if (window.__FAKE_FAIL && window.__FAKE_FAIL(this)) return { data: null, error: { message: "falha simulada" } };

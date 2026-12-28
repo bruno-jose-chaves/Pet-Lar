@@ -470,6 +470,10 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 | "Desde o início" contava a "Sobra do acerto" como Pix novo (contava duas vezes) | A sobra não conta como dinheiro novo |
 | Não havia histórico | Botões **Conta agora / Por mês**. Por mês: resumo desde o início (pets que cuidou com cachorros/gatos, cuidados, quanto ganhou e quanto recebeu) e um cartão por mês (cuidados e pets pelo nome, ganhou, ainda vai ganhar, reembolsos, recebeu, acumulado no fim do mês, e "Ver os cuidados") |
 
+**Achado na conferência no ar (L-43):** trocar de tela muito rápido (ex.: Hoje → Financeiro) fez aparecer "Não consegui abrir esta tela" no lugar do Financeiro. A tela anterior, ainda carregando, dava erro porque a página já tinha mudado, e o roteador escrevia esse erro por cima da tela nova. Reproduzido nos testes com rede lenta simulada (`window.__FAKE_ATRASO`): 1 em 24 trocas. Correção: cada abertura de tela ganha um número; resultado ou erro de uma abertura antiga é ignorado. Depois: 0 em 72 trocas. Explica parte dos erros antigos da lista "Erros do painel" (vários "null is not an object" em #/hoje, #/agenda, #/propostas).
+
+**Pet sem nome no Por mês:** aparece como "pet de (primeiro nome do tutor)", como já acontece no resto do painel. Mês futuro mostra "Vai ganhar" (o mês atual, "Ainda vai ganhar").
+
 **Regra do mês:** cada cuidado conta no mês em que termina (o Ringo, de 21/12 a 08/01, entra em janeiro). Pix e reembolsos contam pela data deles. Funções novas em `db.js`: `historicoPessoa`, `saiuPara`, `pagarAParte`, `desfazerPago`, `ehAParte`.
 
-**Testes:** equipe 112/112 (novos: pago à parte guarda e desfaz o Pix, sem duplicar em Já pago; só Apagar nos lançamentos; Por mês com resumo, mês atual batendo com a conta, pets pelo nome, lista do mês, voltar para a conta, sem rolagem lateral) · app 287/287 · portal 92/92 · preços 36/36 · versão 6/6 · fichas 21/21.
+**Testes:** app 288/288 (novo: 12 trocas rápidas de tela com rede lenta, nenhuma com erro) · equipe 112/112 (novos: pago à parte guarda e desfaz o Pix, sem duplicar em Já pago; só Apagar nos lançamentos; Por mês com resumo, mês atual batendo com a conta, pets pelo nome, lista do mês, voltar para a conta, sem rolagem lateral) · portal 92/92 · preços 36/36 · versão 6/6 · fichas 21/21.

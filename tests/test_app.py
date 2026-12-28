@@ -569,6 +569,13 @@ with sync_playwright() as p:
     check("Filtro Agenda: só hospedagem esconde a visita de hoje", "Mia" not in pg.inner_text("#selL"))
     pg.click("#fbar [data-ftira=servicos]"); pg.wait_for_timeout(500)
     check("Filtro Agenda: sem filtro mostra a visita", "Mia" in pg.inner_text("#selL"))
+    # v2.33 · L-43: trocar de tela rápido com a rede lenta não mostra erro da tela anterior por cima da nova
+    pg.evaluate("window.__FAKE_ATRASO = 60"); ruins = []
+    for i, (a, b) in enumerate([("#/agenda", "#/financeiro"), ("#/hoje", "#/propostas"), ("#/clientes", "#/agenda"), ("#/financeiro", "#/hoje")] * 3):
+        pg.evaluate(f"() => {{ location.hash = '{a}'; setTimeout(() => location.hash = '{b}', {40 + i * 25}); }}"); pg.wait_for_timeout(2200)
+        if "Não consegui abrir" in pg.inner_text("#view"): ruins.append(b)
+    pg.evaluate("window.__FAKE_ATRASO = 0")
+    check("Troca rápida de telas (rede lenta): nenhuma mostra 'Não consegui abrir'", not ruins, str(ruins))
     go("#/financeiro"); pg.wait_for_timeout(900)
     tot_ab = pg.locator(".fin-card").count()
     pg.fill("#busca", "Gabi"); pg.wait_for_timeout(600)
