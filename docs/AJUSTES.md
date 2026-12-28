@@ -567,3 +567,26 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 A busca usa a mesma função do banco (`busca_ids`), que já comparava os dígitos do telefone e o nome dos pets.
 
 **Testes:** app 293/293 (novos: sugestão com o pet, busca pelo WhatsApp, tocar preenche nome e pet, sem rolagem lateral) · equipe 130/130 · portal 92/92 · baixas 13/13 · fichas 22/22.
+
+## Dados · 28/12/2026 · fichas dos pets preenchidas a partir do WhatsApp
+**Pedido do Bruno (28/12, 10h39):** "buscar o tutor pelo telefone, abrir o pet dele e preencher com as informações que tiverem no WhatsApp: nome, raça, idade, porte (pequeno para lulu, spitz alemão e afins; grande para golden, pastor e acima), cidade do tutor e, nas observações, cuidados especiais ou algo diferente". Sem mudança de código: só dados no banco.
+
+**Como foi feito:** WhatsApp Web da Pet Lar no Chrome, um cliente por vez, buscando pelos últimos 8 dígitos no formato antigo ("9911-4775"). Só leitura: nenhuma mensagem enviada. Conversa com mensagem não lida foi marcada como **não lida de novo** depois (Valdir, Iris, Luciara, Roxane, Jacquêline). A conversa pessoal do Bruno ("bruno", Neeko) não foi aberta. Mag (9166-1172) não aparece no WhatsApp.
+
+**Regras ao gravar:** nome, raça e idade só onde estavam vazios (exceto erro claro: "Rotwailer", "Ihasa", "Shitzu", "Sptiz", "2/5 meses", "Milke" → "Mike"); observações sempre **acrescentadas** ao que já existia, sem apagar; idade com o mês de referência ("5 anos (dez/2026)"); cada informação no campo certo (comportamento, alimentação, medicação, limitações, observações, "passeia"). Endereço/bairro só onde estavam vazios.
+
+| Resultado | Quantidade |
+|---|---|
+| Clientes lidos | 105 conversas (89 com alguma informação nova) |
+| Pets com a ficha atualizada | 109 de 158 |
+| Nomes novos | 15 (Meg, Nina, Madona, Chase, Max, Negão, Lili, Atena, Amélia ×2, Paçoca, Ozzy, Marofinha, Manu, Zé) · pets sem nome: 61 → 51 |
+| Raça | 15 preenchidas + 41 corrigidas/padronizadas · sem raça: 68 → 53 |
+| Idade | 11 · sem idade: 82 → 74 |
+| Porte pela regra | 9: Atena (Rottweiler) e golden da Iris → G; Mari (11 kg), border collies do Lucas e o Marley, Chow Chow Luna, Ringo (buldogue inglês) e Maçã (17 kg) → M |
+| Espécie | Miyagi Nelson era gato (estava como cão) |
+| Comportamento / alimentação / medicação / limitações | 49 / 14 / 5 / 6 |
+| Tutores | 40 atualizados: 12 cidades (Itajaí, Camboriú, Itapema, Navegantes), 15 bairros, 12 endereços e observações (indicação, pets não cadastrados, quem leva e busca) |
+
+**Para o Bruno conferir:** Luciara e Beti têm um 2º pet sem nome que parece repetido; Patrícia: no WhatsApp o contato é "Pepi" e no painel "Pebi"; Mari: o WhatsApp do cadastro (+54) era provisório, o oficial é (47) 98431-1471 (anotado nas observações do tutor, o campo não foi trocado); pets citados que não estão cadastrados: Belinha (Nelça), Brownie (Beta), Batman (Christiane), Chloe (Rafaela — a Larissa disse à cliente que a proposta aceita só 4 pets).
+
+**Fotos:** ainda não. Os clientes mandaram foto de vários pets sem foto no painel (Chloé, Hazel, Frappé, Sky e Luna, Fiona e Kiara, Catarina, Marley, Pablo Emilio, Marquinhos, Ozzy e Marofinha, Meg e Nina, os 3 da Luana), e a Larissa tem fotos próprias de outros (Ringo). Para enviar, o painel precisa estar com login no Chrome do computador; o pedido de login ficou sem resposta.
