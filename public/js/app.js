@@ -141,7 +141,10 @@ async function route() {
   document.querySelectorAll("[data-nav]").forEach(a => a.classList.toggle("on", a.dataset.nav === navAtual));
   if (r.nav === "clientes" && ["tutores", "pets", "completar"].includes(r.mod)) try { localStorage.setItem("petlar_clientes_sec", "#/" + r.mod); } catch { }
   const mais = document.getElementById("navMais"); if (mais) mais.classList.toggle("on", !document.querySelector(".bottomnav a.on:not(#navMais)"));
-  const view = $("#view"); view.className = "view" + (r.wide ? " wide" : ""); $("#pageTitle").textContent = r.title; $("#saveState").textContent = "";
+  // v2.36 · L-44: cada tela ganha uma área principal nova. Ouvintes de toque e respostas atrasadas da tela anterior
+  // ficam presos na área velha (fora da página) e não disparam nem escrevem na tela nova.
+  const velha = $("#view"); const view = velha.cloneNode(false); velha.replaceWith(view);
+  view.className = "view" + (r.wide ? " wide" : ""); $("#pageTitle").textContent = r.title; $("#saveState").textContent = "";
   seguirTitulo(view);
   view.innerHTML = `<div class="list" style="padding:${r.wide ? "18px" : "0"}"><div class="sk" style="height:34px;width:200px;margin:6px 0 10px"></div><div class="sk sk-item"></div><div class="sk sk-item"></div><div class="sk sk-item"></div></div>`;
   window.scrollTo(0, 0);
@@ -254,7 +257,7 @@ async function start() {
   if (!session) loginView();
 }
 
-export const VERSAO = "2.35";
+export const VERSAO = "2.36";
 
 // L-39 · no celular, o nome da tela na barra de cima só aparece quando o título grande da página sai da tela.
 let obsTit = null, obsMut = null;

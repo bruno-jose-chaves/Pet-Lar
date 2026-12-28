@@ -239,6 +239,15 @@ with sync_playwright() as p:
     # Hoje: etiqueta de quem cuida
     go(q, "#/hoje", 1500)
     check("Hoje v2.30: etiqueta de quem cuida nos cards (Bruna)", q.locator("#view .pill.quem").count() >= 1 and "Bruna" in q.inner_text("#view"))
+    # v2.36 · abrir a proposta e logo em seguida "Editar" (rede lenta): o editor abre e cada pessoa aparece uma vez só em "Pessoa"
+    q.evaluate("window.__FAKE_ATRASO = 120"); ruins = []
+    for i in range(4):
+        go(q, "#/hoje", 600)
+        q.evaluate("(ms) => { location.hash = '#/proposta/h1'; setTimeout(() => location.hash = '#/proposta/h1/editar', ms); }", 60 + i * 50); q.wait_for_timeout(6000)
+        ops = q.evaluate("[...document.querySelectorAll('#cuidSel option')].map(o => o.value)")
+        if "Não consegui abrir" in q.inner_text("#view") or not ops or len(ops) != len(set(ops)): ruins.append((i, ops, q.inner_text("#view")[:60]))
+    q.evaluate("window.__FAKE_ATRASO = 0")
+    check("Editor v2.36: abrir e editar logo em seguida abre certo, sem pessoa repetida em 'Pessoa'", not ruins, str(ruins))
     # Propostas › Aceitas
     q.evaluate("sessionStorage.removeItem('petlar_aceitas_quando'); sessionStorage.removeItem('petlar_aceitas_quem')")
     go(q, "#/propostas/aceitas", 1500); t = q.inner_text("#view")

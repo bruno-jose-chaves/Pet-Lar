@@ -28,6 +28,11 @@ with sync_playwright() as p:
     check("Fichas: primeiro cartão é um pet incompleto (Thor ou Mia)", q.locator(".fx-card:not(.atras) .fx-nome").inner_text().split("\n")[0] in ("Thor", "Mia"))
     check("Fichas: cartão mostra o que falta", q.locator(".fx-card:not(.atras) .fx-falta span").count() >= 3)
     check("Fichas: sem foto mostra botão Pôr foto", q.locator(".fx-card:not(.atras) .fx-cam").count() == 1)
+    # v2.36 · L-44: ouvintes da tela Incompletos (visitada antes) não podem disparar aqui: abrir a foto só chama o seletor das Fichas, uma vez
+    q.evaluate("""() => { window.__abriu = []; const orig = HTMLInputElement.prototype.click; HTMLInputElement.prototype.click = function () { if (this.type === 'file') { window.__abriu.push(this.id); return; } return orig.call(this); }; }""")
+    n0 = len(errs); q.locator(".fx-card:not(.atras) .fx-cam").click(); q.wait_for_timeout(400)
+    ab = q.evaluate("window.__abriu")
+    check("Fichas v2.36: 'Pôr foto' abre o seletor uma vez só, sem erro de outra tela", ab == ["fxFile"] and len(errs) == n0, f"{ab} {errs[n0:]}")
     sw = q.evaluate("document.documentElement.scrollWidth"); check("Fichas: sem rolagem lateral", sw <= 391, str(sw))
     q.screenshot(path=str(OUT / "fx_cartao.png"))
     nome1 = q.locator(".fx-card:not(.atras) .fx-nome").inner_text().split("\n")[0]

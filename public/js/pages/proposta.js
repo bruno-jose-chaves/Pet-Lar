@@ -195,8 +195,9 @@ export async function mount(root, ctx) {
   const CFG = {whats:SET.whatsapp||CONTATO.whats, insta:SET.instagram||CONTATO.insta};
 
   /* ================= HELPERS ================= */
-  const $ = s => document.querySelector(s);
-  const $$ = s => [...document.querySelectorAll(s)];
+  // v2.36 · procura primeiro dentro desta tela; fora dela (cabeçalho) só enquanto a tela ainda está aberta
+  const $ = s => root.querySelector(s) || (root.isConnected ? document.querySelector(s) : null);
+  const $$ = s => [...(root.isConnected ? document : root).querySelectorAll(s)];
   const brl = v => "R$ " + Math.round(v).toLocaleString("pt-BR");
   const brl2 = v => "R$ " + (Math.round(v*100)/100).toLocaleString("pt-BR",{minimumFractionDigits: v%1?2:0, maximumFractionDigits:2});
   const r5 = v => Math.round(v/5)*5;
@@ -749,7 +750,8 @@ export async function mount(root, ctx) {
   db.equipeCuidadores().catch(() => null).then(lista => {
     const sel = $("#cuidSel"); if (!sel) return;
     if (!lista) { $("#cardCuid").style.display = "none"; return; } // banco ainda sem o recurso
-    const ops = lista.map(c => [c.email, c.nome]); if (S.cuidador_email && !ops.some(([e]) => e === S.cuidador_email)) ops.push([S.cuidador_email, S.cuidador_email.split("@")[0]]);
+    const ops = [...new Map(lista.map(c => [String(c.email).trim().toLowerCase(), c.nome])).entries()]; if (S.cuidador_email && !ops.some(([e]) => e === S.cuidador_email)) ops.push([S.cuidador_email, S.cuidador_email.split("@")[0]]);
+    sel.querySelectorAll('option:not([value=""])').forEach(o => o.remove()); // v2.36 · nunca a mesma pessoa duas vezes
     sel.insertAdjacentHTML("beforeend", ops.map(([e, n]) => `<option value="${esc(e)}">${esc(n)}</option>`).join(""));
     sel.value = S.cuidador_email || ""; $("#cuidVazio").style.display = ops.length ? "none" : "block"; infoRepasse();
   });

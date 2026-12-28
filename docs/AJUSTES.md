@@ -512,3 +512,22 @@ Análise das abas: a mesma proposta enviada aparecia em até 4 lugares (Em abert
 **Sem gravar nada sozinho:** o "100%" é só cálculo na tela. Nada é marcado no banco até o Bruno tocar em Acertar (que arquiva em Já pago). Assim um Pix que cobre dois cuidados (ex.: o de R$ 182) não precisa ser dividido.
 
 **Testes:** equipe 122/122 (novos: 100% com barra verde, 60% pago · faltam R$ 100, pacote agrupado que abre com Apagar, quem cuida com 100% recebido e 40% recebido · faltam R$ 150) · app 288/288 · portal 92/92 · fichas 21/21 · versão 6/6.
+
+## v2.36 (27/12/2026) · "tem 2 Letícias" — ouvintes acumulados e telas que se atropelavam
+**Pedido do Bruno (23h11):** "vi que tem 2 Letícias, unifique as coisas de repasse em uma só".
+
+**O que o banco mostra:** só existe uma Letícia (`agnescastro1903@gmail.com`): 1 acesso, 9 cuidados (com PL-2026-135 Joice e PL-2026-138 Evelyn, escaladas por ele às 23h06 e 22h54) e 22 lançamentos, tudo no mesmo e-mail. Não havia nada a unificar nos dados. Repasses, Agenda, Aceitas e Hoje mostram uma Letícia só.
+
+**Causa provável (reproduzida):** a lista **Pessoa** do editor, logo depois de escalar. Duas falhas no painel:
+1. **L-44, ouvintes acumulados:** Aceitas, Configurações, Completar fichas (4 ouvintes), Preços, Fichas, Diário e a tela de quem cuida ligavam ouvintes de toque na área principal (`#view`) e nunca desligavam. A área era a mesma em todas as telas, então cada visita somava mais um. Prova: o erro `U.$("#cpFile", root).click` da lista "Erros do painel" (em #/fichas) é um ouvinte velho de Completar fichas disparando nas Fichas. Reproduzido em teste no código antigo.
+2. **Telas que se atropelavam:** abrir a proposta e tocar em Editar logo em seguida (rede lenta simulada) dava "Não consegui abrir esta tela" em 8 de 10 tentativas: a tela anterior ainda carregando escrevia por cima do editor. E o editor procurava os campos na página inteira (`document.querySelector`), então uma abertura velha podia pôr as pessoas da equipe de novo na lista **Pessoa** da nova (a "segunda Letícia").
+
+**Correções:**
+- O roteador troca a área principal por uma nova a cada tela (`#view` clonado vazio). Ouvintes e respostas atrasadas ficam presos na área velha, fora da página.
+- No editor, `$`/`$$` procuram primeiro dentro da própria tela, e só na página inteira enquanto a tela está aberta.
+- A lista **Pessoa** limpa as opções antes de preencher e não repete e-mail.
+- Banco simulado dos testes: `window.__FAKE_ATRASO` também vale para as funções (rpc).
+
+**Depois:** editor abre certo 8 de 8 vezes na corrida; troca rápida de telas 0 erros em 24; simulação dos três perfis (50 telas) sem erro de JavaScript e sem rolagem lateral.
+
+**Testes:** fichas 22/22 (novo: Pôr foto abre o seletor uma vez só, sem erro de outra tela; falhava no código antigo) · equipe 123/123 (novo: abrir e editar logo em seguida, sem pessoa repetida) · app 288/288 · portal 92/92 · preços 36/36 · versão 6/6 · busca e foto 26/26.

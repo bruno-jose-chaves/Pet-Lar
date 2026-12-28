@@ -199,5 +199,6 @@
     updateUser: async (u) => { (window.__FAKE_UPDATES = window.__FAKE_UPDATES || []).push(u); if (u && u.data) session.user.user_metadata = { ...(session.user.user_metadata || {}), ...u.data }; return { data: { user: session.user }, error: null }; },
   };
   const functions = { invoke: async (name, { body } = {}) => { (window.__FAKE_FN = window.__FAKE_FN || []).push({ name, body }); return { data: { ok: true, criada: false }, error: null }; } };
-  window.supabase = { createClient: () => ({ from: t => new Q(t), rpc, storage, auth, functions }) };
+  const rpcLenta = (fn, args) => { const ms = window.__FAKE_ATRASO || 0; return ms ? new Promise(r => setTimeout(r, ms)).then(() => rpc(fn, args)) : rpc(fn, args); }; // __FAKE_ATRASO também nas funções
+  window.supabase = { createClient: () => ({ from: t => new Q(t), rpc: rpcLenta, storage, auth, functions }) };
 })();
